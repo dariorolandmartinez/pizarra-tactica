@@ -24,7 +24,11 @@ const TIPOS = {
 
 function archivoPara(ruta) {
   const limpia = normalize(decodeURIComponent(ruta)).replace(/^(\.\.[/\\])+/, "");
-  const candidatos = [join(RAIZ, limpia), join(RAIZ, limpia, "index.html"), join(RAIZ, `${limpia}.html`)];
+  const candidatos = [
+    join(RAIZ, limpia),
+    join(RAIZ, limpia, "index.html"),
+    join(RAIZ, `${limpia}.html`),
+  ];
   for (const c of candidatos) {
     if (!c.startsWith(RAIZ)) continue;
     try {
@@ -48,7 +52,9 @@ createServer((req, res) => {
   const archivo = archivoPara(ruta);
   if (!archivo) {
     res.writeHead(404, { "Content-Type": TIPOS[".html"] });
-    createReadStream(join(RAIZ, "404.html")).on("error", () => res.end("404")).pipe(res);
+    createReadStream(join(RAIZ, "404.html"))
+      .on("error", () => res.end("404"))
+      .pipe(res);
     return;
   }
   res.writeHead(200, {
@@ -61,7 +67,8 @@ createServer((req, res) => {
   console.log(`  http://localhost:${PUERTO}${BASE}/`);
   for (const ifaces of Object.values(networkInterfaces())) {
     for (const i of ifaces ?? []) {
-      if (i.family === "IPv4" && !i.internal) console.log(`  http://${i.address}:${PUERTO}${BASE}/`);
+      if (i.family === "IPv4" && !i.internal)
+        console.log(`  http://${i.address}:${PUERTO}${BASE}/`);
     }
   }
 });

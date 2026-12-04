@@ -15,13 +15,23 @@ const eslintConfig = defineConfig([
         "error",
         {
           patterns: [
-            { group: ["react", "react-*", "konva", "konva/*", "next", "next/*"], message: "src/core no puede depender de React, Konva ni Next." },
+            {
+              group: ["react", "react-*", "konva", "konva/*", "next", "next/*"],
+              message: "src/core no puede depender de React, Konva ni Next.",
+            },
           ],
         },
       ],
     },
   },
-  globalIgnores([".next/**", "out/**", "build/**", "next-env.d.ts", "test-results/**", "playwright-report/**"]),
+  globalIgnores([
+    ".next/**",
+    "out/**",
+    "build/**",
+    "next-env.d.ts",
+    "test-results/**",
+    "playwright-report/**",
+  ]),
 ]);
 
 export default eslintConfig;
