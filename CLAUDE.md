@@ -110,7 +110,9 @@ textos[] }. `Elemento` = { id, tipo (jugador, balon, cono, pica, escalera, porte
 valla, aro, muneco), x, y, rotacion (grados), escala, color, dorsal?, nombre? }. `Flecha` = { id,
 tipo pase|desmarque|conduccion|linea|lineaDiscontinua, desde, hasta, control? (Bézier
 cuadrática), color, puntas? (final|ambas|ninguna; por defecto final en flechas y ninguna en
-líneas), paso? }.
+líneas), paso? }. `Zona` = { id, forma rect|elipse, x, y (centro), ancho, alto, rotacion, color,
+discontinua, relleno, paso? } (medidas reales, no se escalan con el campo). `DibujoLibre` = { id,
+puntos[], color, grosor, paso? } (lápiz, simplificado con Ramer–Douglas–Peucker).
 `Paso` = { id, duracion (s de la transición desde el anterior), posiciones {idElemento: {x, y,
 rotacion?}} }: el primer paso es la colocación base (x, y de los elementos) y cada paso siguiente
 guarda solo lo que se mueve (acumulativo). Flechas y textos con `paso` solo se ven en ese paso;
@@ -176,6 +178,12 @@ siempre. Portátil: V, A, P, espacio, Ctrl+Z / Ctrl+Shift+Z, rueda para zoom.
     desmarque (discontinua, amarilla), conducción (ondulada), línea, línea discontinua y texto.
     Panel de flecha: tipo (desplegable), puntas (final → doble → sin punta), Curvar/Enderezar,
     ver en todos los pasos, duplicar y borrar.
+  - Categoría «Dibujo» (pedida por Darío): lápiz a mano alzada, rectángulo, círculo y texto.
+    Zonas: arrastrar de esquina a esquina (un toque = tamaño estándar 14×10 m o círculo de 12 m
+    por el factor del campo); por defecto discontinuas, blancas y con relleno suave; se dibujan
+    debajo de flechas y jugadores; solo se seleccionan tocando el borde (para poder colocar
+    fichas dentro); Transformer libre (8 tiradores, giro). Zonas sin paso por defecto (se ven en
+    todos); lápiz y flechas pertenecen al paso en que se dibujan.
 - **Biblioteca y animación (Fase 2):**
   - La página principal es «Mis ejercicios». Cada ejercicio se guarda en IndexedDB con su miniatura
     (PNG de 480 px, se rehace en cada guardado y al abrir). Navegación por hash para que «Atrás»
@@ -242,6 +250,8 @@ Orden cambiado a petición de Darío (8-dic-2026): primero la pizarra editable, 
 - [ ] Pongo el perfil a un jugador y lo giro en un paso.
 - [ ] «Vídeo» genera un MP4 de la animación que se ve en la Galería y se manda por WhatsApp.
 - [ ] Lo que tenía guardado antes sigue apareciendo.
+- [ ] Encuentro las flechas (pase, desmarque, conducción) y puedo hacer doble flecha y curvarlas.
+- [ ] Marco zonas con rectángulos y círculos (discontinuos o continuos, con o sin relleno) y dibujo a mano alzada; salen en la imagen y en el vídeo.
 
 ### Fase 1 · criterios de aceptación (los comprueba Darío)
 

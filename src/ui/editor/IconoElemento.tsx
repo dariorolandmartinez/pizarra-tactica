@@ -1,8 +1,14 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import type { TipoFlecha, TipoElemento } from "@/core/model/pizarra";
-import { cajaElemento, pintarElemento, pintarFlecha } from "@/render/pintoresPizarra";
+import type { FormaZona, TipoFlecha, TipoElemento } from "@/core/model/pizarra";
+import {
+  cajaElemento,
+  pintarDibujo,
+  pintarElemento,
+  pintarFlecha,
+  pintarZona,
+} from "@/render/pintoresPizarra";
 
 type Pintor = (ctx: CanvasRenderingContext2D, tam: number) => void;
 
@@ -69,6 +75,52 @@ export function IconoFlecha({
       0.95,
       s,
     );
+  };
+  return <Lienzo pintar={pintar} tam={tam} />;
+}
+
+function fondoCesped(ctx: CanvasRenderingContext2D, t: number) {
+  ctx.fillStyle = "#2e8b3a";
+  ctx.beginPath();
+  ctx.roundRect(0, 0, t, t, 6);
+  ctx.fill();
+}
+
+/** Miniatura de una zona (rectángulo o círculo) discontinua con relleno. */
+export function IconoZona({ forma, tam = 34 }: { forma: FormaZona; tam?: number }) {
+  const pintar: Pintor = (ctx, t) => {
+    fondoCesped(ctx, t);
+    const s = t / 12;
+    ctx.translate(t / 2, t / 2);
+    ctx.scale(s, s);
+    pintarZona(
+      ctx,
+      {
+        forma,
+        ancho: forma === "rect" ? 8.6 : 8,
+        alto: forma === "rect" ? 6.4 : 8,
+        color: "#ffffff",
+        discontinua: true,
+        relleno: true,
+      },
+      0.55,
+      s,
+    );
+  };
+  return <Lienzo pintar={pintar} tam={tam} />;
+}
+
+/** Miniatura del lápiz: un garabato. */
+export function IconoTrazoLibre({ tam = 34 }: { tam?: number }) {
+  const pintar: Pintor = (ctx, t) => {
+    fondoCesped(ctx, t);
+    const s = t / 12;
+    ctx.scale(s, s);
+    const puntos = Array.from({ length: 24 }, (_, i) => {
+      const a = (i / 23) * Math.PI * 2.4;
+      return { x: 2 + (i / 23) * 8, y: 6 + Math.sin(a) * 2.6 };
+    });
+    pintarDibujo(ctx, { puntos, color: "#ffffff", grosor: 1 }, 1.4, s);
   };
   return <Lienzo pintar={pintar} tam={tam} />;
 }

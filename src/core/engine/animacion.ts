@@ -1,6 +1,6 @@
 import { lerp } from "../geometry/vec";
 import { posicionEnPaso } from "../model/operaciones";
-import type { Flecha, Pizarra, Texto } from "../model/pizarra";
+import type { DibujoLibre, Flecha, Pizarra, Texto, Zona } from "../model/pizarra";
 
 /**
  * Motor de la animación por pasos. Función pura: la usan la reproducción en pantalla y la
@@ -78,6 +78,8 @@ export interface EstadoAnimado {
   readonly posiciones: ReadonlyMap<string, PosicionAnimada>;
   readonly flechas: ReadonlyArray<{ readonly f: Flecha; readonly alfa: number }>;
   readonly textos: ReadonlyArray<{ readonly t: Texto; readonly alfa: number }>;
+  readonly zonas: ReadonlyArray<{ readonly z: Zona; readonly alfa: number }>;
+  readonly dibujos: ReadonlyArray<{ readonly d: DibujoLibre; readonly alfa: number }>;
   /** Paso que se está mostrando o al que se va. */
   readonly paso: number;
 }
@@ -144,7 +146,13 @@ export function estadoAnimado(
   const textos = p.textos
     .map((t2) => ({ t: t2, alfa: alfaDe(t2.paso, ids, k, u, transicion) }))
     .filter((x) => x.alfa > 0);
-  return { posiciones, flechas, textos, paso: k };
+  const zonas = p.zonas
+    .map((z) => ({ z, alfa: alfaDe(z.paso, ids, k, u, transicion) }))
+    .filter((x) => x.alfa > 0);
+  const dibujos = p.dibujos
+    .map((d) => ({ d, alfa: alfaDe(d.paso, ids, k, u, transicion) }))
+    .filter((x) => x.alfa > 0);
+  return { posiciones, flechas, textos, zonas, dibujos, paso: k };
 }
 
 /** Estado estático de un paso (lo que se ve al editar ese paso o al exportarlo como imagen). */
@@ -158,6 +166,8 @@ export function estadoDePaso(p: Pizarra, k: number): EstadoAnimado {
     posiciones,
     flechas: p.flechas.filter(visible).map((f) => ({ f, alfa: 1 })),
     textos: p.textos.filter(visible).map((t) => ({ t, alfa: 1 })),
+    zonas: p.zonas.filter(visible).map((z) => ({ z, alfa: 1 })),
+    dibujos: p.dibujos.filter(visible).map((d) => ({ d, alfa: 1 })),
     paso: idx,
   };
 }

@@ -1,7 +1,12 @@
 import { applyPatches, enablePatches, produceWithPatches, type Patch } from "immer";
 import { create } from "zustand";
 import { buscarObjeto, type PizarraEditable, type Receta } from "@/core/model/operaciones";
-import { crearPizarraVacia, type Pizarra, type TipoFlecha } from "@/core/model/pizarra";
+import {
+  crearPizarraVacia,
+  type FormaZona,
+  type Pizarra,
+  type TipoFlecha,
+} from "@/core/model/pizarra";
 
 enablePatches();
 
@@ -9,7 +14,9 @@ export type Herramienta =
   | { readonly tipo: "mover" }
   | { readonly tipo: "colocar"; readonly presetId: string }
   | { readonly tipo: "flecha"; readonly flecha: TipoFlecha }
-  | { readonly tipo: "texto" };
+  | { readonly tipo: "texto" }
+  | { readonly tipo: "zona"; readonly forma: FormaZona }
+  | { readonly tipo: "lapiz" };
 
 /** Zoom y desplazamiento del usuario sobre la vista ajustada (no forma parte del documento). */
 export interface Zoom {

@@ -206,3 +206,47 @@ export const IconoCurvar = () => (
     <path d="M4 18C6 8 18 8 20 18" />
   </Icono>
 );
+export const IconoLapiz = () => (
+  <Icono>
+    <path d="M4 20l1-4L16 5l3 3L8 19z" />
+    <path d="M14 7l3 3" />
+  </Icono>
+);
+export const IconoFlechas = () => (
+  <Icono>
+    <path d="M4 20 18 6" />
+    <path d="M11 6h7v7" />
+  </Icono>
+);
+export const IconoFormaRect = () => (
+  <Icono>
+    <rect x="4" y="6" width="16" height="12" rx="1" />
+  </Icono>
+);
+export const IconoFormaCirculo = () => (
+  <Icono>
+    <circle cx="12" cy="12" r="8" />
+  </Icono>
+);
+export const IconoBordeDiscontinuo = () => (
+  <Icono>
+    <rect x="4" y="5" width="16" height="14" rx="1" strokeDasharray="3 2.5" />
+  </Icono>
+);
+export const IconoBordeContinuo = () => (
+  <Icono>
+    <rect x="4" y="5" width="16" height="14" rx="1" />
+  </Icono>
+);
+export const IconoRelleno = () => (
+  <Icono>
+    <rect x="4" y="5" width="16" height="14" rx="1" fill="currentColor" fillOpacity="0.35" />
+  </Icono>
+);
+export const IconoGrosor = () => (
+  <Icono>
+    <path d="M4 7h16" strokeWidth={1.2} />
+    <path d="M4 12h16" strokeWidth={2.4} />
+    <path d="M4 17.5h16" strokeWidth={3.8} />
+  </Icono>
+);

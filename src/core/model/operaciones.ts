@@ -5,15 +5,18 @@ import {
   DURACION_PASO_S,
   crearPaso,
   type Campo,
+  type DibujoLibre,
   type Elemento,
   type Flecha,
   type Orientacion,
   type Pizarra,
   type PosicionPaso,
   type Texto,
+  type FormaZona,
   type TipoEjercicio,
   type TipoFlecha,
   type Vista,
+  type Zona,
 } from "./pizarra";
 
 /**
@@ -30,7 +33,7 @@ type Editable<T> = {
 export type PizarraEditable = Editable<Pizarra>;
 export type Receta = (p: PizarraEditable) => void;
 
-export type ClaseObjeto = "elemento" | "flecha" | "texto";
+export type ClaseObjeto = "elemento" | "flecha" | "texto" | "zona" | "dibujo";
 
 export function buscarObjeto(
   p: Pizarra,
@@ -39,6 +42,8 @@ export function buscarObjeto(
   | { clase: "elemento"; obj: Elemento }
   | { clase: "flecha"; obj: Flecha }
   | { clase: "texto"; obj: Texto }
+  | { clase: "zona"; obj: Zona }
+  | { clase: "dibujo"; obj: DibujoLibre }
   | null {
   const e = p.elementos.find((x) => x.id === id);
   if (e) return { clase: "elemento", obj: e };
@@ -46,6 +51,10 @@ export function buscarObjeto(
   if (f) return { clase: "flecha", obj: f };
   const t = p.textos.find((x) => x.id === id);
   if (t) return { clase: "texto", obj: t };
+  const z = p.zonas.find((x) => x.id === id);
+  if (z) return { clase: "zona", obj: z };
+  const d = p.dibujos.find((x) => x.id === id);
+  if (d) return { clase: "dibujo", obj: d };
   return null;
 }
 
@@ -125,6 +134,74 @@ export function crearTexto(texto: string, pos: Vec2, color = "#ffffff"): Texto {
   return { id: nuevoId(), x: pos.x, y: pos.y, texto, rotacion: 0, escala: 1, color };
 }
 
+/** Zona nueva. Si el rectángulo es muy pequeño (un toque), sale de tamaño estándar. */
+export function crearZona(
+  forma: FormaZona,
+  a: Vec2,
+  b: Vec2,
+  factor: number,
+  color = "#ffffff",
+): Zona {
+  let ancho = Math.abs(b.x - a.x);
+  let alto = Math.abs(b.y - a.y);
+  let x = (a.x + b.x) / 2;
+  let y = (a.y + b.y) / 2;
+  if (Math.max(ancho, alto) < 1.5 * factor) {
+    ancho = (forma === "rect" ? 14 : 12) * factor;
+    alto = (forma === "rect" ? 10 : 12) * factor;
+    x = a.x;
+    y = a.y;
+  }
+  return {
+    id: nuevoId(),
+    forma,
+    x,
+    y,
+    ancho: Math.max(ancho, 0.5),
+    alto: Math.max(alto, 0.5),
+    rotacion: 0,
+    color,
+    discontinua: true,
+    relleno: true,
+  };
+}
+
+export function crearDibujo(
+  puntos: readonly Vec2[],
+  color = "#ffffff",
+  paso?: string,
+): DibujoLibre {
+  return { id: nuevoId(), puntos: [...puntos], color, grosor: 1, ...(paso ? { paso } : {}) };
+}
+
+export const anadirDibujo =
+  (d: DibujoLibre): Receta =>
+  (p) => {
+    p.dibujos.push(structuredClone(d) as PizarraEditable["dibujos"][number]);
+  };
+
+export const actualizarDibujo =
+  (id: string, cambios: Partial<Omit<DibujoLibre, "id" | "puntos">>): Receta =>
+  (p) => {
+    const d = p.dibujos.find((x) => x.id === id);
+    if (d) Object.assign(d, cambios);
+  };
+
+export const anadirZona =
+  (z: Zona): Receta =>
+  (p) => {
+    p.zonas.push({ ...z });
+  };
+
+export type CambiosZona = Partial<Omit<Zona, "id">>;
+
+export const actualizarZona =
+  (id: string, cambios: CambiosZona): Receta =>
+  (p) => {
+    const z = p.zonas.find((x) => x.id === id);
+    if (z) Object.assign(z, cambios);
+  };
+
 export const anadirElemento =
   (e: Elemento): Receta =>
   (p) => {
@@ -176,7 +253,7 @@ export const actualizarTexto =
 export const cambiarColor =
   (id: string, color: string): Receta =>
   (p) => {
-    for (const lista of [p.elementos, p.flechas, p.textos]) {
+    for (const lista of [p.elementos, p.flechas, p.textos, p.zonas, p.dibujos]) {
       const o = lista.find((x) => x.id === id);
       if (o) o.color = color;
     }
@@ -193,6 +270,10 @@ export const desplazar =
       moverEnPaso(e.id, { x: actual.x + d.x, y: actual.y + d.y }, indice)(p);
     }
     for (const t of p.textos) if (set.has(t.id)) Object.assign(t, { x: t.x + d.x, y: t.y + d.y });
+    for (const z of p.zonas) if (set.has(z.id)) Object.assign(z, { x: z.x + d.x, y: z.y + d.y });
+    for (const dib of p.dibujos) {
+      if (set.has(dib.id)) dib.puntos = dib.puntos.map((q) => ({ x: q.x + d.x, y: q.y + d.y }));
+    }
     for (const f of p.flechas) {
       if (!set.has(f.id)) continue;
       f.desde = { x: f.desde.x + d.x, y: f.desde.y + d.y };
@@ -210,6 +291,8 @@ export const borrar =
       p.elementos = p.elementos.filter((x) => !set.has(x.id));
     if (p.flechas.some((x) => set.has(x.id))) p.flechas = p.flechas.filter((x) => !set.has(x.id));
     if (p.textos.some((x) => set.has(x.id))) p.textos = p.textos.filter((x) => !set.has(x.id));
+    if (p.zonas.some((x) => set.has(x.id))) p.zonas = p.zonas.filter((x) => !set.has(x.id));
+    if (p.dibujos.some((x) => set.has(x.id))) p.dibujos = p.dibujos.filter((x) => !set.has(x.id));
     for (const paso of p.pasos) {
       for (const id of Object.keys(paso.posiciones)) if (set.has(id)) delete paso.posiciones[id];
     }
@@ -229,6 +312,8 @@ export function duplicar(
   const elementos: Elemento[] = [];
   const flechas: Flecha[] = [];
   const textos: Texto[] = [];
+  const zonas: Zona[] = [];
+  const dibujos: DibujoLibre[] = [];
   const todos = [...p.elementos];
   for (const id of ids) {
     const o = buscarObjeto(p, id);
@@ -253,6 +338,14 @@ export function duplicar(
       elementos.push(final);
     } else if (o.clase === "texto") {
       textos.push({ ...o.obj, id: nuevoIdObj, x: o.obj.x + d.x, y: o.obj.y + d.y });
+    } else if (o.clase === "zona") {
+      zonas.push({ ...o.obj, id: nuevoIdObj, x: o.obj.x + d.x, y: o.obj.y + d.y });
+    } else if (o.clase === "dibujo") {
+      dibujos.push({
+        ...o.obj,
+        id: nuevoIdObj,
+        puntos: o.obj.puntos.map((q) => ({ x: q.x + d.x, y: q.y + d.y })),
+      });
     } else {
       const f = o.obj;
       flechas.push({
@@ -270,6 +363,8 @@ export function duplicar(
       for (const e of elementos) anadirElemento(e)(borrador);
       for (const f of flechas) anadirFlecha(f)(borrador);
       for (const t of textos) anadirTexto(t)(borrador);
+      for (const z of zonas) anadirZona(z)(borrador);
+      for (const dib of dibujos) anadirDibujo(dib)(borrador);
     },
   };
 }
@@ -286,6 +381,8 @@ export const cambiarCampo =
     const esc = (v: Vec2) => ({ x: v.x * sx, y: v.y * sy });
     for (const e of p.elementos) Object.assign(e, esc(e));
     for (const t of p.textos) Object.assign(t, esc(t));
+    for (const z of p.zonas) Object.assign(z, esc(z), { ancho: z.ancho * sx, alto: z.alto * sy });
+    for (const dib of p.dibujos) dib.puntos = dib.puntos.map(esc);
     for (const f of p.flechas) {
       f.desde = esc(f.desde);
       f.hasta = esc(f.hasta);
@@ -314,12 +411,20 @@ export const vaciar: Receta = (p) => {
   if (p.elementos.length) p.elementos = [];
   if (p.flechas.length) p.flechas = [];
   if (p.textos.length) p.textos = [];
+  if (p.zonas.length) p.zonas = [];
+  if (p.dibujos.length) p.dibujos = [];
   if (p.pasos.length > 1) p.pasos = [p.pasos[0]!];
   p.pasos[0]!.posiciones = {};
 };
 
 export function estaVacia(p: Pizarra): boolean {
-  return p.elementos.length === 0 && p.flechas.length === 0 && p.textos.length === 0;
+  return (
+    p.elementos.length === 0 &&
+    p.flechas.length === 0 &&
+    p.textos.length === 0 &&
+    p.zonas.length === 0 &&
+    p.dibujos.length === 0
+  );
 }
 
 /** Datos de la ficha del ejercicio. */
@@ -363,6 +468,8 @@ export const borrarPaso =
     p.pasos.splice(indice, 1);
     if (p.flechas.some((f) => f.paso === id)) p.flechas = p.flechas.filter((f) => f.paso !== id);
     if (p.textos.some((t) => t.paso === id)) p.textos = p.textos.filter((t) => t.paso !== id);
+    if (p.zonas.some((z) => z.paso === id)) p.zonas = p.zonas.filter((z) => z.paso !== id);
+    if (p.dibujos.some((x) => x.paso === id)) p.dibujos = p.dibujos.filter((x) => x.paso !== id);
   };
 
 export const cambiarDuracionPaso =

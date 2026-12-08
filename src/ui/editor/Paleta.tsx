@@ -9,10 +9,17 @@ import {
 } from "@/core/model/elementos";
 import type { TipoFlecha } from "@/core/model/pizarra";
 import { usePizarra, type Herramienta } from "@/store/pizarra";
-import { IconoDibujo, IconoJugadores, IconoMaterial, IconoMover, IconoTexto } from "../iconos";
-import { IconoElemento, IconoFlecha } from "./IconoElemento";
+import {
+  IconoFlechas,
+  IconoJugadores,
+  IconoLapiz,
+  IconoMaterial,
+  IconoMover,
+  IconoTexto,
+} from "../iconos";
+import { IconoElemento, IconoFlecha, IconoTrazoLibre, IconoZona } from "./IconoElemento";
 
-export type Categoria = "jugadores" | "material" | "flechas";
+export type Categoria = "jugadores" | "material" | "flechas" | "dibujo";
 
 const FLECHAS: ReadonlyArray<{ tipo: TipoFlecha; etiqueta: string }> = [
   { tipo: "pase", etiqueta: "Pase" },
@@ -26,6 +33,7 @@ function iguales(a: Herramienta, b: Herramienta): boolean {
   if (a.tipo !== b.tipo) return false;
   if (a.tipo === "colocar" && b.tipo === "colocar") return a.presetId === b.presetId;
   if (a.tipo === "flecha" && b.tipo === "flecha") return a.flecha === b.flecha;
+  if (a.tipo === "zona" && b.tipo === "zona") return a.forma === b.forma;
   return true;
 }
 
@@ -129,8 +137,8 @@ export function Paleta({
       ? PRESETS_JUGADORES.map(preset)
       : categoria === "material"
         ? PRESETS_MATERIAL.map(preset)
-        : [
-            ...FLECHAS.map(({ tipo, etiqueta }) => {
+        : categoria === "flechas"
+          ? FLECHAS.map(({ tipo, etiqueta }) => {
               const h: Herramienta = { tipo: "flecha", flecha: tipo };
               return (
                 <BotonHerramienta
@@ -141,19 +149,39 @@ export function Paleta({
                   onClick={() => elegir(h)}
                 />
               );
-            }),
-            <BotonHerramienta
-              key="texto"
-              activo={herramienta.tipo === "texto"}
-              etiqueta="Texto"
-              icono={
-                <span className="grid h-[34px] w-[34px] place-items-center">
-                  <IconoTexto />
-                </span>
-              }
-              onClick={() => elegir({ tipo: "texto" })}
-            />,
-          ];
+            })
+          : [
+              <BotonHerramienta
+                key="lapiz"
+                activo={herramienta.tipo === "lapiz"}
+                etiqueta="Lápiz"
+                icono={<IconoTrazoLibre />}
+                onClick={() => elegir({ tipo: "lapiz" })}
+              />,
+              ...(["rect", "elipse"] as const).map((forma) => {
+                const h: Herramienta = { tipo: "zona", forma };
+                return (
+                  <BotonHerramienta
+                    key={forma}
+                    activo={iguales(h, herramienta)}
+                    etiqueta={forma === "rect" ? "Rectángulo" : "Círculo"}
+                    icono={<IconoZona forma={forma} />}
+                    onClick={() => elegir(h)}
+                  />
+                );
+              }),
+              <BotonHerramienta
+                key="texto"
+                activo={herramienta.tipo === "texto"}
+                etiqueta="Texto"
+                icono={
+                  <span className="grid h-[34px] w-[34px] place-items-center">
+                    <IconoTexto />
+                  </span>
+                }
+                onClick={() => elegir({ tipo: "texto" })}
+              />,
+            ];
 
   return (
     <nav
@@ -184,8 +212,14 @@ export function Paleta({
         <BotonCategoria
           activo={categoria === "flechas"}
           etiqueta="Flechas"
-          icono={<IconoDibujo />}
+          icono={<IconoFlechas />}
           onClick={() => alCambiarCategoria("flechas")}
+        />
+        <BotonCategoria
+          activo={categoria === "dibujo"}
+          etiqueta="Dibujo"
+          icono={<IconoLapiz />}
+          onClick={() => alCambiarCategoria("dibujo")}
         />
       </div>
       <div className="mx-1 hidden h-10 w-px bg-white/15 sm:block" />

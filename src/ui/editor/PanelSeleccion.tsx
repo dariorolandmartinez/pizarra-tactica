@@ -12,6 +12,8 @@ import {
   duplicar,
   moverEnPaso,
   posicionEnPaso,
+  actualizarZona,
+  actualizarDibujo,
 } from "@/core/model/operaciones";
 import { factorTamano, puntasPorDefecto, type Puntas, type TipoFlecha } from "@/core/model/pizarra";
 import { controlCurvaPorDefecto } from "@/core/geometry/flechas";
@@ -31,6 +33,12 @@ import {
   IconoPuntaAmbas,
   IconoPuntaFinal,
   IconoSinPunta,
+  IconoFormaRect,
+  IconoFormaCirculo,
+  IconoBordeDiscontinuo,
+  IconoBordeContinuo,
+  IconoRelleno,
+  IconoGrosor,
 } from "../iconos";
 import { IconoFlecha } from "./IconoElemento";
 
@@ -146,7 +154,13 @@ export function PanelSeleccion({ alEditarTexto }: { alEditarTexto: (id: string) 
       ? ELEMENTOS[o.obj.tipo].nombre
       : o.clase === "flecha"
         ? NOMBRE_FLECHA[o.obj.tipo]
-        : "Texto";
+        : o.clase === "zona"
+          ? o.obj.forma === "rect"
+            ? "Rectángulo"
+            : "Círculo"
+          : o.clase === "dibujo"
+            ? "Dibujo"
+            : "Texto";
 
   const escalar = (k: number) => {
     if (o.clase === "elemento") {
@@ -357,7 +371,74 @@ export function PanelSeleccion({ alEditarTexto }: { alEditarTexto: (id: string) 
           </>
         )}
 
-        {o.clase !== "flecha" && (
+        {o.clase === "zona" && (
+          <>
+            <Separador />
+            <BotonPanel
+              etiqueta={o.obj.forma === "rect" ? "Cambiar a círculo" : "Cambiar a rectángulo"}
+              onClick={() =>
+                aplicar(
+                  actualizarZona(seleccion, { forma: o.obj.forma === "rect" ? "elipse" : "rect" }),
+                )
+              }
+            >
+              {o.obj.forma === "rect" ? <IconoFormaRect /> : <IconoFormaCirculo />}
+            </BotonPanel>
+            <BotonPanel
+              etiqueta={
+                o.obj.discontinua
+                  ? "Borde discontinuo (tocar para continuo)"
+                  : "Borde continuo (tocar para discontinuo)"
+              }
+              onClick={() =>
+                aplicar(actualizarZona(seleccion, { discontinua: !o.obj.discontinua }))
+              }
+            >
+              {o.obj.discontinua ? <IconoBordeDiscontinuo /> : <IconoBordeContinuo />}
+            </BotonPanel>
+            <BotonPanel
+              etiqueta={o.obj.relleno ? "Quitar relleno" : "Poner relleno"}
+              activo={o.obj.relleno}
+              onClick={() => aplicar(actualizarZona(seleccion, { relleno: !o.obj.relleno }))}
+            >
+              <IconoRelleno />
+            </BotonPanel>
+          </>
+        )}
+
+        {o.clase === "dibujo" && (
+          <BotonPanel
+            etiqueta="Grosor (tocar para cambiar)"
+            onClick={() =>
+              aplicar(
+                actualizarDibujo(seleccion, {
+                  grosor: o.obj.grosor < 0.9 ? 1 : o.obj.grosor < 1.5 ? 1.8 : 0.6,
+                }),
+              )
+            }
+          >
+            <IconoGrosor />
+          </BotonPanel>
+        )}
+
+        {(o.clase === "zona" || o.clase === "dibujo") && hayPasos && (
+          <BotonPanel
+            etiqueta={o.obj.paso ? "Ver en todos los pasos" : "Ver solo en este paso"}
+            activo={o.obj.paso === undefined}
+            onClick={() => {
+              const paso = o.obj.paso ? undefined : idPaso;
+              aplicar(
+                o.clase === "zona"
+                  ? actualizarZona(seleccion, { paso })
+                  : actualizarDibujo(seleccion, { paso }),
+              );
+            }}
+          >
+            <IconoCapas />
+          </BotonPanel>
+        )}
+
+        {(o.clase === "elemento" || o.clase === "texto") && (
           <>
             <Separador />
             <BotonPanel etiqueta="Más pequeño" onClick={() => escalar(1 / 1.2)}>

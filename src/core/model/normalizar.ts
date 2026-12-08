@@ -12,6 +12,8 @@ import {
   type Pizarra,
   type PosicionPaso,
   type Texto,
+  type Zona,
+  type DibujoLibre,
   type TipoCampo,
   type TipoElemento,
   type TipoFlecha,
@@ -105,6 +107,42 @@ function texto(v: unknown): Texto | null {
   };
 }
 
+function zona(v: unknown): Zona | null {
+  if (!esObj(v) || typeof v.id !== "string") return null;
+  const pos = vec(v);
+  if (!pos) return null;
+  const medida = (x: unknown) => Math.min(200, Math.max(0.5, num(x, 10)));
+  return {
+    id: v.id,
+    forma: v.forma === "elipse" ? "elipse" : "rect",
+    x: pos.x,
+    y: pos.y,
+    ancho: medida(v.ancho),
+    alto: medida(v.alto),
+    rotacion: num(v.rotacion, 0),
+    color: color(v.color, "#ffffff"),
+    discontinua: v.discontinua !== false,
+    relleno: v.relleno !== false,
+    ...(typeof v.paso === "string" ? { paso: v.paso } : {}),
+  };
+}
+
+function dibujo(v: unknown): DibujoLibre | null {
+  if (!esObj(v) || typeof v.id !== "string" || !Array.isArray(v.puntos)) return null;
+  const puntos = v.puntos
+    .map(vec)
+    .filter((p): p is Vec2 => p !== null)
+    .slice(0, 2000);
+  if (puntos.length < 2) return null;
+  return {
+    id: v.id,
+    puntos,
+    color: color(v.color, "#ffffff"),
+    grosor: Math.min(4, Math.max(0.3, num(v.grosor, 1))),
+    ...(typeof v.paso === "string" ? { paso: v.paso } : {}),
+  };
+}
+
 function paso(v: unknown, ids: ReadonlySet<string>): Paso | null {
   if (!esObj(v) || typeof v.id !== "string") return null;
   const posiciones: Record<string, PosicionPaso> = {};
@@ -164,6 +202,8 @@ export function normalizarPizarra(datos: unknown): Pizarra | null {
     elementos,
     flechas: lista(datos.flechas, flecha).map(delPaso),
     textos: lista(datos.textos, texto).map(delPaso),
+    zonas: lista(datos.zonas, zona).map(delPaso),
+    dibujos: lista(datos.dibujos, dibujo).map(delPaso),
     pasos,
   };
 }

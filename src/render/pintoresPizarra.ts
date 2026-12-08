@@ -15,7 +15,9 @@ import {
   type Elemento,
   type Flecha,
   type Puntas,
+  type DibujoLibre,
   type Texto,
+  type Zona,
 } from "@/core/model/pizarra";
 import type { Ctx2D } from "./pintores";
 
@@ -453,6 +455,88 @@ export function pintarFlecha(
       lw,
     );
   }
+  ctx.restore();
+}
+
+function conAlfa(hex: string, alfa: number): string {
+  if (!/^#[0-9a-f]{6}$/i.test(hex)) return `rgba(255,255,255,${alfa})`;
+  const n = parseInt(hex.slice(1), 16);
+  return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${alfa})`;
+}
+
+/** Contorno de una zona centrada en el origen (rectángulo o elipse). */
+export function trazarZona(ctx: Ctx2D, z: Pick<Zona, "forma" | "ancho" | "alto">): void {
+  ctx.beginPath();
+  if (z.forma === "elipse") ctx.ellipse(0, 0, z.ancho / 2, z.alto / 2, 0, 0, Math.PI * 2);
+  else ctx.rect(-z.ancho / 2, -z.alto / 2, z.ancho, z.alto);
+}
+
+/** Dibuja una zona centrada en el origen actual (relleno suave y borde continuo o discontinuo). */
+export function pintarZona(
+  ctx: Ctx2D,
+  z: Pick<Zona, "forma" | "ancho" | "alto" | "color" | "discontinua" | "relleno">,
+  factor: number,
+  pxPorMetro: number,
+): void {
+  const lw = grosor(0.26 * factor, pxPorMetro, 2);
+  ctx.save();
+  trazarZona(ctx, z);
+  if (z.relleno) {
+    ctx.fillStyle = conAlfa(z.color, 0.16);
+    ctx.fill();
+  }
+  ctx.lineJoin = "round";
+  ctx.lineCap = z.discontinua ? "butt" : "round";
+  if (z.discontinua) ctx.setLineDash([1.3 * factor, 0.9 * factor]);
+  ctx.strokeStyle = "rgba(0,0,0,0.25)";
+  ctx.lineWidth = lw * 1.8;
+  ctx.stroke();
+  ctx.strokeStyle = z.color;
+  ctx.lineWidth = lw;
+  ctx.stroke();
+  ctx.restore();
+}
+
+/** Grosor del lápiz en metros. */
+export function grosorLapiz(d: Pick<DibujoLibre, "grosor">, factor: number): number {
+  return 0.3 * factor * d.grosor;
+}
+
+/** Recorre un trazo a mano alzada suavizado (curvas por los puntos medios). */
+export function trazarDibujo(ctx: Ctx2D, puntos: readonly Vec2[]): void {
+  ctx.beginPath();
+  const n = puntos.length;
+  if (n === 0) return;
+  ctx.moveTo(puntos[0]!.x, puntos[0]!.y);
+  if (n < 3) {
+    for (let i = 1; i < n; i++) ctx.lineTo(puntos[i]!.x, puntos[i]!.y);
+    return;
+  }
+  for (let i = 1; i < n - 1; i++) {
+    const a = puntos[i]!;
+    const b = puntos[i + 1]!;
+    ctx.quadraticCurveTo(a.x, a.y, (a.x + b.x) / 2, (a.y + b.y) / 2);
+  }
+  ctx.lineTo(puntos[n - 1]!.x, puntos[n - 1]!.y);
+}
+
+export function pintarDibujo(
+  ctx: Ctx2D,
+  d: Pick<DibujoLibre, "puntos" | "color" | "grosor">,
+  factor: number,
+  pxPorMetro: number,
+): void {
+  const lw = grosor(grosorLapiz(d, factor), pxPorMetro, 2);
+  ctx.save();
+  ctx.lineCap = "round";
+  ctx.lineJoin = "round";
+  trazarDibujo(ctx, d.puntos);
+  ctx.strokeStyle = "rgba(0,0,0,0.28)";
+  ctx.lineWidth = lw * 1.8;
+  ctx.stroke();
+  ctx.strokeStyle = d.color;
+  ctx.lineWidth = lw;
+  ctx.stroke();
   ctx.restore();
 }
 

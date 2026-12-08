@@ -23,7 +23,13 @@ import {
 import { contexto2D, crearLienzo, type Lienzo } from "./lienzo";
 import type { PintorDeFotograma } from "./pintorEscena";
 import { COLORES, pintarCampo, type Ctx2D } from "./pintores";
-import { pintarElemento, pintarFlecha, pintarTexto } from "./pintoresPizarra";
+import {
+  pintarDibujo,
+  pintarElemento,
+  pintarFlecha,
+  pintarTexto,
+  pintarZona,
+} from "./pintoresPizarra";
 
 /** Grados a sumar para que un elemento «derecho» no gire con el campo en vertical. */
 export function compensacion(rotacionCamara: number, derecho: boolean): number {
@@ -62,6 +68,20 @@ export function pintarContenido(
   rotacionCamara: number,
 ): void {
   const factor = factorTamano(doc.campo);
+  for (const { z, alfa } of estado.zonas) {
+    ctx.save();
+    ctx.globalAlpha = alfa;
+    ctx.translate(z.x, z.y);
+    ctx.rotate((z.rotacion * Math.PI) / 180);
+    pintarZona(ctx, z, factor, pxPorMetro);
+    ctx.restore();
+  }
+  for (const { d, alfa } of estado.dibujos) {
+    ctx.save();
+    ctx.globalAlpha = alfa;
+    pintarDibujo(ctx, d, factor, pxPorMetro);
+    ctx.restore();
+  }
   for (const { f, alfa } of estado.flechas) {
     ctx.save();
     ctx.globalAlpha = alfa;

@@ -11,6 +11,7 @@ import {
   type CamaraEditor,
 } from "@/core/geometry/camaraEditor";
 import { limitarAlCampo } from "@/core/geometry/campo";
+import { simplificar } from "@/core/geometry/simplificar";
 import { holgurasTactiles } from "@/core/geometry/tactil";
 import { controlDesdeMedio, muestrear, puntoMedio, type Trazo } from "@/core/geometry/flechas";
 import type { Vec2 } from "@/core/geometry/vec";
@@ -29,9 +30,14 @@ import {
   actualizarFlecha,
   actualizarTexto,
   anadirElemento,
+  actualizarZona,
+  anadirDibujo,
   anadirFlecha,
+  anadirZona,
+  crearDibujo,
   crearElemento,
   crearFlecha,
+  crearZona,
   desplazar,
   moverEnPaso,
   type Receta,
@@ -43,8 +49,11 @@ import {
   type Elemento,
   type Flecha,
   type Pizarra,
+  type DibujoLibre,
+  type FormaZona,
   type Texto,
   type TipoFlecha,
+  type Zona,
 } from "@/core/model/pizarra";
 import { usePizarra, ZOOM_INICIAL, type Zoom } from "@/store/pizarra";
 import { compensacion, giroDeElemento, pintarContenido } from "./pintarPizarra";
@@ -55,6 +64,10 @@ import {
   pintarElemento,
   pintarFlecha,
   pintarTexto,
+  pintarDibujo,
+  pintarZona,
+  trazarDibujo,
+  trazarZona,
 } from "./pintoresPizarra";
 
 Konva.pixelRatio = typeof window === "undefined" ? 1 : Math.min(window.devicePixelRatio || 1, 2);
@@ -66,6 +79,13 @@ const UMBRAL_TOQUE_PX = 8;
 /** Ángulos a los que «se pega» el giro con el tirador. */
 const GIROS_IMAN = [0, 45, 90, 135, 180, 225, 270, 315];
 const ESQUINAS = ["top-left", "top-right", "bottom-left", "bottom-right"];
+const LADOS_Y_ESQUINAS = [
+  ...ESQUINAS,
+  "top-center",
+  "bottom-center",
+  "middle-left",
+  "middle-right",
+];
 /** Por debajo de este tamaño en pantalla no se muestran tiradores de escalar y girar. */
 const TAMANO_MIN_TIRADORES_PX = 50;
 
@@ -109,6 +129,12 @@ export default function EditorKonva({ ancho, alto, camara, alPedirTexto }: Props
   const trRef = useRef<Konva.Transformer>(null);
   const [dibujo, setDibujo] = useState<{ tipo: TipoFlecha; desde: Vec2; hasta: Vec2 } | null>(null);
   const [edicion, setEdicion] = useState<{ id: string; trazo: Trazo } | null>(null);
+  const [lapiz, setLapiz] = useState<Vec2[] | null>(null);
+  const [zonaDibujo, setZonaDibujo] = useState<{
+    forma: FormaZona;
+    desde: Vec2;
+    hasta: Vec2;
+  } | null>(null);
 
   const toque = useRef<{ x: number; y: number; t: number; fondo: boolean } | null>(null);
   const paneo = useRef<{ inicio: Vec2; zoom0: Zoom } | null>(null);
@@ -161,6 +187,8 @@ export default function EditorKonva({ ancho, alto, camara, alPedirTexto }: Props
     if (t) return { clase: "texto" as const, obj: t };
     const f = doc.flechas.find((x) => x.id === seleccion);
     if (f) return { clase: "flecha" as const, obj: f };
+    const z = doc.zonas.find((x) => x.id === seleccion);
+    if (z) return { clase: "zona" as const, obj: z };
     return null;
   }, [doc, seleccion]);
 
@@ -171,7 +199,16 @@ export default function EditorKonva({ ancho, alto, camara, alPedirTexto }: Props
     const conTransformador =
       seleccionado && seleccionado.clase !== "flecha" && editable ? seleccionado : null;
     const nodo = conTransformador ? capa.findOne(`#${conTransformador.obj.id}`) : null;
-    if (nodo && conTransformador) {
+    if (nodo && conTransformador?.clase === "zona") {
+      // Zonas: se estiran libremente (ancho y alto por separado) y giran.
+      tr.keepRatio(false);
+      tr.centeredScaling(false);
+      tr.enabledAnchors(LADOS_Y_ESQUINAS);
+      tr.rotateEnabled(true);
+      tr.nodes([nodo]);
+    } else if (nodo && conTransformador) {
+      tr.keepRatio(true);
+      tr.centeredScaling(true);
       const girable =
         conTransformador.clase === "texto" ||
         ELEMENTOS[(conTransformador.obj as Elemento).tipo].girable;
@@ -195,6 +232,8 @@ export default function EditorKonva({ ancho, alto, camara, alPedirTexto }: Props
     stageRef.current?.find(".objeto").forEach((n) => n.isDragging() && n.stopDrag());
     trRef.current?.stopTransform();
     setDibujo(null);
+    setZonaDibujo(null);
+    setLapiz(null);
     toque.current = null;
     paneo.current = null;
     pellizco.current = {
@@ -277,6 +316,11 @@ export default function EditorKonva({ ancho, alto, camara, alPedirTexto }: Props
     if (herramienta.tipo === "flecha") {
       const m = aMetrosPantalla(p);
       setDibujo({ tipo: herramienta.flecha, desde: m, hasta: m });
+    } else if (herramienta.tipo === "zona") {
+      const m = aMetrosPantalla(p);
+      setZonaDibujo({ forma: herramienta.forma, desde: m, hasta: m });
+    } else if (herramienta.tipo === "lapiz") {
+      setLapiz([aMetrosPantalla(p)]);
     } else if (fondo && herramienta.tipo === "mover" && zoom.escala > 1) {
       paneo.current = { inicio: p, zoom0: zoom };
     }
@@ -288,6 +332,13 @@ export default function EditorKonva({ ancho, alto, camara, alPedirTexto }: Props
     if (!p) return;
     if (dibujo) {
       setDibujo({ ...dibujo, hasta: aMetrosPantalla(p) });
+    } else if (lapiz) {
+      const m = aMetrosPantalla(p);
+      const ultimo = lapiz[lapiz.length - 1]!;
+      // Un punto cada ~2 px de pantalla.
+      if (Math.hypot(m.x - ultimo.x, m.y - ultimo.y) * px >= 2) setLapiz([...lapiz, m]);
+    } else if (zonaDibujo) {
+      setZonaDibujo({ ...zonaDibujo, hasta: aMetrosPantalla(p) });
     } else if (paneo.current) {
       const { inicio, zoom0 } = paneo.current;
       usePizarra
@@ -307,6 +358,25 @@ export default function EditorKonva({ ancho, alto, camara, alPedirTexto }: Props
     const t = toque.current;
     toque.current = null;
     paneo.current = null;
+    if (lapiz) {
+      const puntos = simplificar(lapiz, 1 / px);
+      const largo = puntos.reduce(
+        (acc, q, i) => (i ? acc + Math.hypot(q.x - puntos[i - 1]!.x, q.y - puntos[i - 1]!.y) : 0),
+        0,
+      );
+      if (puntos.length >= 2 && largo >= 0.6 * factor) {
+        const d = crearDibujo(puntos, "#ffffff", doc.pasos[pasoActual]?.id);
+        aplicar(anadirDibujo(d), d.id);
+      }
+      setLapiz(null);
+      return;
+    }
+    if (zonaDibujo) {
+      const z = crearZona(zonaDibujo.forma, zonaDibujo.desde, zonaDibujo.hasta, factor);
+      aplicar(anadirZona(z), z.id);
+      setZonaDibujo(null);
+      return;
+    }
     if (dibujo) {
       const d = Math.hypot(dibujo.hasta.x - dibujo.desde.x, dibujo.hasta.y - dibujo.desde.y);
       if (d >= 1.2 * factor) {
@@ -401,6 +471,59 @@ export default function EditorKonva({ ancho, alto, camara, alPedirTexto }: Props
 
       <Layer ref={capaRef} visible={!reproduciendo}>
         <Group {...grupoCamara}>
+          {estado.zonas.map(({ z }) => (
+            <NodoZona
+              key={z.id}
+              z={z}
+              factor={factor}
+              px={px}
+              banda={Math.max(1.2 * factor, minM * 1.4)}
+              escucha={herramienta.tipo === "mover"}
+              alSeleccionar={seleccionarObjeto}
+              alSoltar={(pos) => aplicar(actualizarZona(z.id, limitarAlCampo(pos, dims, borde)))}
+              alTransformar={(c) => aplicar(actualizarZona(z.id, c))}
+            />
+          ))}
+
+          {zonaDibujo && (
+            <Shape
+              listening={false}
+              sceneFunc={(ctx) => {
+                const z = crearZona(zonaDibujo.forma, zonaDibujo.desde, zonaDibujo.hasta, factor);
+                const c = ctx._context;
+                c.translate(z.x, z.y);
+                pintarZona(c, z, factor, px);
+              }}
+            />
+          )}
+
+          {estado.dibujos.map(({ d }) => (
+            <NodoDibujo
+              key={d.id}
+              d={d}
+              factor={factor}
+              px={px}
+              banda={Math.max(1.2 * factor, minM * 1.4)}
+              escucha={herramienta.tipo === "mover"}
+              alSeleccionar={seleccionarObjeto}
+              alSoltar={(delta) => aplicar(desplazar([d.id], delta))}
+            />
+          ))}
+
+          {lapiz && lapiz.length > 1 && (
+            <Shape
+              listening={false}
+              sceneFunc={(ctx) =>
+                pintarDibujo(
+                  ctx._context,
+                  { puntos: lapiz, color: "#ffffff", grosor: 1 },
+                  factor,
+                  px,
+                )
+              }
+            />
+          )}
+
           {estado.flechas.map(({ f: f0 }) => {
             const f = trazoDe(f0);
             return (
@@ -519,8 +642,6 @@ export default function EditorKonva({ ancho, alto, camara, alPedirTexto }: Props
         </Group>
         <Transformer
           ref={trRef}
-          keepRatio
-          centeredScaling
           flipEnabled={false}
           rotationSnaps={GIROS_IMAN}
           rotationSnapTolerance={6}
@@ -863,5 +984,129 @@ function Reproductor({
         />
       </Group>
     </Layer>
+  );
+}
+
+/** Zona: se dibuja con relleno, pero solo se selecciona tocando su borde (para poder colocar dentro). */
+function NodoZona({
+  z,
+  factor,
+  px,
+  banda,
+  escucha,
+  alSeleccionar,
+  alSoltar,
+  alTransformar,
+}: {
+  z: Zona;
+  factor: number;
+  px: number;
+  banda: number;
+  escucha: boolean;
+  alSeleccionar: (id: string) => void;
+  alSoltar: (pos: Vec2) => void;
+  alTransformar: (c: {
+    ancho: number;
+    alto: number;
+    x: number;
+    y: number;
+    rotacion: number;
+  }) => void;
+}) {
+  const w = z.ancho;
+  const h = z.alto;
+  return (
+    <Shape
+      id={z.id}
+      name="objeto"
+      x={z.x}
+      y={z.y}
+      width={w}
+      height={h}
+      offsetX={w / 2}
+      offsetY={h / 2}
+      rotation={z.rotacion}
+      listening={escucha}
+      draggable={escucha}
+      perfectDrawEnabled={false}
+      stroke="#000"
+      strokeWidth={banda}
+      fillEnabled={false}
+      sceneFunc={(ctx) => {
+        const c = ctx._context;
+        c.translate(w / 2, h / 2);
+        pintarZona(c, z, factor, px);
+      }}
+      hitFunc={(ctx, shape) => {
+        const c = ctx._context;
+        c.save();
+        c.translate(w / 2, h / 2);
+        trazarZona(c, z);
+        c.restore();
+        ctx.strokeShape(shape);
+      }}
+      onPointerDown={() => alSeleccionar(z.id)}
+      onDragStart={() => alSeleccionar(z.id)}
+      onDragEnd={(e) => alSoltar({ x: e.target.x(), y: e.target.y() })}
+      onTransformEnd={(e) => {
+        const n = e.target;
+        const sx = n.scaleX();
+        const sy = n.scaleY();
+        n.scaleX(1);
+        n.scaleY(1);
+        alTransformar({
+          ancho: Math.max(0.5, w * sx),
+          alto: Math.max(0.5, h * sy),
+          x: n.x(),
+          y: n.y(),
+          rotacion: normalizarAngulo(n.rotation()),
+        });
+      }}
+    />
+  );
+}
+
+/** Trazo a mano alzada: se selecciona tocando la línea y se mueve arrastrándola. */
+function NodoDibujo({
+  d,
+  factor,
+  px,
+  banda,
+  escucha,
+  alSeleccionar,
+  alSoltar,
+}: {
+  d: DibujoLibre;
+  factor: number;
+  px: number;
+  banda: number;
+  escucha: boolean;
+  alSeleccionar: (id: string) => void;
+  alSoltar: (delta: Vec2) => void;
+}) {
+  return (
+    <Shape
+      id={d.id}
+      name="objeto"
+      listening={escucha}
+      draggable={escucha}
+      perfectDrawEnabled={false}
+      stroke="#000"
+      strokeWidth={banda}
+      fillEnabled={false}
+      sceneFunc={(ctx) => pintarDibujo(ctx._context, d, factor, px)}
+      hitFunc={(ctx, shape) => {
+        trazarDibujo(ctx._context, d.puntos);
+        ctx.strokeShape(shape);
+      }}
+      onPointerDown={() => alSeleccionar(d.id)}
+      onDragStart={() => alSeleccionar(d.id)}
+      onDragEnd={(e) => {
+        const n = e.target;
+        const delta = { x: n.x(), y: n.y() };
+        n.position({ x: 0, y: 0 });
+        alSoltar(delta);
+      }}
+    />
   );
 }

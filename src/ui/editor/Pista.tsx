@@ -22,7 +22,11 @@ export function Pista() {
       ? `Toca el campo para añadir: ${presetPorId(herramienta.presetId)?.etiqueta ?? ""}`
       : herramienta.tipo === "flecha"
         ? `Arrastra sobre el campo para dibujar ${FLECHAS[herramienta.flecha]}`
-        : "Toca el campo donde quieras el texto";
+        : herramienta.tipo === "zona"
+          ? `Arrastra para marcar un ${herramienta.forma === "rect" ? "rectángulo" : "círculo"} (o toca para uno estándar)`
+          : herramienta.tipo === "lapiz"
+            ? "Dibuja con el dedo o el ratón"
+            : "Toca el campo donde quieras el texto";
   return (
     <div
       role="status"

@@ -113,6 +113,37 @@ export interface Texto {
   readonly paso?: string;
 }
 
+export type FormaZona = "rect" | "elipse";
+
+/** Zona marcada en el campo (rectángulo o círculo/elipse), centrada en (x, y). Medidas reales. */
+export interface Zona {
+  readonly id: string;
+  readonly forma: FormaZona;
+  readonly x: number;
+  readonly y: number;
+  readonly ancho: number;
+  readonly alto: number;
+  readonly rotacion: number;
+  readonly color: string;
+  /** Borde discontinuo (si no, continuo). */
+  readonly discontinua: boolean;
+  /** Relleno suave del color. */
+  readonly relleno: boolean;
+  /** Paso (id) en el que se ve; sin él se ve en todos. */
+  readonly paso?: string;
+}
+
+/** Trazo a mano alzada (lápiz). Puntos en metros. */
+export interface DibujoLibre {
+  readonly id: string;
+  readonly puntos: readonly Vec2[];
+  readonly color: string;
+  /** Multiplicador del grosor base. */
+  readonly grosor: number;
+  /** Paso (id) en el que se ve; sin él se ve en todos. */
+  readonly paso?: string;
+}
+
 export interface Pizarra {
   readonly schemaVersion: typeof SCHEMA_VERSION;
   readonly id: string;
@@ -125,6 +156,8 @@ export interface Pizarra {
   readonly elementos: readonly Elemento[];
   readonly flechas: readonly Flecha[];
   readonly textos: readonly Texto[];
+  readonly zonas: readonly Zona[];
+  readonly dibujos: readonly DibujoLibre[];
   /** Siempre al menos uno. */
   readonly pasos: readonly Paso[];
 }
@@ -193,6 +226,8 @@ export function crearPizarraVacia(
     elementos: [],
     flechas: [],
     textos: [],
+    zonas: [],
+    dibujos: [],
     pasos: [crearPaso()],
   };
 }

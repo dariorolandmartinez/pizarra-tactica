@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type BrowserContext, type Page } from "@playwright/test";
 
 const objetos = (page: Page) => page.evaluate(() => window.Konva.stages[0]!.find(".objeto").length);
 
@@ -17,6 +17,41 @@ async function tocar(page: Page, x: number, y: number, tactil: boolean) {
   const p = await aPantalla(page, x, y);
   if (tactil) await page.touchscreen.tap(p.x, p.y);
   else await page.mouse.click(p.x, p.y);
+}
+
+/** Espera a que Konva repinte (y actualice qué se puede tocar) tras cambiar de herramienta. */
+const esperarRepintado = (page: Page) =>
+  page.evaluate(
+    () => new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => r()))),
+  );
+
+async function arrastrarEnCampo(
+  page: Page,
+  context: BrowserContext,
+  hasTouch: boolean,
+  puntos: ReadonlyArray<readonly [number, number]>,
+) {
+  const ps = [];
+  for (const [x, y] of puntos) ps.push(await aPantalla(page, x, y));
+  if (hasTouch) {
+    const cdp = await context.newCDPSession(page);
+    await cdp.send("Input.dispatchTouchEvent", {
+      type: "touchStart",
+      touchPoints: [{ x: ps[0]!.x, y: ps[0]!.y, id: 1 }],
+    });
+    for (const q of ps.slice(1)) {
+      await cdp.send("Input.dispatchTouchEvent", {
+        type: "touchMove",
+        touchPoints: [{ x: q.x, y: q.y, id: 1 }],
+      });
+    }
+    await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+  } else {
+    await page.mouse.move(ps[0]!.x, ps[0]!.y);
+    await page.mouse.down();
+    for (const q of ps.slice(1)) await page.mouse.move(q.x, q.y);
+    await page.mouse.up();
+  }
 }
 
 async function crearEjercicio(page: Page, nombre = "Rondo 4 contra 2") {
@@ -164,4 +199,47 @@ test("animación por pasos: mover en el paso 2, reproducir y exportar vídeo", a
     page.getByRole("button", { name: "Exportar vídeo" }).click(),
   ]);
   expect(descarga.suggestedFilename()).toMatch(/^rondo-4-contra-2-\d{8}-\d{6}\.(mp4|webm)$/);
+});
+
+test("zonas y lápiz: se dibujan, se seleccionan por el borde y salen en la imagen", async ({
+  page,
+  hasTouch,
+  context,
+}) => {
+  await crearEjercicio(page);
+  const paleta = page.getByTestId("paleta");
+  await paleta.getByRole("button", { name: "Dibujo" }).click();
+  await paleta.getByRole("button", { name: "Rectángulo", exact: true }).click();
+  const tramo = (a: [number, number], b: [number, number]) =>
+    Array.from(
+      { length: 11 },
+      (_, i) => [a[0] + ((b[0] - a[0]) * i) / 10, a[1] + ((b[1] - a[1]) * i) / 10] as const,
+    );
+  await arrastrarEnCampo(page, context, hasTouch, tramo([8, 8], [28, 24]));
+  await paleta.getByRole("button", { name: "Círculo", exact: true }).click();
+  await tocar(page, 45, 20, hasTouch);
+  await paleta.getByRole("button", { name: "Lápiz", exact: true }).click();
+  await arrastrarEnCampo(
+    page,
+    context,
+    hasTouch,
+    Array.from({ length: 20 }, (_, i) => [34 + i * 0.8, 32 + Math.sin(i / 2) * 3] as const),
+  );
+  // Un jugador dentro del rectángulo se coloca sin seleccionar la zona.
+  await paleta.getByRole("button", { name: "Jugadores" }).click();
+  await paleta.getByRole("button", { name: "Azul", exact: true }).click();
+  await tocar(page, 18, 16, hasTouch);
+  expect(await objetos(page)).toBe(4);
+
+  await paleta.getByRole("button", { name: "Mover" }).click();
+  await esperarRepintado(page);
+  await tocar(page, 8, 16, hasTouch);
+  await page.getByRole("button", { name: /^Borde discontinuo/ }).click();
+  await expect(page.getByRole("button", { name: /^Borde continuo/ })).toBeVisible();
+
+  const [imagen] = await Promise.all([
+    page.waitForEvent("download"),
+    page.getByRole("button", { name: "Guardar imagen" }).click(),
+  ]);
+  expect(imagen.suggestedFilename()).toMatch(/\.png$/);
 });
