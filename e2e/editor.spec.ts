@@ -295,12 +295,12 @@ test("asistente libre: jugadores, conos, balones y comodín de una vez", async (
   await expect.poll(() => objetos(page)).toBe(14);
 });
 
-test("césped liso: campo sin líneas", async ({ page }) => {
+test("espacio libre: campo sin líneas a medida", async ({ page }) => {
   await crearEjercicio(page);
   await page.getByRole("button", { name: "Menú" }).click();
   await page.getByRole("menuitem", { name: /Campo/ }).click();
-  await page.getByRole("button", { name: /Césped liso/ }).click();
+  await page.getByRole("button", { name: /Espacio libre/ }).click();
   await page.getByRole("button", { name: "Listo" }).click();
   await page.getByRole("button", { name: "Menú" }).click();
-  await expect(page.getByRole("menuitem", { name: /Césped liso · 60 × 40 m/ })).toBeVisible();
+  await expect(page.getByRole("menuitem", { name: /Espacio libre · 40 × 30 m/ })).toBeVisible();
 });

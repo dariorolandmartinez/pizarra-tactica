@@ -120,15 +120,13 @@ export function DialogoFicha({
           <Segmento
             valor={d.campo}
             alCambiar={(campo) => cambiar({ campo })}
-            opciones={(["f7", "f11", "libre", "cesped"] as const).map((t) => ({
+            opciones={(["f7", "f11", "libre"] as const).map((t) => ({
               valor: t,
               etiqueta: CAMPOS[t].nombre,
               detalle:
                 t === "libre"
-                  ? "A medida"
-                  : t === "cesped"
-                    ? "Sin líneas"
-                    : `${CAMPOS[t].largo} × ${CAMPOS[t].ancho} m`,
+                  ? "Sin líneas, a medida"
+                  : `${CAMPOS[t].largo} × ${CAMPOS[t].ancho} m`,
             }))}
           />
           {esAMedida(d.campo) && (

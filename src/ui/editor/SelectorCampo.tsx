@@ -114,17 +114,15 @@ export function SelectorCampo({ alCerrar }: { alCerrar: () => void }) {
   return (
     <Modal titulo="Campo" alCerrar={alCerrar}>
       <Grupo titulo="Tipo de campo">
-        {(["f11", "f7", "libre", "cesped"] as const).map((t) => (
+        {(["f11", "f7", "libre"] as const).map((t) => (
           <Opcion
             key={t}
             activo={doc.campo.tipo === t}
             titulo={CAMPOS[t].nombre}
             detalle={
               t === "libre"
-                ? "Medidas a tu gusto"
-                : t === "cesped"
-                  ? "Sin líneas, a tu gusto"
-                  : `${CAMPOS[t].largo} × ${CAMPOS[t].ancho} m`
+                ? "Sin líneas, medidas a tu gusto"
+                : `${CAMPOS[t].largo} × ${CAMPOS[t].ancho} m`
             }
             onClick={() => elegirTipo(t)}
           />

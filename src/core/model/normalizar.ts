@@ -169,7 +169,9 @@ export function normalizarPizarra(datos: unknown): Pizarra | null {
   if (!esObj(datos) || typeof datos.id !== "string") return null;
   if (!VERSIONES.includes(num(datos.schemaVersion, 0))) return null;
   const c = esObj(datos.campo) ? datos.campo : {};
-  const tipo = (c.tipo as TipoCampo) in CAMPOS ? (c.tipo as TipoCampo) : "f11";
+  // «cesped» (césped liso) existió unas horas: ahora es el espacio libre.
+  const tipo =
+    c.tipo === "cesped" ? "libre" : (c.tipo as TipoCampo) in CAMPOS ? (c.tipo as TipoCampo) : "f11";
   const campo = crearCampo(tipo, { largo: num(c.largo, 40), ancho: num(c.ancho, 30) });
   const elementos = lista(datos.elementos, elemento);
   const ids = new Set(elementos.map((e) => e.id));
