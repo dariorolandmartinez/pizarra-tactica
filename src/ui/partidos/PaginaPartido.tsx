@@ -65,6 +65,17 @@ export function PaginaPartido({ id }: { id: string }) {
     setPartido(p);
     void guardarPartido(p);
   }, []);
+  // Con el estado más reciente: el análisis de las dos partes llama dos veces seguidas.
+  const fijarDuracion = useCallback((p: Parte, s: number) => {
+    setPartido((actual) => {
+      if (!actual) return actual;
+      const d: [number | null, number | null] = [...actual.duracionParte];
+      d[p - 1] = Math.round(s * 10) / 10;
+      const nuevo = { ...actual, duracionParte: d };
+      void guardarPartido(nuevo);
+      return nuevo;
+    });
+  }, []);
 
   if (partido === undefined) {
     return <div className="grid h-full place-items-center text-white/60">Cargando partido…</div>;
@@ -136,24 +147,25 @@ export function PaginaPartido({ id }: { id: string }) {
           </Pestana>
         </div>
 
+        {/* Siempre montado (oculto en otras pestañas) para que el análisis siga y se vea al volver. */}
+        <div className={vista === "video" ? "contents" : "hidden"}>
+          <AnalisisIA
+            partido={partido}
+            eventos={eventos}
+            alActualizarPartido={actualizarPartido}
+            alVerResultados={setVista}
+            alResultado={(p, nuevos, duracion) => {
+              setEventos((xs) => [
+                ...xs.filter((e) => !(e.fuente === "ia" && e.parte === p)),
+                ...nuevos,
+              ]);
+              void reemplazarEventosIA(partido.id, p, nuevos);
+              fijarDuracion(p, duracion);
+            }}
+          />
+        </div>
         {vista === "video" && (
           <>
-            <AnalisisIA
-              partido={partido}
-              eventos={eventos}
-              alActualizarPartido={actualizarPartido}
-              alVerResultados={setVista}
-              alResultado={(p, nuevos, duracion) => {
-                setEventos((xs) => [
-                  ...xs.filter((e) => !(e.fuente === "ia" && e.parte === p)),
-                  ...nuevos,
-                ]);
-                void reemplazarEventosIA(partido.id, p, nuevos);
-                const d: [number | null, number | null] = [...partido.duracionParte];
-                d[p - 1] = Math.round(duracion * 10) / 10;
-                actualizarPartido({ ...partido, duracionParte: d });
-              }}
-            />
             <Etiquetar
               partido={partido}
               eventos={eventos}
@@ -171,11 +183,7 @@ export function PaginaPartido({ id }: { id: string }) {
               alAnadir={anadir}
               alCambiar={cambiar}
               alBorrar={quitar}
-              alDuracion={(p, s) => {
-                const d: [number | null, number | null] = [...partido.duracionParte];
-                d[p - 1] = Math.round(s * 10) / 10;
-                actualizarPartido({ ...partido, duracionParte: d });
-              }}
+              alDuracion={fijarDuracion}
             />
           </>
         )}

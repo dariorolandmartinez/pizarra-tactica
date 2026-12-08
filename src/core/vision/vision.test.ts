@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { filtrarJugadas, interpretarBusqueda } from "../partidos/buscar";
 import { crearEvento, type Evento } from "../partidos/partido";
 import { resumenDeGrupo } from "../analista/grupo";
-import { colorMedio, distanciaColor, esCesped, hexARgb, kMedias, type RGB } from "./color";
+import { colorMedio, distanciaColor, esCesped, hexARgb, kMedias, rgbAHex, type RGB } from "./color";
 import { aprenderEquipos, clasificarColor } from "./equipos";
 import {
   ETIQUETA_CONDUCCION,
@@ -18,6 +18,12 @@ const azul: RGB = [30, 60, 200];
 const rojo: RGB = [210, 30, 40];
 
 describe("colores", () => {
+  it("pasa de RGB a hex y vuelta (redondeando y recortando)", () => {
+    expect(rgbAHex([220, 38, 38])).toBe("#dc2626");
+    expect(rgbAHex([255.6, -3, 15.4])).toBe("#ff000f");
+    expect(hexARgb(rgbAHex([1, 2, 3]))).toEqual([1, 2, 3]);
+  });
+
   it("separa césped y camisetas", () => {
     expect(esCesped([50, 140, 50])).toBe(true);
     expect(esCesped(azul)).toBe(false);

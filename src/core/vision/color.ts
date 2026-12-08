@@ -7,6 +7,16 @@ export function hexARgb(hex: string): RGB {
   return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
 }
 
+export function rgbAHex(c: RGB): string {
+  return `#${c
+    .map((v) =>
+      Math.round(Math.max(0, Math.min(255, v)))
+        .toString(16)
+        .padStart(2, "0"),
+    )
+    .join("")}`;
+}
+
 export function rgbAHsv([r, g, b]: RGB): [number, number, number] {
   const R = r / 255;
   const G = g / 255;

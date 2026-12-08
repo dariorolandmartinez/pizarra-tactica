@@ -5,8 +5,11 @@ import { resumen } from "@/core/partidos/estadisticas";
 import { crearEvento, type Evento, type Parte, type Partido } from "@/core/partidos/partido";
 import { eventosDeVision, jugadasDeTramos, tramosDePosesion } from "@/core/vision/posesion";
 import { useVideosPartido } from "@/store/videosPartido";
+import type { EquipoVisto } from "@/core/vision/equipos";
 import type { Calidad } from "@/vision/analizarVideo";
+import { mantenerPantallaEncendida } from "@/export/guardar";
 import { Boton } from "../Boton";
+import { relojMs } from "../reloj";
 import { IconoAsistente } from "../iconos";
 import { SelectorColor, Segmentos } from "./comun";
 
@@ -14,9 +17,22 @@ interface Informe {
   readonly parte: Parte;
   readonly lineas: readonly string[];
   readonly aviso?: string;
+  readonly equipos: readonly { nombre: string; color: string; parte: number }[];
 }
 
+const NOMBRE_EQUIPO: Record<Exclude<EquipoVisto, "otro">, string> = {
+  nosotros: "Mi equipo",
+  rival: "Rival",
+  portero: "Mi portero",
+};
+
 const pct = (x: number) => `${Math.round(x * 100)} %`;
+
+function tiempoRestante(s: number): string {
+  if (s < 60) return "segundos";
+  const min = Math.round(s / 60);
+  return min === 1 ? "1 minuto" : `${min} minutos`;
+}
 
 /**
  * «Analizar con IA»: la IA mira el vídeo de cada parte (gratis, en el dispositivo), detecta
@@ -39,7 +55,11 @@ export function AnalisisIA({
   const videos = useVideosPartido((s) => s.videos);
   const delPartido = useVideosPartido((s) => s.partidoId === partido.id);
   const [calidad, setCalidad] = useState<Calidad>("rapida");
-  const [progreso, setProgreso] = useState<{ parte: Parte; f: number } | null>(null);
+  const [progreso, setProgreso] = useState<{
+    parte: Parte;
+    f: number;
+    quedanS: number | null;
+  } | null>(null);
   const [informes, setInformes] = useState<Informe[]>([]);
   const [error, setError] = useState<string | null>(null);
   const cancelar = useRef<AbortController | null>(null);
@@ -51,11 +71,13 @@ export function AnalisisIA({
     setInformes([]);
     const control = new AbortController();
     cancelar.current = control;
+    const soltarPantalla = await mantenerPantallaEncendida();
     try {
       const { analizarVideo } = await import("@/vision/analizarVideo");
       const nuevosInformes: Informe[] = [];
       for (const parte of partes) {
-        setProgreso({ parte, f: 0 });
+        setProgreso({ parte, f: 0, quedanS: null });
+        const inicio = relojMs();
         const r = await analizarVideo(videos[parte]!.archivo, {
           colores: {
             nosotros: partido.colorPropio,
@@ -64,7 +86,12 @@ export function AnalisisIA({
           },
           calidad,
           senal: control.signal,
-          alProgreso: (f) => setProgreso({ parte, f }),
+          alProgreso: (f) => {
+            const pasado = (relojMs() - inicio) / 1000;
+            // La estimación solo es fiable cuando ya va algo avanzado.
+            const quedanS = f > 0.03 && pasado > 10 ? (pasado * (1 - f)) / f : null;
+            setProgreso({ parte, f, quedanS });
+          },
         });
         const tramos = tramosDePosesion(r.muestras);
         const nuevos = eventosDeVision(partido.id, parte, jugadasDeTramos(tramos), crearEvento);
@@ -85,10 +112,15 @@ export function AnalisisIA({
               ? ""
               : `Tras perder, recuperáis en ${String(res.recuperacionMedia).replace(".", ",")} s de media.`,
           ].filter(Boolean),
+          equipos: (["nosotros", "rival", "portero"] as const).flatMap((e) =>
+            r.colorVisto[e]
+              ? [{ nombre: NOMBRE_EQUIPO[e], color: r.colorVisto[e], parte: r.reparto[e] }]
+              : [],
+          ),
           ...(r.conBalon < 0.3
             ? {
                 aviso:
-                  "He visto poco el balón: estos datos son poco fiables. Prueba la calidad «Precisa» o un vídeo más cercano.",
+                  "Casi no he visto el balón (en plano abierto es muy pequeño), así que calculo quién lo tiene por los jugadores que están en el centro de la imagen, que es donde apunta la cámara. Revisa las jugadas con «Ver» antes de sacar conclusiones.",
               }
             : r.mediaJugadores < 4
               ? { aviso: "Veo pocos jugadores por imagen: revisa que la cámara abarque el juego." }
@@ -107,6 +139,7 @@ export function AnalisisIA({
     } finally {
       setProgreso(null);
       cancelar.current = null;
+      soltarPantalla();
     }
   };
 
@@ -163,6 +196,7 @@ export function AnalisisIA({
         <div className="flex flex-col gap-1.5" role="status">
           <span className="text-[14px]">
             Analizando la {progreso.parte}ª parte… {Math.round(progreso.f * 100)} %
+            {progreso.quedanS !== null && ` · quedan unos ${tiempoRestante(progreso.quedanS)}`}
           </span>
           <div className="h-2 overflow-hidden rounded-full bg-white/10">
             <div
@@ -170,6 +204,9 @@ export function AnalisisIA({
               style={{ width: `${Math.round(progreso.f * 100)}%` }}
             />
           </div>
+          <span className="text-[12px] text-white/50">
+            Puedes mirar otras pestañas o programas mientras tanto, pero no cierres esta página.
+          </span>
           <Boton
             variante="fantasma"
             className="self-start"
@@ -203,6 +240,20 @@ export function AnalisisIA({
               {l}
             </p>
           ))}
+          {inf.equipos.length > 0 && (
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] text-white/80">
+              <span>Así he reconocido las camisetas:</span>
+              {inf.equipos.map((e) => (
+                <span key={e.nombre} className="inline-flex items-center gap-1.5">
+                  <span
+                    className="h-4 w-4 rounded-full ring-1 ring-white/40"
+                    style={{ background: e.color }}
+                  />
+                  {e.nombre} ({pct(e.parte)})
+                </span>
+              ))}
+            </div>
+          )}
           {inf.aviso && <p className="text-[13px] text-amber-200">{inf.aviso}</p>}
         </div>
       ))}
@@ -215,7 +266,8 @@ export function AnalisisIA({
       <p className="text-[12px] text-white/45">
         La IA saca lo que se puede ver de la posesión (quién tiene el balón y cuándo cambia). Pases,
         tiros, zonas y dorsales no los distingue: márcalos tú con la botonera o etiqueta los clips.
-        La primera vez descarga el modelo (unos MB).
+        La primera vez descarga el modelo (unos MB). Si los colores reconocidos no cuadran con las
+        camisetas, cámbialos arriba y vuelve a analizar.
       </p>
     </section>
   );

@@ -1,5 +1,10 @@
-import { colorMedio, type RGB } from "@/core/vision/color";
-import { aprenderEquipos, clasificarColor, type Colores } from "@/core/vision/equipos";
+import { colorMedio, rgbAHex, type RGB } from "@/core/vision/color";
+import {
+  aprenderEquipos,
+  clasificarColor,
+  type Colores,
+  type EquipoVisto,
+} from "@/core/vision/equipos";
 import type { Muestra } from "@/core/vision/posesion";
 
 /**
@@ -27,6 +32,10 @@ export interface ResultadoVision {
   /** Fracción de fotogramas analizados en los que se vio el balón. */
   readonly conBalon: number;
   readonly mediaJugadores: number;
+  /** Color que la IA ha aprendido para cada equipo (para que se pueda comprobar). */
+  readonly colorVisto: Partial<Record<EquipoVisto, string>>;
+  /** Fracción de las personas vistas que ha asignado a cada equipo. */
+  readonly reparto: Record<EquipoVisto, number>;
 }
 
 interface PersonaBruta {
@@ -55,7 +64,18 @@ function colorCamiseta(ctx: Ctx, x: number, y: number, w: number, h: number): RG
   }
 }
 
-const esperar = () => new Promise<void>((r) => setTimeout(r, 0));
+/**
+ * Cede el turno al navegador entre fotogramas. Con MessageChannel y no con setTimeout: en una
+ * pestaña en segundo plano Chrome retrasa los temporizadores (hasta 1 minuto) y el análisis se
+ * quedaría casi parado.
+ */
+const canal = typeof MessageChannel === "undefined" ? null : new MessageChannel();
+const esperar = () =>
+  new Promise<void>((r) => {
+    if (!canal) return void setTimeout(r, 0);
+    canal.port1.onmessage = () => r();
+    canal.port2.postMessage(0);
+  });
 
 interface Caja {
   readonly x: number;
@@ -238,12 +258,22 @@ export async function analizarVideo(
     }));
     opciones.alProgreso?.(1);
     const n = brutos.length || 1;
+    const colorVisto: Partial<Record<EquipoVisto, string>> = {};
+    modeloEquipos.equipos.forEach((e, i) => {
+      if (e !== "otro" && modeloEquipos.centros[i])
+        colorVisto[e] = rgbAHex(modeloEquipos.centros[i]);
+    });
+    const reparto: Record<EquipoVisto, number> = { nosotros: 0, rival: 0, portero: 0, otro: 0 };
+    const todos = muestras.flatMap((m) => m.jugadores);
+    for (const j of todos) reparto[j.equipo] += 1 / (todos.length || 1);
     return {
       muestras,
       duracion,
       fotogramas: brutos.length,
       conBalon: brutos.filter((b) => b.balon).length / n,
       mediaJugadores: brutos.reduce((s, b) => s + b.personas.length, 0) / n,
+      colorVisto,
+      reparto,
     };
   } finally {
     detector.close();
