@@ -1,4 +1,4 @@
-import { colorMedio, rgbAHex, type RGB } from "@/core/vision/color";
+import { colorCamisa, gananciasBlanco, rgbAHex, type RGB } from "@/core/vision/color";
 import {
   aprenderEquipos,
   clasificarColor,
@@ -48,19 +48,36 @@ interface PersonaBruta {
 
 type Ctx = CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D;
 
-/** Color medio del pecho (zona central alta de la caja), sin el césped. */
-function colorCamiseta(ctx: Ctx, x: number, y: number, w: number, h: number): RGB | null {
-  const x0 = Math.round(x + w * 0.3);
-  const y0 = Math.round(y + h * 0.18);
-  const ww = Math.max(1, Math.round(w * 0.4));
-  const hh = Math.max(1, Math.round(h * 0.32));
+/** Color del pecho (zona central alta de la caja), sin el césped y con el balance de blancos. */
+function colorCamiseta(
+  ctx: Ctx,
+  caja: { x: number; y: number; w: number; h: number },
+  ganancias: RGB,
+): RGB | null {
+  const x0 = Math.round(caja.x + caja.w * 0.25);
+  const y0 = Math.round(caja.y + caja.h * 0.15);
+  const ww = Math.max(1, Math.round(caja.w * 0.5));
+  const hh = Math.max(1, Math.round(caja.h * 0.38));
   try {
     const d = ctx.getImageData(x0, y0, ww, hh).data;
     const pix: RGB[] = [];
-    for (let i = 0; i < d.length; i += 8) pix.push([d[i]!, d[i + 1]!, d[i + 2]!]);
-    return colorMedio(pix);
+    for (let i = 0; i < d.length; i += 4) pix.push([d[i]!, d[i + 1]!, d[i + 2]!]);
+    return colorCamisa(pix, ganancias);
   } catch {
     return null;
+  }
+}
+
+/** Ganancias del balance de blancos del fotograma, con una copia pequeña (rápido). */
+function balanceDe(origen: CanvasImageSource, peq: Ctx): RGB {
+  try {
+    peq.drawImage(origen, 0, 0, 64, 36);
+    const d = peq.getImageData(0, 0, 64, 36).data;
+    const pix: RGB[] = [];
+    for (let i = 0; i < d.length; i += 4) pix.push([d[i]!, d[i + 1]!, d[i + 2]!]);
+    return gananciasBlanco(pix);
+  } catch {
+    return [1, 1, 1];
   }
 }
 
@@ -161,7 +178,8 @@ export async function analizarVideo(
     const pista = await input.getPrimaryVideoTrack();
     if (!pista) throw new Error("El archivo no tiene vídeo");
     const duracion = await input.computeDuration();
-    const sink = new mb.CanvasSink(pista, { width: Math.min(960, pista.displayWidth) });
+    // A resolución completa (hasta 1920): los jugadores lejanos son pocos píxeles y el color importa.
+    const sink = new mb.CanvasSink(pista, { width: Math.min(1920, pista.displayWidth) });
     const paso = 1 / modelo.fps;
     let siguiente = 0;
     const brutos: {
@@ -171,7 +189,11 @@ export async function analizarVideo(
       foco: NonNullable<Muestra["foco"]>;
     }[] = [];
     const trozo = document.createElement("canvas");
-    const ctxTrozo = trozo.getContext("2d", { willReadFrequently: true })!;
+    const ctxTrozo = trozo.getContext("2d")!;
+    const peq = document.createElement("canvas");
+    peq.width = 64;
+    peq.height = 36;
+    const ctxPeq = peq.getContext("2d", { willReadFrequently: true })!;
 
     for await (const f of sink.canvases(0)) {
       if (opciones.senal?.aborted) throw new DOMException("Análisis cancelado", "AbortError");
@@ -210,9 +232,12 @@ export async function analizarVideo(
       // Fuera los que están muy cerca de la cámara (entrenador, banquillo): mucho más grandes.
       const alturas = personas.map((b) => b.h).sort((a, b) => a - b);
       const mediana = alturas[Math.floor(alturas.length / 2)] ?? 0;
+      // También fuera los cortados por abajo (gente pegada a la cámara: banquillo, niños).
       const enCampo = personas.filter(
-        (b) => b.h <= Math.max(mediana * 2.5, H * 0.04) && b.h >= H * 0.012,
+        (b) =>
+          b.h <= Math.max(mediana * 2.5, H * 0.04) && b.h >= H * 0.012 && b.y + b.h < H * 0.985,
       );
+      const ganancias = balanceDe(c, ctxPeq);
       const balonCaja = cajas.filter((b) => b.balon).sort((a, b) => b.score - a.score)[0];
       const balon = balonCaja
         ? { x: (balonCaja.x + balonCaja.w / 2) / W, y: (balonCaja.y + balonCaja.h / 2) / H }
@@ -228,7 +253,8 @@ export async function analizarVideo(
           y: (b.y + b.h / 2) / H,
           ancho: b.w / W,
           alto: b.h / H,
-          color: colorCamiseta(ctx, b.x, b.y, b.w, b.h),
+          // Los muy pequeños (lejos) son una mancha: su color no es fiable.
+          color: b.h >= H * 0.026 ? colorCamiseta(ctx, b, ganancias) : null,
         })),
       });
       if (duracion > 0) opciones.alProgreso?.(Math.min(0.99, f.timestamp / duracion));

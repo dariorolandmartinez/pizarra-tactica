@@ -2,7 +2,17 @@ import { describe, expect, it } from "vitest";
 import { filtrarJugadas, interpretarBusqueda } from "../partidos/buscar";
 import { crearEvento, type Evento } from "../partidos/partido";
 import { resumenDeGrupo } from "../analista/grupo";
-import { colorMedio, distanciaColor, esCesped, hexARgb, kMedias, rgbAHex, type RGB } from "./color";
+import {
+  colorCamisa,
+  distanciaColor,
+  distanciaRasgo,
+  esCesped,
+  gananciasBlanco,
+  hexARgb,
+  kMedias,
+  rgbAHex,
+  type RGB,
+} from "./color";
 import { aprenderEquipos, clasificarColor } from "./equipos";
 import {
   ETIQUETA_CONDUCCION,
@@ -24,18 +34,43 @@ describe("colores", () => {
     expect(hexARgb(rgbAHex([1, 2, 3]))).toEqual([1, 2, 3]);
   });
 
-  it("separa césped y camisetas", () => {
+  it("separa césped y camisetas (el flúor no es césped)", () => {
     expect(esCesped([50, 140, 50])).toBe(true);
+    expect(esCesped([95, 115, 85])).toBe(true); // artificial apagado
+    expect(esCesped([190, 240, 60])).toBe(false); // peto flúor
     expect(esCesped(azul)).toBe(false);
-    expect(colorMedio([azul, azul, [50, 140, 50], azul])).toEqual([30, 60, 200]);
+    expect(colorCamisa([azul, azul, [50, 140, 50], azul, azul, azul, azul])).toEqual([30, 60, 200]);
     expect(
-      colorMedio([
+      colorCamisa([
         [50, 140, 50],
         [55, 150, 52],
       ]),
     ).toBeNull();
     expect(hexARgb("#dc2626")).toEqual([220, 38, 38]);
     expect(distanciaColor(azul, rojo)).toBeGreaterThan(distanciaColor(azul, [40, 70, 190]));
+  });
+
+  it("quita el tono azulado de la cámara y el granate deja de parecer gris", () => {
+    // Fotograma con dominante azul (cielo, gradas…): el granate se ve casi gris.
+    const fotograma: RGB[] = [
+      ...Array.from({ length: 30 }, (): RGB => [120, 125, 160]),
+      ...Array.from({ length: 10 }, (): RGB => [60, 60, 90]),
+    ];
+    const g = gananciasBlanco(fotograma);
+    expect(g[2]).toBeLessThan(1);
+    const granate = colorCamisa(
+      Array.from({ length: 8 }, (): RGB => [75, 59, 80]),
+      g,
+    )!;
+    expect(granate[0]).toBeGreaterThan(granate[2]); // ya tira a rojo
+    expect(gananciasBlanco([[50, 140, 50]])).toEqual([1, 1, 1]);
+  });
+
+  it("la distancia de matiz pesa más que la de luz", () => {
+    // Mismo blanco en sombra y al sol, frente a un granate de la misma luz que la sombra.
+    expect(distanciaRasgo([200, 200, 205], [110, 110, 115])).toBeLessThan(
+      distanciaRasgo([110, 110, 115], [140, 80, 100]) * 1.5,
+    );
   });
 
   it("k-medias agrupa dos equipos", () => {
@@ -62,6 +97,28 @@ describe("colores", () => {
     expect(clasificarColor([205, 30, 40], m)).toBe("nosotros");
     expect(clasificarColor([30, 60, 195], m)).toBe("rival");
     expect(clasificarColor([225, 215, 50], m)).toBe("portero");
+  });
+
+  it("empareja colores apagados del vídeo (granate grisáceo y blanco azulado) con rojo y blanco", () => {
+    // Lo que se midió en el vídeo de prueba tras el balance de blancos.
+    const colores: RGB[] = [
+      ...Array.from({ length: 40 }, (_, i): RGB => [99 + (i % 5), 89, 87 - (i % 3)]),
+      ...Array.from({ length: 33 }, (_, i): RGB => [81, 81 + (i % 4), 103 + (i % 5)]),
+    ];
+    const rojoBlanco = aprenderEquipos(colores, {
+      nosotros: "#dc2626",
+      rival: "#ffffff",
+      portero: "#facc15",
+    });
+    expect(clasificarColor([100, 88, 86], rojoBlanco)).toBe("nosotros");
+    expect(clasificarColor([82, 82, 105], rojoBlanco)).toBe("rival");
+    // Y al revés si mi equipo es el blanco.
+    const blancoRojo = aprenderEquipos(colores, {
+      nosotros: "#ffffff",
+      rival: "#dc2626",
+      portero: "#facc15",
+    });
+    expect(clasificarColor([100, 88, 86], blancoRojo)).toBe("rival");
   });
 });
 

@@ -271,7 +271,7 @@ test("analizar con IA: carga el modelo, mira el vídeo y da su informe", async (
   await page.getByRole("button", { name: /Analizar la 1ª parte con IA/ }).click();
   const informe = page.getByTestId("informe-ia");
   await expect(informe).toBeVisible({ timeout: 200000 });
-  // El vídeo de prueba son barras de colores: no hay jugadores y lo avisa.
+  // El vídeo de prueba son barras de colores: no hay jugadores y lo avisa («pocos jugadores»).
   await expect(informe).toContainText("Fotogramas analizados");
   await expect(informe).toContainText("poco");
 });

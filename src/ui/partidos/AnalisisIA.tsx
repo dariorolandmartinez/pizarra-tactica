@@ -17,7 +17,7 @@ interface Informe {
   readonly parte: Parte;
   readonly lineas: readonly string[];
   readonly aviso?: string;
-  readonly equipos: readonly { nombre: string; color: string; parte: number }[];
+  readonly equipos: readonly { nombre: string; elegido: string; color: string; parte: number }[];
 }
 
 const NOMBRE_EQUIPO: Record<Exclude<EquipoVisto, "otro">, string> = {
@@ -78,12 +78,13 @@ export function AnalisisIA({
       for (const parte of partes) {
         setProgreso({ parte, f: 0, quedanS: null });
         const inicio = relojMs();
+        const colores = {
+          nosotros: partido.colorPropio,
+          rival: partido.colorRival,
+          portero: partido.colorPortero ?? "#16a34a",
+        };
         const r = await analizarVideo(videos[parte]!.archivo, {
-          colores: {
-            nosotros: partido.colorPropio,
-            rival: partido.colorRival,
-            portero: partido.colorPortero ?? "#16a34a",
-          },
+          colores,
           calidad,
           senal: control.signal,
           alProgreso: (f) => {
@@ -114,16 +115,26 @@ export function AnalisisIA({
           ].filter(Boolean),
           equipos: (["nosotros", "rival", "portero"] as const).flatMap((e) =>
             r.colorVisto[e]
-              ? [{ nombre: NOMBRE_EQUIPO[e], color: r.colorVisto[e], parte: r.reparto[e] }]
+              ? [
+                  {
+                    nombre: NOMBRE_EQUIPO[e],
+                    elegido: colores[e],
+                    color: r.colorVisto[e],
+                    parte: r.reparto[e],
+                  },
+                ]
               : [],
           ),
-          ...(r.conBalon < 0.3
+          ...(r.mediaJugadores < 4
             ? {
                 aviso:
-                  "Casi no he visto el balón (en plano abierto es muy pequeño), así que calculo quién lo tiene por los jugadores que están en el centro de la imagen, que es donde apunta la cámara. Revisa las jugadas con «Ver» antes de sacar conclusiones.",
+                  "Veo pocos jugadores por imagen: revisa que la cámara abarque el juego y que sea un vídeo de partido.",
               }
-            : r.mediaJugadores < 4
-              ? { aviso: "Veo pocos jugadores por imagen: revisa que la cámara abarque el juego." }
+            : r.conBalon < 0.3
+              ? {
+                  aviso:
+                    "Casi no he visto el balón (en plano abierto es muy pequeño), así que calculo quién lo tiene por los jugadores que están en el centro de la imagen, que es donde apunta la cámara. Revisa las jugadas con «Ver» antes de sacar conclusiones.",
+                }
               : {}),
         });
         setInformes([...nuevosInformes]);
@@ -242,14 +253,25 @@ export function AnalisisIA({
           ))}
           {inf.equipos.length > 0 && (
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] text-white/80">
-              <span>Así he reconocido las camisetas:</span>
+              <span>Así se ven las camisetas en el vídeo:</span>
               {inf.equipos.map((e) => (
-                <span key={e.nombre} className="inline-flex items-center gap-1.5">
+                <span
+                  key={e.nombre}
+                  className="inline-flex items-center gap-1"
+                  title={`Elegido ${e.elegido} · visto ${e.color}`}
+                >
+                  <span
+                    className="h-4 w-4 rounded-full ring-1 ring-white/40"
+                    style={{ background: e.elegido }}
+                  />
+                  →
                   <span
                     className="h-4 w-4 rounded-full ring-1 ring-white/40"
                     style={{ background: e.color }}
                   />
-                  {e.nombre} ({pct(e.parte)})
+                  <span className="ml-0.5">
+                    {e.nombre} ({pct(e.parte)})
+                  </span>
                 </span>
               ))}
             </div>
