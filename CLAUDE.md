@@ -123,6 +123,15 @@ siempre. Portátil: V, A, P, espacio, Ctrl+Z / Ctrl+Shift+Z, rueda para zoom.
 - `@playwright/test` fijado en 1.63.0 para coincidir con el Chromium preinstalado del entorno de
   Claude Code en la nube. En otra máquina: `npx playwright install chromium`.
 
+## Repositorio y despliegue
+
+- Repositorio: https://github.com/dariorolandmartinez/pizarra-tactica (público, requisito de
+  GitHub Pages gratis). Todo el trabajo se sube aquí: es la copia permanente.
+- Web: https://dariorolandmartinez.github.io/pizarra-tactica/ · prototipo de la Fase 0 en
+  https://dariorolandmartinez.github.io/pizarra-tactica/prototipo/
+- Pages con origen «GitHub Actions». El entorno `github-pages` permite desplegar desde `main` y
+  `fase-*` (la rama de la fase en revisión publica en la misma URL hasta que se fusiona en `main`).
+
 ## Comandos
 
 ```
