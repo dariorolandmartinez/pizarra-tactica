@@ -57,7 +57,8 @@ export function aprenderEquipos(colores: readonly RGB[], ref: Colores): ModeloEq
       equipos[i] = da <= db ? equipos[a]! : equipos[b]!;
       return;
     }
-    if (tamanos[i]! < Math.max(2, total * 0.01)) return;
+    // Un portero es uno entre ~14 en el campo: un grupo grande no puede ser el portero.
+    if (tamanos[i]! < Math.max(2, total * 0.01) || tamanos[i]! > total * 0.08) return;
     const d = resta(rasgo(c), centroEquipos);
     const cos =
       punto(d, haciaPortero) / Math.sqrt(punto(d, d) * punto(haciaPortero, haciaPortero) || 1);

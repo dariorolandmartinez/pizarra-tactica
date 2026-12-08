@@ -112,6 +112,12 @@ describe("colores", () => {
     });
     expect(clasificarColor([100, 88, 86], rojoBlanco)).toBe("nosotros");
     expect(clasificarColor([82, 82, 105], rojoBlanco)).toBe("rival");
+    // Un grupo grande intermedio (sombras, manchas) no puede ser el portero.
+    const conMezcla = aprenderEquipos(
+      [...colores, ...Array.from({ length: 15 }, (): RGB => [118, 111, 103])],
+      { nosotros: "#dc2626", rival: "#ffffff", portero: "#facc15" },
+    );
+    expect(conMezcla.equipos).not.toContain("portero");
     // Y al revés si mi equipo es el blanco.
     const blancoRojo = aprenderEquipos(colores, {
       nosotros: "#ffffff",
