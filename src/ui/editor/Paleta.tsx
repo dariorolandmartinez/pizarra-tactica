@@ -10,6 +10,7 @@ import {
 import type { TipoFlecha } from "@/core/model/pizarra";
 import { usePizarra, type Herramienta } from "@/store/pizarra";
 import {
+  IconoAsistente,
   IconoFlechas,
   IconoJugadores,
   IconoLapiz,
@@ -103,9 +104,11 @@ function BotonHerramienta({
 export function Paleta({
   categoria,
   alCambiarCategoria,
+  alAbrirAsistente,
 }: {
   categoria: Categoria;
   alCambiarCategoria: (c: Categoria) => void;
+  alAbrirAsistente: () => void;
 }) {
   const herramienta = usePizarra((s) => s.herramienta);
   const fijar = usePizarra((s) => s.fijarHerramienta);
@@ -220,6 +223,12 @@ export function Paleta({
           etiqueta="Dibujo"
           icono={<IconoLapiz />}
           onClick={() => alCambiarCategoria("dibujo")}
+        />
+        <BotonCategoria
+          activo={false}
+          etiqueta="Asistente"
+          icono={<IconoAsistente />}
+          onClick={alAbrirAsistente}
         />
       </div>
       <div className="mx-1 hidden h-10 w-px bg-white/15 sm:block" />

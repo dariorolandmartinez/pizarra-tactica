@@ -254,3 +254,26 @@ test("zonas y lápiz: se dibujan, se seleccionan por el borde y salen en la imag
   ]);
   expect(imagen.suggestedFilename()).toMatch(/\.png$/);
 });
+
+test("asistente: la frase coloca la salida de balón y se puede deshacer", async ({ page }) => {
+  await crearEjercicio(page, "Salida contra presión");
+  await page.getByRole("button", { name: "Empezar con el asistente" }).click();
+  await page
+    .getByLabel("Escribe o dicta lo que quieres montar")
+    .fill("7 jugadores en una 2-3-1 en el medio campo y 5 presionando a pares");
+  await page.getByRole("button", { name: "Entender" }).click();
+  await expect(page.getByTestId("mensaje-asistente")).toHaveText(
+    "He entendido: Salida de balón · Mi equipo: 6 + portero en 2-3-1 · Rival: 5 a pares · Medio campo",
+  );
+  await page.getByTestId("crear-asistente").click();
+  // 7 + 5 jugadores y el balón.
+  await expect.poll(() => objetos(page)).toBe(13);
+  await page.getByRole("button", { name: "Deshacer" }).first().click();
+  await expect.poll(() => objetos(page)).toBe(0);
+
+  // Desde la paleta, con botones: rondo 4 contra 2 (6 jugadores, balón y 4 conos + zona).
+  await page.getByTestId("paleta").getByRole("button", { name: "Asistente" }).click();
+  await page.getByRole("button", { name: "Rondo", exact: true }).click();
+  await page.getByTestId("crear-asistente").click();
+  await expect.poll(() => objetos(page)).toBe(12);
+});

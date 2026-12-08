@@ -50,6 +50,8 @@ import { DialogoTexto } from "./DialogoTexto";
 import { Paleta, type Categoria } from "./Paleta";
 import { PanelSeleccion } from "./PanelSeleccion";
 import { Pista } from "./Pista";
+import { DialogoAsistente } from "./DialogoAsistente";
+import { IconoAsistente } from "../iconos";
 import { SelectorCampo } from "./SelectorCampo";
 
 const HOLGURA = 8;
@@ -88,6 +90,7 @@ export default function EditorApp({ id }: { id: string }) {
   const reproduciendo = usePizarra((s) => s.reproduciendo);
   const [categoria, setCategoria] = useState<Categoria>("jugadores");
   const [selectorCampo, setSelectorCampo] = useState(false);
+  const [asistente, setAsistente] = useState(false);
   const [ficha, setFicha] = useState(false);
   const [dialogoTexto, setDialogoTexto] = useState<DialogoTextoAbierto>(null);
   const [aviso, setAviso] = useState<{ texto: string; deshacer?: boolean } | null>(null);
@@ -294,8 +297,20 @@ export default function EditorApp({ id }: { id: string }) {
             <PanelSeleccion
               alEditarTexto={(idTexto) => setDialogoTexto({ modo: "editar", id: idTexto })}
             />
+          ) : herramienta.tipo !== "mover" ? (
+            <Pista />
           ) : (
-            herramienta.tipo !== "mover" && <Pista />
+            estaVacia(doc) &&
+            doc.pasos.length === 1 && (
+              <button
+                type="button"
+                onClick={() => setAsistente(true)}
+                className="pointer-events-auto inline-flex min-h-11 items-center gap-2 rounded-full bg-slate-950/88 px-4 text-[14px] font-semibold text-white shadow-xl ring-1 ring-white/10 backdrop-blur active:bg-slate-800"
+              >
+                <IconoAsistente />
+                Empezar con el asistente
+              </button>
+            )
           ))}
         {aviso && (
           <div
@@ -328,11 +343,24 @@ export default function EditorApp({ id }: { id: string }) {
         <div
           className={reproduciendo ? "pointer-events-none w-full opacity-40 sm:w-auto" : "contents"}
         >
-          <Paleta categoria={categoria} alCambiarCategoria={setCategoria} />
+          <Paleta
+            categoria={categoria}
+            alCambiarCategoria={setCategoria}
+            alAbrirAsistente={() => setAsistente(true)}
+          />
         </div>
       </div>
 
       {selectorCampo && <SelectorCampo alCerrar={() => setSelectorCampo(false)} />}
+      {asistente && (
+        <DialogoAsistente
+          alCerrar={() => setAsistente(false)}
+          alCreado={(avisos) => {
+            setAsistente(false);
+            setAviso({ texto: avisos[0] ?? "Colocado con el asistente", deshacer: true });
+          }}
+        />
+      )}
       {ficha && (
         <DialogoFicha
           modo="editar"

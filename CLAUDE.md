@@ -44,7 +44,7 @@ serán solo una opción que él elige. Referencia de estilo de uso: TacticalPad 
 fotograma; (2) animación con trayectorias curvas, retardo y duración por jugador; (3) capas
 tácticas automáticas (bloque, último defensor, carriles, intervalos, Voronoi); (4) UX pensada
 primero para el dedo; (5) modo presentación y exportación a vídeo sin servidor; (6) formato de
-jugada abierto y versionado (JSON), que también es la entrada del asistente IA opcional.
+jugada abierto y versionado (JSON), que también usa el asistente para colocar jugadores.
 
 **Fuera de alcance v1:** narración de voz, 3D real, colaboración en tiempo real, nube, dibujar
 sobre vídeo de partido, pantalla dividida.
@@ -80,6 +80,8 @@ src/
     model/            pizarra.ts (documento versionado), elementos.ts (catálogo, presets, colores),
                       operaciones.ts (recetas de edición), normalizar.ts (validar datos cargados),
                       prototipo/escenaPrototipo (Fase 0)
+    asistente/        plan.ts (situaciones, sistemas, plan por defecto), generar.ts (plan → fichas
+                      en metros), interpretar.ts (frase en español → plan), aplicar.ts (receta)
     engine/           animacion.ts (línea de tiempo, estadoAnimado(doc, t), estadoDePaso) y
                       estadoEn de la Fase 0
     geometry/         vectores, marcas del campo F11/F7, cámara del editor (horizontal/vertical,
@@ -210,6 +212,29 @@ siempre. Portátil: V, A, P, espacio, Ctrl+Z / Ctrl+Shift+Z, rueda para zoom.
   (`core/geometry/anotaciones`). Todo en memoria: ni el vídeo ni los dibujos se guardan (el guion
   dice no guardar vídeos en IndexedDB); si se quiere, más adelante con OPFS. Teclado: Espacio,
   ←/→ fotograma, Mayús+←/→ 5 s, Ctrl+Z, Esc cierra.
+- **Asistente gratuito (decisión de Darío, 8-dic-2026): sustituye a la fase de IA con clave de
+  Anthropic.** Nada de pagar ni de gastar tokens: todo se calcula en el dispositivo, sin conexión
+  ni cuenta. Botón «Asistente» en la paleta y «Empezar con el asistente» con la pizarra vacía.
+  - Una sola ventana: frase escrita o dictada arriba («Entender» rellena los botones), vista
+    previa y debajo los botones: situación (salida de balón, presión alta, ataque contra defensa,
+    partido, rondo, posesión), mi equipo y rival (jugadores de campo, portero, sistema, color),
+    cómo defiende (a pares o en su sistema con bloque alto/medio/bajo), medio campo o completo,
+    balón, y «añadir a lo que hay / empezar de cero». Se coloca en una sola acción (se deshace
+    entera).
+  - La frase no es IA: reconoce números (también en letra), sistemas («2-3-1», «1-2-3-1» con el
+    1 como portero si suman 7 u 11), «contra/vs/x», palabras de rival (presionando, a pares,
+    defensores…), situación, medio campo/completo, colores, «y portero», «fútbol 7/11». Lo que no
+    entiende se queda como estaba y se corrige con los botones.
+  - Sistemas sin contar el portero (2-3-1 = 6 de campo + portero). «7 jugadores» cuenta al portero.
+  - A pares: cada defensor a ~0,6 m de su par (centros a 2 radios + 0,6 m), del lado de su
+    portería y un poco hacia dentro. En salida/presión se marca de atrás adelante (el delantero
+    queda libre si faltan); en ataque, de delante atrás; si sobran, uno aprieta al portero y el
+    resto queda de apoyo.
+  - Medio campo = la mitad que ataca hacia x = largo: en salida mi equipo defiende esa portería;
+    en ataque la ataca. Si algo cae fuera de la mitad (p. ej. bloque bajo), pasa a campo
+    completo y lo avisa.
+  - Dictado: reconocimiento de voz del navegador (`webkitSpeechRecognition`, es-ES; en Chrome
+    necesita conexión). Si no existe, se indica usar el micrófono del teclado.
 - En móvil (< 640 px) «Imagen» y «Vídeo» de la barra del editor van dentro de un botón «Exportar».
 - `@playwright/test` fijado en 1.63.0 para coincidir con el Chromium preinstalado del entorno de
   Claude Code en la nube. En otra máquina: `npx playwright install chromium`.
@@ -242,15 +267,24 @@ Orden cambiado a petición de Darío (8-dic-2026): primero la pizarra editable, 
 | 0    | Prototipo de riesgos                                                                                                                                   | Implementada (`fase-0-prototipo`, sigue en `/prototipo`). **Sin probar en la tablet**: Darío prefirió pasar a la pizarra editable; los criterios de vídeo se comprobarán más adelante                                                                                         |
 | 1    | **Pizarra editable** (nueva)                                                                                                                           | Implementada (`fase-1-pizarra-editable`). A Darío le gusta el diseño y pidió seguir con biblioteca y animación (criterios sin confirmar uno a uno)                                                                                                                            |
 | 2    | **Biblioteca y animación por pasos** (nueva)                                                                                                           | **Implementada en `fase-2-biblioteca-animacion`, pendiente de validación de Darío**: «Mis ejercicios» (entrenamientos y tácticas con nombre y descripción), pasos con movimiento, perfil del jugador, reproducir y vídeo MP4. Recoge partes de las antiguas fases 4, 7, 8 y 9 |
-| 3    | Esqueleto PWA instalable (antigua 1)                                                                                                                   | Pendiente                                                                                                                                                                                                                                                                     |
-| 4    | Plantillas y formaciones, exportar/importar `.pizarra` (resto de la antigua 4)                                                                         | Pendiente                                                                                                                                                                                                                                                                     |
-| 5    | Resto de campo, vistas y fichas (antiguas 2 y 3: perspectiva, carriles, lazo, menú radial)                                                             | Pendiente                                                                                                                                                                                                                                                                     |
-| 6    | Telestración avanzada (antigua 5: anclaje a jugadores, dibujo inteligente, zonas)                                                                      | Pendiente                                                                                                                                                                                                                                                                     |
-| 7    | Polígonos dinámicos y capas tácticas (antigua 6)                                                                                                       | Pendiente                                                                                                                                                                                                                                                                     |
-| 8    | Control fino de la animación (resto de la antigua 8: trayectorias curvas, retardo por jugador, pausas con texto, velocidad, bucle, grabar arrastrando) | Pendiente                                                                                                                                                                                                                                                                     |
-| 9    | Vídeo avanzado (resto de la antigua 9: textos y pausas incrustados, codificar en Worker, cancelar)                                                     | Pendiente                                                                                                                                                                                                                                                                     |
-| 10   | Pulido y modo presentación                                                                                                                             | Pendiente                                                                                                                                                                                                                                                                     |
-| 11   | Asistente IA opcional                                                                                                                                  | Pendiente                                                                                                                                                                                                                                                                     |
+| 3    | **Asistente gratuito** (nuevo; sustituye a la antigua fase de IA de pago)                                                                              | **Implementado en `fase-3-asistente`, pendiente de validación de Darío**: frase escrita o dictada y botones que colocan salida de balón, presión, ataque contra defensa, partido, rondo y posesión, con sistemas y presión a pares                                            |
+| 4    | Esqueleto PWA instalable (antigua 1)                                                                                                                   | Pendiente                                                                                                                                                                                                                                                                     |
+| 5    | Plantillas y formaciones, exportar/importar `.pizarra` (resto de la antigua 4)                                                                         | Pendiente                                                                                                                                                                                                                                                                     |
+| 6    | Resto de campo, vistas y fichas (antiguas 2 y 3: perspectiva, carriles, lazo, menú radial)                                                             | Pendiente                                                                                                                                                                                                                                                                     |
+| 7    | Telestración avanzada (antigua 5: anclaje a jugadores, dibujo inteligente, zonas)                                                                      | Pendiente                                                                                                                                                                                                                                                                     |
+| 8    | Polígonos dinámicos y capas tácticas (antigua 6)                                                                                                       | Pendiente                                                                                                                                                                                                                                                                     |
+| 9    | Control fino de la animación (resto de la antigua 8: trayectorias curvas, retardo por jugador, pausas con texto, velocidad, bucle, grabar arrastrando) | Pendiente                                                                                                                                                                                                                                                                     |
+| 10   | Vídeo avanzado (resto de la antigua 9: textos y pausas incrustados, codificar en Worker, cancelar)                                                     | Pendiente                                                                                                                                                                                                                                                                     |
+| 11   | Pulido y modo presentación                                                                                                                             | Pendiente                                                                                                                                                                                                                                                                     |
+
+### Fase 3 · criterios de aceptación (los comprueba Darío)
+
+- [ ] Con la pizarra vacía aparece «Empezar con el asistente»; también está en la paleta.
+- [ ] Escribo (o dicto) «7 jugadores en 2-3-1 en medio campo y 5 presionando a pares» y coloca mi 2-3-1 con portero y 5 rivales pegados a sus pares.
+- [ ] Con los botones monto salida de balón, presión alta, ataque contra defensa, partido, rondo y posesión, y la vista previa cambia al momento.
+- [ ] Elijo número de jugadores, portero, sistema y color de cada equipo, y si el rival defiende a pares o en bloque.
+- [ ] «Deshacer» quita de una vez todo lo que ha colocado el asistente.
+- [ ] Funciona sin internet y no pide cuenta ni dinero (el dictado del navegador sí puede necesitar internet; el micrófono del teclado vale siempre).
 
 ### Fase 2 · criterios de aceptación (los comprueba Darío)
 
