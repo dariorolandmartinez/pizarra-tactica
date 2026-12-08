@@ -70,7 +70,7 @@ export function recetaAsistente(
         tipo: f.tipo,
         x: f.x,
         y: f.y,
-        rotacion: 0,
+        rotacion: f.rotacion ?? 0,
         escala: 1,
         color: f.color,
         ...(dorsal ? { dorsal } : {}),

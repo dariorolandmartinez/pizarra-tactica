@@ -277,3 +277,20 @@ test("asistente: la frase coloca la salida de balón y se puede deshacer", async
   await page.getByTestId("crear-asistente").click();
   await expect.poll(() => objetos(page)).toBe(12);
 });
+
+test("asistente libre: jugadores, conos, balones y comodín de una vez", async ({ page }) => {
+  await crearEjercicio(page, "Rondo libre");
+  await page.getByRole("button", { name: "Empezar con el asistente" }).click();
+  await page
+    .getByLabel("Escribe o dicta lo que quieres montar")
+    .fill(
+      "5 jugadores rojos sueltos, 4 conos alrededor, 3 balones en medio y uno verde que sea el comodín en el medio",
+    );
+  await page.getByRole("button", { name: "Entender" }).click();
+  await expect(page.getByTestId("mensaje-asistente")).toContainText("He entendido: Libre");
+  await expect(page.getByTestId("grupos-libres").getByRole("listitem")).toHaveCount(4);
+  // Uno más de conos con el botón y a la pizarra.
+  await page.getByRole("button", { name: "Uno más: conos" }).click();
+  await page.getByTestId("crear-asistente").click();
+  await expect.poll(() => objetos(page)).toBe(14);
+});

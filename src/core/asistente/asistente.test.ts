@@ -271,3 +271,110 @@ describe("interpretar", () => {
     );
   });
 });
+
+describe("modo libre", () => {
+  const base = planPorDefecto("salida", F7);
+  const leer = (t: string) => interpretar(t, base, F7);
+
+  it("entiende el ejemplo de Darío (y une el grupo dicho dos veces)", () => {
+    const { plan, entendido } = leer(
+      "Ponme 5 jugadores sueltos en el campo, con 4 conos alrededor, 3 balones en medio, 5 jugadores de color rojo y uno de color verde que va a ser el comodín justo en el medio",
+    );
+    expect(entendido).toBe(true);
+    expect(plan.situacion).toBe("libre");
+    expect(plan.grupos).toEqual([
+      { objeto: "jugador", cantidad: 5, forma: "sueltos", color: "#dc2626" },
+      { objeto: "cono", cantidad: 4, forma: "alrededor" },
+      { objeto: "balon", cantidad: 3, forma: "medio" },
+      { objeto: "comodin", cantidad: 1, forma: "medio", color: "#16a34a" },
+    ]);
+  });
+
+  it("dictado sin comas", () => {
+    const { plan } = leer(
+      "5 jugadores rojos sueltos 4 conos alrededor 3 balones en medio y un comodín verde en el medio",
+    );
+    expect(plan.grupos.map((g) => `${g.cantidad} ${g.objeto} ${g.forma}`)).toEqual([
+      "5 jugador sueltos",
+      "4 cono alrededor",
+      "3 balon medio",
+      "1 comodin medio",
+    ]);
+  });
+
+  it("5 jugadores en círculo con un comodín dentro", () => {
+    const { plan } = leer("5 jugadores en círculo y un comodín en el medio");
+    expect(plan.grupos).toEqual([
+      { objeto: "jugador", cantidad: 5, forma: "circulo", color: "#1d4ed8" },
+      { objeto: "comodin", cantidad: 1, forma: "medio" },
+    ]);
+  });
+
+  it("material con sus formas por defecto y en letra", () => {
+    const { plan } = leer("seis picas, dos mini porterías y unas vallas");
+    expect(plan.grupos).toEqual([
+      { objeto: "pica", cantidad: 6, forma: "fila" },
+      { objeto: "miniPorteria", cantidad: 2, forma: "enfrentadas" },
+      { objeto: "valla", cantidad: 4, forma: "fila" },
+    ]);
+  });
+
+  it("dos equipos de colores sin decir color al segundo", () => {
+    const { plan } = leer("4 rojos sueltos y 4 jugadores sueltos con 2 balones");
+    expect(plan.grupos.map((g) => g.color)).toEqual(["#dc2626", "#1d4ed8", undefined]);
+  });
+
+  it("no se activa con frases de equipos", () => {
+    expect(leer("7 en 2-3-1 y 5 presionando a pares").plan.situacion).toBe("salida");
+    expect(leer("rondo 4 contra 2").plan.situacion).toBe("rondo");
+  });
+
+  it("coloca sin pisarse: comodín y balones en el centro, círculo alrededor, conos por fuera", () => {
+    const plan = planPorDefecto("libre", F7);
+    plan.grupos = [
+      { objeto: "jugador", cantidad: 6, forma: "circulo", color: "#dc2626" },
+      { objeto: "cono", cantidad: 4, forma: "alrededor" },
+      { objeto: "balon", cantidad: 3, forma: "medio" },
+      { objeto: "comodin", cantidad: 1, forma: "medio", color: "#16a34a" },
+    ];
+    const c = colocar(plan, F7);
+    expect(c.fichas).toHaveLength(14);
+    const centro = { x: (rectVisible(F7, "medio").x0 + 60) / 2, y: 20 };
+    const d = (p: { x: number; y: number }) => Math.hypot(p.x - centro.x, p.y - centro.y);
+    const comodin = c.fichas.find((f) => f.color === "#16a34a")!;
+    const rojos = c.fichas.filter((f) => f.color === "#dc2626");
+    const conos = c.fichas.filter((f) => f.tipo === "cono");
+    expect(d(comodin)).toBeLessThan(3);
+    for (const r of rojos) expect(d(r)).toBeGreaterThan(d(comodin) + 2);
+    const maxRojo = Math.max(...rojos.map(d));
+    for (const k of conos) expect(d(k)).toBeGreaterThan(maxRojo);
+    // Nada se pisa.
+    for (let i = 0; i < c.fichas.length; i++) {
+      for (let j = i + 1; j < c.fichas.length; j++) {
+        const a = c.fichas[i]!;
+        const b = c.fichas[j]!;
+        expect(Math.hypot(a.x - b.x, a.y - b.y)).toBeGreaterThan(1);
+      }
+    }
+  });
+
+  it("porterías enfrentadas mirando al centro", () => {
+    const plan = planPorDefecto("libre", F7);
+    plan.grupos = [{ objeto: "miniPorteria", cantidad: 2, forma: "enfrentadas" }];
+    const [a, b] = colocar(plan, F7).fichas;
+    expect(a!.x).toBeLessThan(b!.x);
+    expect(a!.rotacion).toBe(270);
+    expect(b!.rotacion).toBe(90);
+  });
+
+  it("resume los grupos", () => {
+    const plan = planPorDefecto("libre", F7);
+    plan.grupos = [
+      { objeto: "jugador", cantidad: 5, forma: "circulo", color: "#dc2626" },
+      { objeto: "pica", cantidad: 1, forma: "fila", color: "#dc2626" },
+    ];
+    expect(resumirPlan(plan)).toBe(
+      "Libre · 5 jugadores rojos en círculo · 1 pica roja en fila · Medio campo",
+    );
+  });
+});

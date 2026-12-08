@@ -1,4 +1,5 @@
-import type { Campo, Vista } from "../model/pizarra";
+import { ELEMENTOS } from "../model/elementos";
+import type { Campo, TipoElemento, Vista } from "../model/pizarra";
 
 /**
  * Asistente gratuito: Darío elige (o escribe) una situación y la app coloca a los jugadores.
@@ -6,7 +7,8 @@ import type { Campo, Vista } from "../model/pizarra";
  * los botones como la frase escrita; `generar.ts` lo convierte en fichas.
  */
 
-export type Situacion = "salida" | "presion" | "ataque" | "partido" | "rondo" | "posesion";
+export type Situacion =
+  "salida" | "presion" | "ataque" | "partido" | "rondo" | "posesion" | "libre";
 /** Cómo defiende el equipo sin balón: cada uno con su par o colocado en su sistema. */
 export type Defensa = "pares" | "sistema";
 export type Bloque = "alto" | "medio" | "bajo";
@@ -21,6 +23,31 @@ export interface EquipoPlan {
   color: string;
 }
 
+/** Modo libre: grupos de cosas («5 rojos en círculo», «4 conos alrededor»). */
+export type ObjetoLibre =
+  | "jugador"
+  | "comodin"
+  | "portero"
+  | "balon"
+  | "cono"
+  | "pica"
+  | "aro"
+  | "valla"
+  | "miniPorteria"
+  | "porteria"
+  | "muneco"
+  | "escalera";
+export type FormaGrupo =
+  "sueltos" | "circulo" | "fila" | "alrededor" | "medio" | "esquinas" | "enfrentadas";
+
+export interface GrupoLibre {
+  objeto: ObjetoLibre;
+  cantidad: number;
+  forma: FormaGrupo;
+  /** Sin color = el de siempre de ese objeto. */
+  color?: string;
+}
+
 export interface PlanAsistente {
   situacion: Situacion;
   vista: Vista;
@@ -29,6 +56,8 @@ export interface PlanAsistente {
   defensa: Defensa;
   bloque: Bloque;
   balon: boolean;
+  /** Lo que se coloca en el modo libre. */
+  grupos: GrupoLibre[];
   /** Solo si la frase pide otro campo («fútbol 11»). */
   campo?: "f7" | "f11";
 }
@@ -49,6 +78,11 @@ export const SITUACIONES: Record<Situacion, { nombre: string; descripcion: strin
   partido: { nombre: "Partido", descripcion: "Los dos equipos en su sistema, campo completo." },
   rondo: { nombre: "Rondo", descripcion: "Mi equipo por fuera y el rival dentro." },
   posesion: { nombre: "Posesión", descripcion: "Mantener el balón dentro de un espacio." },
+  libre: {
+    nombre: "Libre",
+    descripcion:
+      "Lo que quieras: jugadores, comodines, conos, balones… en círculo, sueltos, en fila…",
+  },
 };
 
 export const ORDEN_SITUACIONES: readonly Situacion[] = [
@@ -58,6 +92,7 @@ export const ORDEN_SITUACIONES: readonly Situacion[] = [
   "partido",
   "rondo",
   "posesion",
+  "libre",
 ];
 
 export const BLOQUES: Record<Bloque, string> = {
@@ -179,7 +214,7 @@ export function usaSistema(plan: PlanAsistente, equipo: Equipo): boolean {
 
 /** En rondo y posesión no hay porteros. */
 export function usaPorteros(s: Situacion): boolean {
-  return s !== "rondo" && s !== "posesion";
+  return s !== "rondo" && s !== "posesion" && s !== "libre";
 }
 
 function equipo(jugadores: number, portero: boolean, color: string): EquipoPlan {
@@ -195,7 +230,12 @@ export function planPorDefecto(
   const n = campo.tipo === "f11" ? 10 : 6;
   const grande = campo.tipo === "f11";
   const vistaEspacio: Vista = campo.tipo === "libre" ? "completo" : "medio";
-  const base = { defensa: "pares" as Defensa, bloque: "alto" as Bloque, balon: true };
+  const base = {
+    defensa: "pares" as Defensa,
+    bloque: "alto" as Bloque,
+    balon: true,
+    grupos: [] as GrupoLibre[],
+  };
   const { propio: cp, rival: cr } = colores;
   switch (situacion) {
     case "salida":
@@ -240,6 +280,14 @@ export function planPorDefecto(
         propio: equipo(4, false, cp),
         rival: equipo(2, false, cr),
       };
+    case "libre":
+      return {
+        ...base,
+        situacion,
+        vista: vistaEspacio,
+        propio: equipo(n, false, cp),
+        rival: equipo(n, false, cr),
+      };
     case "posesion":
       return {
         ...base,
@@ -258,8 +306,214 @@ function textoEquipo(e: EquipoPlan, conSistema: boolean, conPortero: boolean): s
   return partes.join(" ");
 }
 
+/** Cómo se llama cada cosa, su elemento, su color y cómo se coloca si no se dice. */
+export const OBJETOS_LIBRES: Record<
+  ObjetoLibre,
+  {
+    tipo: TipoElemento;
+    uno: string;
+    varios: string;
+    femenino: boolean;
+    color: string;
+    forma: FormaGrupo;
+    cantidad: number;
+  }
+> = {
+  jugador: {
+    tipo: "jugador",
+    uno: "jugador",
+    varios: "jugadores",
+    femenino: false,
+    color: COLOR_PROPIO,
+    forma: "sueltos",
+    cantidad: 5,
+  },
+  comodin: {
+    tipo: "jugador",
+    uno: "comodín",
+    varios: "comodines",
+    femenino: false,
+    color: "#facc15",
+    forma: "medio",
+    cantidad: 1,
+  },
+  portero: {
+    tipo: "jugador",
+    uno: "portero",
+    varios: "porteros",
+    femenino: false,
+    color: "#16a34a",
+    forma: "sueltos",
+    cantidad: 1,
+  },
+  balon: {
+    tipo: "balon",
+    uno: "balón",
+    varios: "balones",
+    femenino: false,
+    color: ELEMENTOS.balon.color,
+    forma: "medio",
+    cantidad: 1,
+  },
+  cono: {
+    tipo: "cono",
+    uno: "cono",
+    varios: "conos",
+    femenino: false,
+    color: ELEMENTOS.cono.color,
+    forma: "alrededor",
+    cantidad: 4,
+  },
+  pica: {
+    tipo: "pica",
+    uno: "pica",
+    varios: "picas",
+    femenino: true,
+    color: ELEMENTOS.pica.color,
+    forma: "fila",
+    cantidad: 5,
+  },
+  aro: {
+    tipo: "aro",
+    uno: "aro",
+    varios: "aros",
+    femenino: false,
+    color: ELEMENTOS.aro.color,
+    forma: "fila",
+    cantidad: 5,
+  },
+  valla: {
+    tipo: "valla",
+    uno: "valla",
+    varios: "vallas",
+    femenino: true,
+    color: ELEMENTOS.valla.color,
+    forma: "fila",
+    cantidad: 4,
+  },
+  miniPorteria: {
+    tipo: "miniPorteria",
+    uno: "mini portería",
+    varios: "mini porterías",
+    femenino: true,
+    color: ELEMENTOS.miniPorteria.color,
+    forma: "enfrentadas",
+    cantidad: 2,
+  },
+  porteria: {
+    tipo: "porteria",
+    uno: "portería",
+    varios: "porterías",
+    femenino: true,
+    color: ELEMENTOS.porteria.color,
+    forma: "enfrentadas",
+    cantidad: 2,
+  },
+  muneco: {
+    tipo: "muneco",
+    uno: "muñeco",
+    varios: "muñecos",
+    femenino: false,
+    color: ELEMENTOS.muneco.color,
+    forma: "fila",
+    cantidad: 4,
+  },
+  escalera: {
+    tipo: "escalera",
+    uno: "escalera",
+    varios: "escaleras",
+    femenino: true,
+    color: ELEMENTOS.escalera.color,
+    forma: "fila",
+    cantidad: 1,
+  },
+};
+
+export const ORDEN_OBJETOS = Object.keys(OBJETOS_LIBRES) as ObjetoLibre[];
+
+export const FORMAS: Record<FormaGrupo, string> = {
+  sueltos: "sueltos",
+  circulo: "en círculo",
+  fila: "en fila",
+  alrededor: "alrededor",
+  medio: "en medio",
+  esquinas: "en las esquinas",
+  enfrentadas: "enfrentadas",
+};
+const ORDEN_FORMAS = Object.keys(FORMAS) as FormaGrupo[];
+
+export function siguienteForma(f: FormaGrupo): FormaGrupo {
+  return ORDEN_FORMAS[(ORDEN_FORMAS.indexOf(f) + 1) % ORDEN_FORMAS.length]!;
+}
+
+export const MAX_GRUPO = 30;
+
+const COLORES_EQUIPOS = [COLOR_PROPIO, COLOR_RIVAL, "#facc15", "#16a34a", "#f97316", "#a855f7"];
+
+/** Color de jugadores que aún no usa ningún grupo (azul, después rojo…). */
+export function colorJugadoresLibre(grupos: readonly GrupoLibre[]): string {
+  const usados = new Set(
+    grupos.filter((g) => OBJETOS_LIBRES[g.objeto].tipo === "jugador").map(colorDeGrupo),
+  );
+  return COLORES_EQUIPOS.find((c) => !usados.has(c)) ?? COLOR_PROPIO;
+}
+
+export function colorDeGrupo(g: GrupoLibre): string {
+  return g.color ?? OBJETOS_LIBRES[g.objeto].color;
+}
+
+export function grupoPorDefecto(objeto: ObjetoLibre, grupos: readonly GrupoLibre[]): GrupoLibre {
+  const o = OBJETOS_LIBRES[objeto];
+  return {
+    objeto,
+    cantidad: o.cantidad,
+    forma: o.forma,
+    ...(objeto === "jugador" ? { color: colorJugadoresLibre(grupos) } : {}),
+  };
+}
+
+const NOMBRE_COLOR: Record<string, string> = {
+  "#1d4ed8": "azul",
+  "#0ea5e9": "celeste",
+  "#dc2626": "rojo",
+  "#f97316": "naranja",
+  "#facc15": "amarillo",
+  "#16a34a": "verde",
+  "#a855f7": "morado",
+  "#ec4899": "rosa",
+  "#111827": "negro",
+  "#ffffff": "blanco",
+};
+
+function adjetivoColor(hex: string, femenino: boolean, plural: boolean): string | undefined {
+  let c = NOMBRE_COLOR[hex.toLowerCase()];
+  if (!c) return undefined;
+  if (femenino && c.endsWith("o")) c = `${c.slice(0, -1)}a`;
+  if (plural) c = /[aeo]$/.test(c) ? `${c}s` : `${c}es`;
+  return c;
+}
+
+/** «5 jugadores rojos en círculo». El color solo se dice si no es el de siempre. */
+export function textoGrupo(g: GrupoLibre): string {
+  const o = OBJETOS_LIBRES[g.objeto];
+  const plural = g.cantidad !== 1;
+  const partes = [String(g.cantidad), plural ? o.varios : o.uno];
+  if (g.color && (g.objeto === "jugador" || g.color !== o.color)) {
+    const adj = adjetivoColor(g.color, o.femenino, plural);
+    if (adj) partes.push(adj);
+  }
+  partes.push(FORMAS[g.forma]);
+  return partes.join(" ");
+}
+
 /** Resumen en una línea de lo que se va a colocar. */
 export function resumirPlan(plan: PlanAsistente): string {
+  if (plan.situacion === "libre") {
+    const cosas = plan.grupos.length ? plan.grupos.map(textoGrupo) : ["nada todavía"];
+    return ["Libre", ...cosas, plan.vista === "medio" ? "Medio campo" : "Campo completo"].join(
+      " · ",
+    );
+  }
   const porteros = usaPorteros(plan.situacion);
   const partes: string[] = [SITUACIONES[plan.situacion].nombre];
   partes.push(`Mi equipo: ${textoEquipo(plan.propio, usaSistema(plan, "propio"), porteros)}`);

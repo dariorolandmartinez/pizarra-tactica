@@ -1,14 +1,17 @@
 import { rectVisible } from "../geometry/camaraEditor";
 import type { Vec2 } from "../geometry/vec";
 import { ELEMENTOS, PALETA } from "../model/elementos";
-import { factorTamano, type Campo, type Vista } from "../model/pizarra";
+import { factorTamano, type Campo, type TipoElemento, type Vista } from "../model/pizarra";
+import { colocarLibre } from "./libre";
 import { equipoConBalon, lineasDe, type EquipoPlan, type PlanAsistente, type Equipo } from "./plan";
 
 /** Una ficha que el asistente quiere colocar (en metros, como todo el modelo). */
 export interface FichaPlan {
-  tipo: "jugador" | "balon" | "cono";
+  tipo: TipoElemento;
   x: number;
   y: number;
+  /** Grados; las porterías del modo libre miran al centro. */
+  rotacion?: number;
   color: string;
   equipo?: Equipo;
   portero?: boolean;
@@ -193,6 +196,8 @@ export function colocar(plan: PlanAsistente, campo: Campo): Colocacion {
       rival.portero ? posPortero(L) : undefined,
     );
     if (plan.balon) fichas.push({ tipo: "balon", x: L / 2, y: W / 2, color: "#ffffff" });
+  } else if (s === "libre") {
+    fichas.push(...colocarLibre(plan.grupos, campo, vista));
   } else {
     // Rondo y posesión: un espacio en el centro de lo que se ve.
     const rect = rectVisible(campo, vista);

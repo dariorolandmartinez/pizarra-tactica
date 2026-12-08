@@ -17,6 +17,15 @@ import {
   usaDefensa,
   usaPorteros,
   usaSistema,
+  FORMAS,
+  MAX_GRUPO,
+  OBJETOS_LIBRES,
+  ORDEN_OBJETOS,
+  colorDeGrupo,
+  grupoPorDefecto,
+  siguienteForma,
+  textoGrupo,
+  type GrupoLibre,
   type Equipo,
   type EquipoPlan,
   type PlanAsistente,
@@ -40,6 +49,7 @@ const EJEMPLOS = [
   "Rondo 5 contra 2",
   "Ataque 4 contra 3 y portero",
   "Partido 3-2-1 contra 2-3-1",
+  "5 rojos en círculo, 4 conos alrededor, 3 balones en medio y un comodín verde en el medio",
 ];
 
 const ERRORES_VOZ: Record<string, string> = {
@@ -158,6 +168,108 @@ function VistaPrevia({ plan, reemplazar }: { plan: PlanAsistente; reemplazar: bo
       aria-label="Vista previa"
       className="h-44 w-full shrink-0 rounded-2xl sm:h-52"
     />
+  );
+}
+
+const mayuscula = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
+
+/** Modo libre: lo que se va a colocar, una línea por grupo, y botones para añadir más. */
+function SeccionLibre({
+  grupos,
+  alCambiar,
+}: {
+  grupos: readonly GrupoLibre[];
+  alCambiar: (g: GrupoLibre[]) => void;
+}) {
+  const cambiarGrupo = (i: number, g: GrupoLibre) =>
+    alCambiar(grupos.map((x, j) => (j === i ? g : x)));
+  const boton =
+    "grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-white/10 text-lg font-semibold active:bg-white/20 disabled:opacity-35";
+  return (
+    <section className="flex flex-col gap-2">
+      <h3 className="text-[13px] font-semibold text-white/60">Lo que se va a colocar</h3>
+      {grupos.length === 0 && (
+        <p className="text-[13px] text-white/55">
+          Escribe arriba lo que quieres (por ejemplo «5 rojos en círculo, 4 conos alrededor y 3
+          balones en medio») o añádelo con los botones de abajo.
+        </p>
+      )}
+      <ul className="flex flex-col gap-1.5" data-testid="grupos-libres">
+        {grupos.map((g, i) => {
+          const color = colorDeGrupo(g);
+          return (
+            <li
+              key={i}
+              className="flex flex-col gap-1.5 rounded-2xl bg-white/5 p-1.5 sm:flex-row sm:items-center"
+            >
+              <div className="flex min-w-0 flex-1 items-center gap-2">
+                <button
+                  type="button"
+                  aria-label={`Cambiar color: ${textoGrupo(g)}`}
+                  className="h-9 w-9 shrink-0 rounded-full ring-1 ring-white/40"
+                  style={{ background: color }}
+                  onClick={() => {
+                    const k = PALETA.findIndex((c) => c === color.toLowerCase());
+                    cambiarGrupo(i, { ...g, color: PALETA[(k + 1) % PALETA.length]! });
+                  }}
+                />
+                <span className="min-w-0 flex-1 px-1 text-[14px] font-semibold">
+                  {textoGrupo(g)}
+                </span>
+              </div>
+              <div className="flex items-center gap-1.5 self-end sm:self-auto">
+                <button
+                  type="button"
+                  className="min-h-10 rounded-xl bg-white/10 px-2.5 text-[13px] font-semibold active:bg-white/20"
+                  aria-label={`Cambiar forma (ahora ${FORMAS[g.forma]})`}
+                  onClick={() => cambiarGrupo(i, { ...g, forma: siguienteForma(g.forma) })}
+                >
+                  {mayuscula(FORMAS[g.forma])} ↻
+                </button>
+                <button
+                  type="button"
+                  className={boton}
+                  aria-label={`Uno menos: ${OBJETOS_LIBRES[g.objeto].varios}`}
+                  disabled={g.cantidad <= 1}
+                  onClick={() => cambiarGrupo(i, { ...g, cantidad: g.cantidad - 1 })}
+                >
+                  −
+                </button>
+                <button
+                  type="button"
+                  className={boton}
+                  aria-label={`Uno más: ${OBJETOS_LIBRES[g.objeto].varios}`}
+                  disabled={g.cantidad >= MAX_GRUPO}
+                  onClick={() => cambiarGrupo(i, { ...g, cantidad: g.cantidad + 1 })}
+                >
+                  +
+                </button>
+                <button
+                  type="button"
+                  className={boton}
+                  aria-label={`Quitar: ${textoGrupo(g)}`}
+                  onClick={() => alCambiar(grupos.filter((_, j) => j !== i))}
+                >
+                  ×
+                </button>
+              </div>
+            </li>
+          );
+        })}
+      </ul>
+      <div className="flex flex-wrap gap-1.5" role="group" aria-label="Añadir">
+        {ORDEN_OBJETOS.map((obj) => (
+          <button
+            key={obj}
+            type="button"
+            className="min-h-10 rounded-xl bg-white/8 px-3 text-[13px] font-semibold text-white hover:bg-white/14 active:bg-white/20"
+            onClick={() => alCambiar([...grupos, grupoPorDefecto(obj, grupos)])}
+          >
+            + {mayuscula(OBJETOS_LIBRES[obj].varios)}
+          </button>
+        ))}
+      </div>
+    </section>
   );
 }
 
@@ -384,8 +496,14 @@ export function DialogoAsistente({
         </p>
       </Seccion>
 
-      {equipoUI("propio", "Mi equipo")}
-      {equipoUI("rival", "Rival")}
+      {plan.situacion === "libre" ? (
+        <SeccionLibre grupos={plan.grupos} alCambiar={(grupos) => cambiar({ ...plan, grupos })} />
+      ) : (
+        <>
+          {equipoUI("propio", "Mi equipo")}
+          {equipoUI("rival", "Rival")}
+        </>
+      )}
 
       {usaDefensa(plan.situacion) && (
         <Seccion titulo={defiendeRival ? "Cómo defiende el rival" : "Cómo presiona mi equipo"}>
@@ -431,9 +549,11 @@ export function DialogoAsistente({
             </Chip>
           </>
         )}
-        <Chip activo={plan.balon} onClick={() => cambiar({ ...plan, balon: !plan.balon })}>
-          {plan.balon ? "Con balón" : "Sin balón"}
-        </Chip>
+        {plan.situacion !== "libre" && (
+          <Chip activo={plan.balon} onClick={() => cambiar({ ...plan, balon: !plan.balon })}>
+            {plan.balon ? "Con balón" : "Sin balón"}
+          </Chip>
+        )}
       </Seccion>
 
       {!vacia && (
@@ -451,7 +571,12 @@ export function DialogoAsistente({
         <Boton variante="fantasma" onClick={alCerrar}>
           Cancelar
         </Boton>
-        <Boton variante="principal" onClick={crear} data-testid="crear-asistente">
+        <Boton
+          variante="principal"
+          onClick={crear}
+          data-testid="crear-asistente"
+          disabled={plan.situacion === "libre" && plan.grupos.length === 0}
+        >
           Colocar en la pizarra
         </Boton>
       </div>

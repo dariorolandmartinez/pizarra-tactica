@@ -1,9 +1,16 @@
 import type { Campo } from "../model/pizarra";
+import type { Vista } from "../model/pizarra";
 import {
+  MAX_GRUPO,
   MAX_JUGADORES,
+  OBJETOS_LIBRES,
+  colorJugadoresLibre,
   planPorDefecto,
   type Bloque,
   type Equipo,
+  type FormaGrupo,
+  type GrupoLibre,
+  type ObjetoLibre,
   type PlanAsistente,
   type Situacion,
 } from "./plan";
@@ -67,7 +74,8 @@ export function normalizar(texto: string): string {
     .normalize("NFD")
     .replace(/[̀-ͯ]/g, "")
     .replace(/[–—]/g, "-")
-    .replace(/[^a-z0-9+\- ]/g, " ")
+    .replace(/[,;:.!?]/g, " , ")
+    .replace(/[^a-z0-9+\-, ]/g, " ")
     .replace(/\s*-\s*/g, "-")
     .replace(/\+/g, " + ")
     .replace(/(\d)\s*(x|vs|v)\s*(\d)/g, "$1 contra $3")
@@ -225,6 +233,14 @@ export function interpretar(texto: string, base: PlanAsistente, campo: Campo): I
     !!sistemas.propio ||
     !!sistemas.rival;
   const situacion = situacionDicha ?? base.situacion;
+  const libre = interpretarLibre(t);
+  const conSistema = !!sistemas.propio || !!sistemas.rival;
+  const esLibre =
+    /\b(libre|mapa libre|modo libre)\b/.test(frase) ||
+    (situacionDicha === undefined &&
+      !conSistema &&
+      !/\b(contra|vs)\b/.test(t) &&
+      (libre.hayMaterial || libre.hayForma || base.situacion === "libre"));
   const campoPlan = tipoCampo
     ? ({
         tipo: tipoCampo,
@@ -232,6 +248,17 @@ export function interpretar(texto: string, base: PlanAsistente, campo: Campo): I
         ancho: tipoCampo === "f11" ? 68 : 40,
       } as const)
     : campo;
+  if (esLibre && libre.grupos.length) {
+    const planLibre = planPorDefecto("libre", campoPlan, {
+      propio: base.propio.color,
+      rival: base.rival.color,
+    });
+    planLibre.grupos = libre.grupos;
+    if (tipoCampo) planLibre.campo = tipoCampo;
+    const vista = vistaDicha(frase);
+    if (vista) planLibre.vista = vista;
+    return { plan: planLibre, entendido: true };
+  }
   // Una frase con equipos o situación describe un ejercicio nuevo; si no, solo retoca el actual.
   const plan: PlanAsistente =
     situacionDicha || hayEquipos
@@ -295,13 +322,9 @@ export function interpretar(texto: string, base: PlanAsistente, campo: Campo): I
   else if (/\b(repliegue|defensa baja)\b/.test(frase)) plan.bloque = "bajo";
 
   // Qué parte del campo.
-  if (/\b(medio campo|mitad del campo|mitad de campo|media cancha|medio terreno)\b/.test(frase)) {
-    plan.vista = "medio";
-    reconocido = true;
-  } else if (
-    /\b(campo completo|todo el campo|campo entero|cancha completa|campo grande)\b/.test(frase)
-  ) {
-    plan.vista = "completo";
+  const vista = vistaDicha(frase);
+  if (vista) {
+    plan.vista = vista;
     reconocido = true;
   }
 
@@ -339,4 +362,166 @@ export function interpretar(texto: string, base: PlanAsistente, campo: Campo): I
   }
 
   return { plan, entendido: reconocido };
+}
+
+function vistaDicha(frase: string): Vista | undefined {
+  if (/\b(medio campo|mitad del campo|mitad de campo|media cancha|medio terreno)\b/.test(frase)) {
+    return "medio";
+  }
+  if (/\b(campo completo|todo el campo|campo entero|cancha completa|campo grande)\b/.test(frase)) {
+    return "completo";
+  }
+  return undefined;
+}
+
+/** Palabra → objeto del modo libre (en orden de prioridad dentro de un trozo de frase). */
+const OBJETOS_PALABRA: readonly [RegExp, ObjetoLibre][] = [
+  [/^(miniporterias?|porteritas?|miniarcos?)$/, "miniPorteria"],
+  [/^(porterias?|arcos?)$/, "porteria"],
+  [/^comodin(es)?$/, "comodin"],
+  [/^(porteros?|arqueros?)$/, "portero"],
+  [/^(balon|balones|pelotas?)$/, "balon"],
+  [/^(conos?|setas?|chinos?|platillos?)$/, "cono"],
+  [/^(picas?|palos?|estacas?)$/, "pica"],
+  [/^aros?$/, "aro"],
+  [/^(vallas?|vallitas?)$/, "valla"],
+  [/^(munecos?|maniquies?)$/, "muneco"],
+  [/^escaleras?$/, "escalera"],
+  [/^(jugador|jugadores|futbolistas?|fichas?)$/, "jugador"],
+];
+
+const FORMAS_FRASE: readonly [RegExp, FormaGrupo][] = [
+  [/\b(circulo|circular|redondo|rueda|corro)\b/, "circulo"],
+  [/\b(enfrentad[oa]s|una (a|en) cada lado|a los lados|cara a cara)\b/, "enfrentadas"],
+  [/\b(esquinas?)\b/, "esquinas"],
+  [/\b(alrededor|rodeando|rodean|perimetro|por fuera|delimitando)\b/, "alrededor"],
+  [/\b(fila|filas|linea|lineas|hilera|seguid[oa]s)\b/, "fila"],
+  [
+    /\b(en (el )?medio|al medio)\b(?! (del )?campo)|\b(en (el )?centro|centrad[oa]s?|dentro)\b/,
+    "medio",
+  ],
+  [
+    /\b(sueltos?|sueltas?|repartid[oa]s|dispers[oa]s|desordenad[oa]s|aleatori[oa]s?|libres|por (el|todo el) (campo|mapa|espacio))\b/,
+    "sueltos",
+  ],
+];
+
+interface GrupoLeido extends GrupoLibre {
+  formaDicha: boolean;
+}
+
+/**
+ * Modo libre: «5 jugadores rojos sueltos, 4 conos alrededor, 3 balones en medio y uno verde
+ * que sea el comodín en el medio». Cada trozo (separado por comas, «y», «con»…) es un grupo.
+ */
+export function interpretarLibre(texto: string): {
+  grupos: GrupoLibre[];
+  hayMaterial: boolean;
+  hayForma: boolean;
+} {
+  const t = texto
+    .replace(/\bmini porterias?\b/g, (m) => (m.endsWith("s") ? "miniporterias" : "miniporteria"))
+    .replace(/\bporterias pequenas\b/g, "miniporterias")
+    .replace(/\bporteria pequena\b/g, "miniporteria");
+  // Trozos por comas y «y/con/más…», y también delante de cada número (al dictar no hay comas):
+  // «4 conos alrededor 3 balones en medio» son dos grupos.
+  const trozos = t
+    .split(/,|;|\.|\+|\b(?:y|e|con|mas|ademas|tambien)\b/)
+    .flatMap((x) =>
+      x.split(
+        /\s(?=\d{1,2}\s(?!(?:filas?|lineas?|grupos?|metros|m|mts|segundos|minutos|veces)\b))/,
+      ),
+    );
+  const leidos: GrupoLeido[] = [];
+  let hayForma = false;
+
+  for (const trozo of trozos) {
+    const palabras = trozo.split(" ").filter(Boolean);
+    if (!palabras.length) continue;
+    let objeto: ObjetoLibre | undefined;
+    let iObjeto = -1;
+    let plural = false;
+    palabras.forEach((p, i) => {
+      for (const [re, obj] of OBJETOS_PALABRA) {
+        if (!re.test(p)) continue;
+        // «jugador comodín» o «jugador portero»: manda el más concreto.
+        if (!objeto || (objeto === "jugador" && (obj === "comodin" || obj === "portero"))) {
+          objeto = obj;
+          iObjeto = i;
+          plural = p.endsWith("s");
+        }
+        break;
+      }
+    });
+    let cantidad: number | undefined;
+    palabras.forEach((p, i) => {
+      if (cantidad !== undefined) return;
+      if (/^\d{1,2}$/.test(p) && !UNIDADES.test(palabras[i + 1] ?? "")) cantidad = Number(p);
+      else if (/^(un|una|uno)$/.test(p) && (iObjeto < 0 || i < iObjeto)) cantidad = 1;
+    });
+    const color = palabras.map(colorDe).find(Boolean);
+    let forma: FormaGrupo | undefined;
+    for (const [re, fo] of FORMAS_FRASE) {
+      if (re.test(trozo)) {
+        forma = fo;
+        break;
+      }
+    }
+    if (forma) hayForma = true;
+
+    if (!objeto && cantidad === undefined) {
+      // «…, en círculo» o «…, rojos»: retoca el grupo anterior.
+      const previo = leidos[leidos.length - 1];
+      if (previo && forma) {
+        previo.forma = forma;
+        previo.formaDicha = true;
+      }
+      if (previo && color) previo.color = color;
+      continue;
+    }
+    const obj: ObjetoLibre = objeto ?? "jugador";
+    const n = cantidad ?? (plural ? OBJETOS_LIBRES[obj].cantidad : 1);
+    leidos.push({
+      objeto: obj,
+      cantidad: Math.max(1, Math.min(MAX_GRUPO, n)),
+      forma: forma ?? OBJETOS_LIBRES[obj].forma,
+      formaDicha: !!forma,
+      ...(color ? { color } : {}),
+    });
+  }
+
+  // «5 jugadores sueltos … 5 jugadores de color rojo» suele ser el mismo grupo dicho dos veces.
+  const unidos: GrupoLeido[] = [];
+  for (const g of leidos) {
+    // Solo si lo repetido añade algo (color o forma) y no contradice nada.
+    const igual = unidos.find(
+      (u) =>
+        u.objeto === g.objeto &&
+        u.cantidad === g.cantidad &&
+        (!u.color || !g.color || u.color === g.color) &&
+        (!u.formaDicha || !g.formaDicha || u.forma === g.forma) &&
+        ((!!g.color && !u.color) || (g.formaDicha && !u.formaDicha)),
+    );
+    if (!igual) {
+      unidos.push({ ...g });
+      continue;
+    }
+    igual.color ??= g.color;
+    if (!igual.formaDicha && g.formaDicha) {
+      igual.forma = g.forma;
+      igual.formaDicha = true;
+    }
+  }
+
+  // Jugadores sin color: azul, después rojo… sin repetir el de otro grupo.
+  const grupos: GrupoLibre[] = [];
+  for (const { formaDicha: _f, ...g } of unidos) {
+    void _f;
+    if (g.objeto === "jugador" && !g.color) {
+      g.color = colorJugadoresLibre([...grupos, ...unidos.filter((u) => u.color)]);
+    }
+    grupos.push(g);
+  }
+  const hayMaterial = grupos.some((g) => OBJETOS_LIBRES[g.objeto].tipo !== "jugador");
+  return { grupos, hayMaterial, hayForma };
 }
