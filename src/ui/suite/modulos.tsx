@@ -1,13 +1,5 @@
 import type { ReactNode } from "react";
-import {
-  IconoCalendario,
-  IconoCamiseta,
-  IconoCampo,
-  IconoClips,
-  IconoGrafica,
-  IconoLupa,
-  IconoReloj,
-} from "../iconos";
+import { IconoCamiseta, IconoCampo, IconoClips, IconoGrafica } from "../iconos";
 import type { ModuloSuite, Ruta } from "../rutas";
 
 export type IdModulo = "pizarra" | ModuloSuite;
@@ -82,36 +74,6 @@ export const MODULOS: readonly Modulo[] = [
     grupo: "principal",
     icono: IconoCamiseta,
     ruta: { vista: "modulo", modulo: "jugadores" },
-  },
-  {
-    id: "planificador",
-    nombre: "Planificador de sesiones",
-    descripcion: "Sesiones de entrenamiento con ejercicios de la pizarra, tiempos y objetivos.",
-    incluye: [],
-    estado: "preparacion",
-    grupo: "futuro",
-    icono: IconoCalendario,
-    ruta: { vista: "modulo", modulo: "planificador" },
-  },
-  {
-    id: "minutos",
-    nombre: "Minutos y plantilla",
-    descripcion: "Minutos jugados, convocatorias y cambios de cada jugador.",
-    incluye: [],
-    estado: "preparacion",
-    grupo: "futuro",
-    icono: IconoReloj,
-    ruta: { vista: "modulo", modulo: "minutos" },
-  },
-  {
-    id: "scouting",
-    nombre: "Scouting de rivales y ABP",
-    descripcion: "Fichas de rivales y jugadas a balón parado.",
-    incluye: [],
-    estado: "preparacion",
-    grupo: "futuro",
-    icono: IconoLupa,
-    ruta: { vista: "modulo", modulo: "scouting" },
   },
 ];
 

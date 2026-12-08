@@ -268,8 +268,9 @@ siempre. Portátil: V, A, P, espacio, Ctrl+Z / Ctrl+Shift+Z, rueda para zoom.
   y `nombreCampo(campo)` («Espacio libre · 30 × 20 m») siguen como helpers.
 - **Suite táctica (Darío, 9-dic-2026):** la app pasa a ser una suite con menú lateral. La pizarra
   es la primera sección; Partidos y estadísticas, Clips y patrones y Jugadores están «en
-  preparación» con la lista de lo que tendrán (sacada de su guion); Planificador de sesiones,
-  Minutos y plantilla y Scouting/ABP aparecen en «Próximamente». Clips ya da acceso al visor de
+  preparación» con la lista de lo que tendrán (sacada de su guion). Darío quitó «Próximamente»
+  (Planificador, Minutos, Scouting/ABP: no sabe si los hará) y pidió un menú más estrecho
+  (224 px). Clips ya da acceso al visor de
   vídeo/imagen con dibujo. Menú fijo a partir de 768 px; en el móvil, barra arriba con botón de
   menú. El editor de un ejercicio sigue a pantalla completa, sin menú. **Añadir un módulo = una
   entrada en `MODULOS` (`ui/suite/modulos.tsx`) y su nombre en `MODULOS_SUITE` (`ui/rutas.ts`).**
@@ -319,7 +320,7 @@ Orden cambiado a petición de Darío (8-dic-2026): primero la pizarra editable, 
 | 1    | **Pizarra editable** (nueva)                                                                                                                           | Implementada (`fase-1-pizarra-editable`). A Darío le gusta el diseño y pidió seguir con biblioteca y animación (criterios sin confirmar uno a uno)                                                                                                                                                            |
 | 2    | **Biblioteca y animación por pasos** (nueva)                                                                                                           | **Implementada en `fase-2-biblioteca-animacion`, pendiente de validación de Darío**: «Mis ejercicios» (entrenamientos y tácticas con nombre y descripción), pasos con movimiento, perfil del jugador, reproducir y vídeo MP4. Recoge partes de las antiguas fases 4, 7, 8 y 9                                 |
 | 3    | **Asistente gratuito** (nuevo; sustituye a la antigua fase de IA de pago)                                                                              | **Implementado en `fase-3-asistente`, pendiente de validación de Darío**: frase escrita o dictada y botones que colocan salida de balón, presión, ataque contra defensa, partido, rondo, posesión y modo libre (grupos de jugadores y material en círculo, sueltos, en fila…), con sistemas y presión a pares |
-| 4    | **Suite táctica: menú unificado** (nuevo, guion de la Suite)                                                                                           | **Implementado en `fase-4-suite`, pendiente de validación de Darío**: menú lateral con la pizarra dentro y las secciones Partidos, Clips, Jugadores y futuras preparadas                                                                                                                                      |
+| 4    | **Suite táctica: menú unificado** (nuevo, guion de la Suite)                                                                                           | **Implementado en `fase-4-suite`, pendiente de validación de Darío**: menú lateral con la pizarra dentro y las secciones Partidos, Clips y Jugadores preparadas                                                                                                                                               |
 | 5    | Esqueleto PWA instalable (antigua 1)                                                                                                                   | Pendiente                                                                                                                                                                                                                                                                                                     |
 | 6    | Plantillas y formaciones, exportar/importar `.pizarra` (resto de la antigua 4)                                                                         | Pendiente                                                                                                                                                                                                                                                                                                     |
 | 7    | Resto de campo, vistas y fichas (antiguas 2 y 3: perspectiva, carriles, lazo, menú radial)                                                             | Pendiente                                                                                                                                                                                                                                                                                                     |
@@ -334,7 +335,6 @@ Orden cambiado a petición de Darío (8-dic-2026): primero la pizarra editable, 
 - [ ] Al abrir la web veo el menú lateral (en el móvil, con el botón ☰) con la Pizarra táctica y las demás secciones.
 - [ ] La pizarra funciona igual que antes y el editor de un ejercicio sigue a pantalla completa.
 - [ ] Partidos y estadísticas, Clips y patrones y Jugadores muestran lo que tendrán; en Clips ya puedo abrir un vídeo o una imagen y dibujar encima.
-- [ ] Planificador, Minutos y plantilla y Scouting/ABP aparecen como «Pronto».
 - [ ] Se ve y se usa bien en el PC, el portátil, la tablet y el móvil.
 
 ### Fase 3 · criterios de aceptación (los comprueba Darío)

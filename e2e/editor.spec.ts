@@ -317,9 +317,7 @@ test("menú de la suite: secciones y vuelta a la pizarra", async ({ page }) => {
   await abrirMenu();
   await page.getByRole("link", { name: /Clips y patrones/ }).click();
   await expect(page.getByRole("button", { name: "Abrir vídeo o imagen" })).toBeVisible();
-  await abrirMenu();
-  await page.getByRole("link", { name: /Planificador de sesiones/ }).click();
-  await expect(page.getByTestId("modulo-planificador")).toBeVisible();
+  await expect(page.getByRole("link", { name: /Planificador/ })).toHaveCount(0);
   await abrirMenu();
   await page.getByRole("link", { name: /Pizarra táctica/ }).click();
   await expect(page.getByTestId("biblioteca")).toBeVisible();

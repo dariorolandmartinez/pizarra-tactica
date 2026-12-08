@@ -54,12 +54,16 @@ function MenuLateral({ activo, alElegir }: { activo: Modulo; alElegir: () => voi
         {principales.map((m) => (
           <Enlace key={m.id} modulo={m} activo={m.id === activo.id} alElegir={alElegir} />
         ))}
-        <p className="px-3 pt-4 pb-1 text-[12px] font-semibold tracking-wide text-white/45 uppercase">
-          Próximamente
-        </p>
-        {futuros.map((m) => (
-          <Enlace key={m.id} modulo={m} activo={m.id === activo.id} alElegir={alElegir} />
-        ))}
+        {futuros.length > 0 && (
+          <>
+            <p className="px-3 pt-4 pb-1 text-[12px] font-semibold tracking-wide text-white/45 uppercase">
+              Más adelante
+            </p>
+            {futuros.map((m) => (
+              <Enlace key={m.id} modulo={m} activo={m.id === activo.id} alElegir={alElegir} />
+            ))}
+          </>
+        )}
       </nav>
       <p className="mt-auto px-2 text-[12px] text-white/40">Se guarda en este dispositivo.</p>
     </div>
@@ -89,7 +93,7 @@ export function Suite({ ruta, children }: { ruta: Ruta; children: ReactNode }) {
       style={{ paddingTop: "env(safe-area-inset-top)" }}
       data-testid="suite"
     >
-      <aside className="hidden w-64 shrink-0 border-r border-white/10 bg-slate-950/60 md:block">
+      <aside className="hidden w-56 shrink-0 border-r border-white/10 bg-slate-950/60 md:block">
         <MenuLateral activo={activo} alElegir={() => {}} />
       </aside>
 
@@ -115,7 +119,7 @@ export function Suite({ ruta, children }: { ruta: Ruta; children: ReactNode }) {
           aria-modal="true"
           aria-label="Menú"
         >
-          <div className="relative h-full w-[min(300px,85vw)] bg-slate-950 shadow-2xl ring-1 ring-white/10">
+          <div className="relative h-full w-[min(260px,80vw)] bg-slate-950 shadow-2xl ring-1 ring-white/10">
             <button
               type="button"
               aria-label="Cerrar menú"
