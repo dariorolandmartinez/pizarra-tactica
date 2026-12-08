@@ -376,6 +376,13 @@ siempre. Portátil: V, A, P, espacio, Ctrl+Z / Ctrl+Shift+Z, rueda para zoom.
     Jugadas y clips (buscador «salidas de balón», «robos antes de 3 segundos», «con conducción»;
     resumen del grupo «lo que se repite»; etiquetas por jugada; clips del partido). **Se quitó
     la sección y la pestaña «Analista IA».**
+  - **«Crear clips con IA» en Clips y patrones** (Darío: «le digo salida de balón y me genera los
+    clips»): `ui/clips/ClipsConIA` = elegir partido (o nombrarlo en la frase: «… contra
+    Maracena») + el mismo buscador de jugadas (`ui/partidos/Jugadas`, con micrófono) + «Guardar
+    las N como clips». Los clips de una búsqueda van a la carpeta «Salidas de balón · vs Maracena»
+    (`nombreDeFiltro` en `core/partidos/buscar`) y al pack del partido. El vídeo de la parte debe
+    estar elegido en la sesión (si no, lo pide). Las listas se recargan con
+    `store/cambiosPartido` al guardar clips o análisis.
   - Resumen de grupo (`core/analista/grupo.ts`): cuántas, cómo acabaron (pérdida ≤ 10 s, tiro ≤
     20 s, tiro rival ≤ 20 s) y lo mismo por etiqueta («Con «conducción»: 7; 5 acabaron en
     pérdida»). Etiquetas rápidas: central conduce, pase al portero, por dentro, por banda, balón

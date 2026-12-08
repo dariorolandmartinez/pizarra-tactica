@@ -6,6 +6,7 @@ import { textoDuracion, type Clip } from "@/core/clips/clip";
 import type { Partido } from "@/core/partidos/partido";
 import { analisisDe, borrarAnalisis } from "@/storage/analisis";
 import { clipsDePartido, miniaturasDeClips, videoDeClip } from "@/storage/clips";
+import { useCambiosPartido } from "@/store/cambiosPartido";
 import { useMedia } from "@/store/media";
 import { VistaRespuesta } from "../analista/AnalistaChat";
 import { Boton } from "../Boton";
@@ -23,6 +24,7 @@ export function AnalisisYClips({
 }) {
   const media = useMedia((s) => s.media);
   const abrirClip = useMedia((s) => s.abrirClip);
+  const version = useCambiosPartido((s) => s.version);
   const [analisis, setAnalisis] = useState<AnalisisGuardado[]>([]);
   const [clips, setClips] = useState<Clip[]>([]);
   const [miniaturas, setMiniaturas] = useState<Map<string, string>>(new Map());
@@ -46,12 +48,12 @@ export function AnalisisYClips({
     });
   }, [partido.id]);
 
-  // Al cerrar el visor puede haberse guardado un clip nuevo.
+  // Al cerrar el visor, o al guardar clips o análisis desde esta misma pestaña.
   useEffect(() => {
     if (media) return;
     // eslint-disable-next-line react-hooks/set-state-in-effect
     void recargar();
-  }, [media, recargar]);
+  }, [media, recargar, version]);
 
   const ver = async (c: Clip) => {
     const v = await videoDeClip(c.id);

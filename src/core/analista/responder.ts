@@ -1,4 +1,6 @@
-import { filtrarJugadas } from "../partidos/buscar";
+import { filtrarJugadas, nombreDe } from "../partidos/buscar";
+
+export { nombreDe };
 import {
   duracionDe,
   marcador,
@@ -6,7 +8,7 @@ import {
   tiemposDeRecuperacion,
   TRAMO_S,
 } from "../partidos/estadisticas";
-import { EVENTOS, type Evento, type Partido, type TipoEvento } from "../partidos/partido";
+import { EVENTOS, type Evento, type Partido } from "../partidos/partido";
 import { entenderPregunta, type Consulta, type Minutos } from "./entender";
 import { crearInforme, type Informe } from "./informe";
 import { resumenDeGrupo } from "./grupo";
@@ -54,19 +56,6 @@ export const SUGERENCIAS_TODOS = [
 ];
 
 const coma = (n: number) => String(Math.round(n * 10) / 10).replace(".", ",");
-
-/** Nombre de lo que se busca: «pérdidas», «tiros», «tiros en contra»… */
-export function nombreDe(tipos: readonly TipoEvento[] | undefined): string {
-  if (!tipos || tipos.length === 0) return "jugadas";
-  const s = new Set(tipos);
-  const es = (...xs: TipoEvento[]) => xs.length === s.size && xs.every((x) => s.has(x));
-  if (es("gol", "tiroPuerta", "tiroFuera")) return "tiros";
-  if (es("gol", "tiroPuerta")) return "tiros a puerta";
-  if (es("golRival", "parada", "tiroRivalFuera")) return "tiros en contra";
-  if (es("golRival", "parada")) return "tiros en contra a puerta";
-  if (tipos.length === 1) return EVENTOS[tipos[0]!].plural;
-  return tipos.map((t) => EVENTOS[t].plural).join(" y ");
-}
 
 function enMinutos(e: Evento, minutos: Minutos | undefined, ctx: Contexto): boolean {
   if (!minutos) return true;

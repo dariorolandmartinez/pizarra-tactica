@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { filtrarJugadas, interpretarBusqueda } from "../partidos/buscar";
+import { filtrarJugadas, interpretarBusqueda, nombreDeFiltro } from "../partidos/buscar";
 import { crearEvento, type Evento } from "../partidos/partido";
 import { resumenDeGrupo } from "../analista/grupo";
 import {
@@ -193,6 +193,18 @@ describe("posesión desde el vídeo", () => {
 });
 
 describe("buscar y resumir grupos", () => {
+  it("pone nombre a la búsqueda para la carpeta de los clips", () => {
+    expect(
+      nombreDeFiltro(interpretarBusqueda("salidas de balón con conducción de la 1ª parte")),
+    ).toBe("Salidas de balón con conducción · 1ª parte");
+    expect(nombreDeFiltro(interpretarBusqueda("robos antes de 3 segundos"))).toBe(
+      "Robos antes de 3 s",
+    );
+    expect(nombreDeFiltro(interpretarBusqueda("pérdidas en campo propio"))).toBe(
+      "Pérdidas en campo propio",
+    );
+  });
+
   const p = "p";
   const e = (parte: 1 | 2, t: number, tipo: Evento["tipo"], etiquetas?: string[]): Evento => ({
     ...crearEvento(p, parte, t, tipo),

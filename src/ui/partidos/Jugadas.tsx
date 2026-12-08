@@ -1,10 +1,17 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { resumenDeGrupo } from "@/core/analista/grupo";
-import { filtrarJugadas, filtroVacio, interpretarBusqueda } from "@/core/partidos/buscar";
+import {
+  filtrarJugadas,
+  filtroVacio,
+  interpretarBusqueda,
+  nombreDeFiltro,
+} from "@/core/partidos/buscar";
 import type { Evento, Partido } from "@/core/partidos/partido";
 import { ANTES_S, DESPUES_S, ListaJugadas } from "./accionesJugadas";
+import { escuchar, vozDisponible } from "@/input/voz";
+import { IconoMicrofono } from "../iconos";
 import { claseEntrada } from "./comun";
 
 const EJEMPLOS = [
@@ -22,28 +29,68 @@ export function Jugadas({
   eventos,
   alBorrar,
   alCambiar,
+  alTexto,
 }: {
   partido: Partido;
   eventos: readonly Evento[];
   alBorrar: (id: string) => void;
   alCambiar: (e: Evento) => void;
+  /** Cada vez que cambia la frase (en Clips sirve para elegir el partido por el rival). */
+  alTexto?: (texto: string) => void;
 }) {
-  const [texto, setTexto] = useState("");
+  const [texto, setTextoLocal] = useState("");
+  const [escuchando, setEscuchando] = useState(false);
+  const parar = useRef<(() => void) | null>(null);
+  const hayVoz = vozDisponible();
+  const setTexto = (t: string) => {
+    setTextoLocal(t);
+    alTexto?.(t);
+  };
   const filtro = interpretarBusqueda(texto);
   const lista = filtrarJugadas(eventos, filtro).filter((e) => !e.tipo.startsWith("posesion"));
-  const resumenGrupo = !filtroVacio(filtro) && texto ? resumenDeGrupo(lista, eventos) : [];
+  const conFiltro = !filtroVacio(filtro) && texto.trim() !== "";
+  const resumenGrupo = conFiltro ? resumenDeGrupo(lista, eventos) : [];
+  // Los clips de una búsqueda van a su propia carpeta: «Salidas de balón · vs Maracena».
+  const carpeta = conFiltro ? `${nombreDeFiltro(filtro)} · vs ${partido.rival}` : undefined;
+
+  const dictar = () => {
+    if (escuchando) {
+      parar.current?.();
+      return;
+    }
+    setEscuchando(true);
+    parar.current = escuchar(setTexto, () => {
+      setEscuchando(false);
+      parar.current = null;
+    });
+  };
 
   return (
     <div className="flex flex-col gap-3" data-testid="jugadas">
       <label className="flex flex-col gap-1.5 text-[14px] text-white/75">
         ¿Qué jugadas quieres? (la IA las separa en clips)
-        <input
-          value={texto}
-          onChange={(e) => setTexto(e.target.value)}
-          aria-label="Buscar jugadas"
-          placeholder="Ej.: guárdame las salidas de balón de la 1ª parte"
-          className={claseEntrada}
-        />
+        <span className="flex gap-2">
+          <input
+            value={texto}
+            onChange={(e) => setTexto(e.target.value)}
+            aria-label="Buscar jugadas"
+            placeholder="Ej.: guárdame las salidas de balón de la 1ª parte"
+            className={`${claseEntrada} min-w-0 flex-1`}
+          />
+          {hayVoz && (
+            <button
+              type="button"
+              onClick={dictar}
+              aria-label={escuchando ? "Parar dictado" : "Decirlo con la voz"}
+              aria-pressed={escuchando}
+              className={`grid h-11 w-11 shrink-0 place-items-center rounded-xl ${
+                escuchando ? "animate-pulse bg-red-500" : "bg-white/10 hover:bg-white/15"
+              }`}
+            >
+              <IconoMicrofono />
+            </button>
+          )}
+        </span>
       </label>
       <div className="flex flex-wrap gap-1.5">
         {EJEMPLOS.map((e) => (
@@ -59,7 +106,7 @@ export function Jugadas({
       </div>
       <p className="text-[14px] text-white/60" data-testid="cuenta-jugadas">
         {lista.length} {lista.length === 1 ? "jugada" : "jugadas"}
-        {!filtroVacio(filtro) && texto && " encontradas"}
+        {conFiltro && " encontradas"}
       </p>
       {resumenGrupo.length > 0 && (
         <section
@@ -79,10 +126,17 @@ export function Jugadas({
           </p>
         </section>
       )}
-      <ListaJugadas partido={partido} jugadas={lista} alBorrar={alBorrar} alCambiar={alCambiar} />
+      <ListaJugadas
+        partido={partido}
+        jugadas={lista}
+        alBorrar={alBorrar}
+        alCambiar={alCambiar}
+        carpeta={carpeta}
+      />
       <p className="text-[12px] text-white/45">
-        Cada clip va de {ANTES_S} s antes a {DESPUES_S} s después de la jugada. «Ver» la abre en el
-        visor con el inicio y el fin ya marcados, para dibujar y guardarla a tu gusto.
+        Cada clip va de {ANTES_S} s antes a {DESPUES_S} s después de la jugada y se guarda en una
+        carpeta con el nombre de la búsqueda. «Ver» la abre en el visor con el inicio y el fin ya
+        marcados, para dibujar y guardarla a tu gusto.
       </p>
     </div>
   );

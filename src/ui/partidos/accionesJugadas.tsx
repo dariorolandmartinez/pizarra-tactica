@@ -5,6 +5,7 @@ import { crearClip } from "@/core/clips/clip";
 import { describirEvento } from "@/core/partidos/estadisticas";
 import type { Evento, Parte, Partido } from "@/core/partidos/partido";
 import { carpetaPorNombre, guardarClip } from "@/storage/clips";
+import { useCambiosPartido } from "@/store/cambiosPartido";
 import { tipoDeArchivo, useMedia } from "@/store/media";
 import { useVideosPartido, type VideoParte } from "@/store/videosPartido";
 import { Boton } from "../Boton";
@@ -17,9 +18,10 @@ const SIN_VIDEOS: Partial<Record<Parte, VideoParte>> = {};
 
 /**
  * Ver una jugada en el visor (con el tramo marcado) y guardar jugadas como clips en la carpeta
- * del partido. Si falta el vídeo de la parte, `pedirVideo` muestra cómo elegirlo.
+ * del partido (o en `carpetaClips`, p. ej. «Salidas de balón · vs Maracena»). Si falta el vídeo
+ * de la parte, `estado` muestra cómo elegirlo.
  */
-export function useAccionesJugadas(partido: Partido) {
+export function useAccionesJugadas(partido: Partido, carpetaClips?: string) {
   const idEntrada = useId();
   const [progreso, setProgreso] = useState<{ hechos: number; total: number } | null>(null);
   const [aviso, setAviso] = useState<string | null>(null);
@@ -30,7 +32,7 @@ export function useAccionesJugadas(partido: Partido) {
   const fijarVideo = useVideosPartido((s) => s.fijar);
   const abrir = useMedia((s) => s.abrir);
 
-  const carpeta = `vs ${partido.rival} · ${fechaCorta(partido.fecha)}`;
+  const carpeta = carpetaClips ?? `vs ${partido.rival} · ${fechaCorta(partido.fecha)}`;
   const duracion = (p: Parte) => partido.duracionParte[p - 1] ?? Infinity;
   const tramo = (e: Evento) => ({
     inicio: Math.max(0, e.t - ANTES_S),
@@ -75,6 +77,7 @@ export function useAccionesJugadas(partido: Partido) {
         await guardarClip(clip, blob, miniatura);
         setProgreso({ hechos: i + 1, total: conVideo.length });
       }
+      useCambiosPartido.getState().avisar();
       setAviso(
         `${conVideo.length} ${conVideo.length === 1 ? "clip guardado" : "clips guardados"} en «${carpeta}»` +
           (faltan ? ". Para el resto, elige el vídeo de su parte." : ""),
@@ -218,14 +221,16 @@ export function ListaJugadas({
   alBorrar,
   alCambiar,
   maximo,
+  carpeta,
 }: {
   partido: Partido;
   jugadas: readonly Evento[];
   alBorrar?: (id: string) => void;
   alCambiar?: (e: Evento) => void;
   maximo?: number;
+  carpeta?: string;
 }) {
-  const { ver, guardarComoClips, ocupado, estado } = useAccionesJugadas(partido);
+  const { ver, guardarComoClips, ocupado, estado } = useAccionesJugadas(partido, carpeta);
   const visibles = maximo ? jugadas.slice(0, maximo) : jugadas;
   return (
     <div className="flex flex-col gap-2">

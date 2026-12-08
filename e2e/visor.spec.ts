@@ -257,6 +257,52 @@ test("partido con vídeo: marcar jugadas, preguntar, guardar el análisis y los 
   await expect(page.getByTestId("tarjeta-partido")).toContainText("1 análisis guardados · 2 clips");
 });
 
+test("clips con IA: «salidas de balón contra Granada» elige el partido y guarda sus clips en su carpeta", async ({
+  page,
+}) => {
+  await page.goto("/#/partidos");
+  for (const rival of ["Granada", "Atarfe"]) {
+    await page.getByRole("button", { name: "+ Nuevo partido" }).click();
+    await page.getByRole("textbox", { name: "Rival" }).fill(rival);
+    await page.getByRole("button", { name: "Crear y empezar" }).click();
+    await page.getByTestId("partido").waitFor();
+    if (rival === "Granada") {
+      const [selector] = await Promise.all([
+        page.waitForEvent("filechooser"),
+        page.getByText("Elegir vídeo de la 1ª parte").click(),
+      ]);
+      await selector.setFiles(path.join(MEDIOS, "clip.mp4"));
+      const video = page.getByTestId("partido").locator("video");
+      await expect
+        .poll(() => video.evaluate((v: HTMLVideoElement) => v.duration))
+        .toBeGreaterThan(1);
+      // Dos salidas de balón (tecla B) y una pérdida.
+      await irA(video, 0.6);
+      await page.keyboard.press("b");
+      await irA(video, 1.2);
+      await page.keyboard.press("p");
+      await irA(video, 1.8);
+      await page.keyboard.press("b");
+    }
+    await page.getByRole("button", { name: "Volver a partidos" }).click();
+  }
+
+  // Sin recargar (el vídeo elegido sigue en memoria): a Clips por el menú.
+  await page.getByRole("link", { name: /Clips y patrones/ }).click();
+  const ia = page.getByTestId("clips-con-ia");
+  await ia.getByLabel("Buscar jugadas").fill("guárdame las salidas de balón contra Granada");
+  await expect(ia.getByLabel("Partido de los clips").locator("option:checked")).toHaveText(
+    /vs Granada/,
+  );
+  await expect(ia.getByTestId("cuenta-jugadas")).toHaveText("2 jugadas encontradas");
+  await ia.getByRole("button", { name: "Guardar las 2 como clips" }).click();
+  await expect(ia.getByRole("status").filter({ hasText: "clips guardados" })).toContainText(
+    "Salidas de balón · vs Granada",
+  );
+  await expect(page.getByTestId("tarjeta-clip")).toHaveCount(2);
+  await expect(page.getByRole("tab", { name: /Salidas de balón · vs Granada/ })).toBeVisible();
+});
+
 test("analizar con IA: carga el modelo, mira el vídeo y da su informe", async ({ page }) => {
   test.setTimeout(240000);
   await page.goto("/#/partidos");

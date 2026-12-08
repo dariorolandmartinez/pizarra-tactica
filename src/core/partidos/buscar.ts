@@ -107,3 +107,27 @@ export function filtroVacio(f: FiltroJugadas): boolean {
     !f.etiqueta
   );
 }
+
+/** Nombre de lo que se busca: «pérdidas», «tiros», «tiros en contra»… */
+export function nombreDe(tipos: readonly TipoEvento[] | undefined): string {
+  if (!tipos || tipos.length === 0) return "jugadas";
+  const s = new Set(tipos);
+  const es = (...xs: TipoEvento[]) => xs.length === s.size && xs.every((x) => s.has(x));
+  if (es("gol", "tiroPuerta", "tiroFuera")) return "tiros";
+  if (es("gol", "tiroPuerta")) return "tiros a puerta";
+  if (es("golRival", "parada", "tiroRivalFuera")) return "tiros en contra";
+  if (es("golRival", "parada")) return "tiros en contra a puerta";
+  if (tipos.length === 1) return EVENTOS[tipos[0]!].plural;
+  return tipos.map((t) => EVENTOS[t].plural).join(" y ");
+}
+
+/** Nombre corto de una búsqueda, para la carpeta de sus clips: «Salidas de balón con conducción · 1ª parte». */
+export function nombreDeFiltro(f: FiltroJugadas): string {
+  const base = f.rapidoS !== undefined ? `robos antes de ${f.rapidoS} s` : nombreDe(f.tipos);
+  const extra: string[] = [];
+  if (f.etiqueta) extra.push(`con ${f.etiqueta}`);
+  if (f.zona) extra.push(f.zona === "propio" ? "en campo propio" : "en campo rival");
+  if (f.dorsal !== undefined) extra.push(`del #${f.dorsal}`);
+  const texto = [base, ...extra].join(" ") + (f.parte ? ` · ${f.parte}ª parte` : "");
+  return texto.charAt(0).toUpperCase() + texto.slice(1);
+}

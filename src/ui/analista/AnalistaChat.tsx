@@ -20,6 +20,7 @@ import { fechaCorta } from "../partidos/comun";
 import { navegar } from "../rutas";
 import { crearAnalisis } from "@/core/analista/guardado";
 import { guardarAnalisis } from "@/storage/analisis";
+import { useCambiosPartido } from "@/store/cambiosPartido";
 import { relojMs } from "../reloj";
 import { crearEjercicioRecomendado } from "./crearEjercicio";
 
@@ -383,6 +384,7 @@ export function AnalistaChat({
                   disabled={guardados.has(m.id)}
                   onClick={async () => {
                     await guardarAnalisis(crearAnalisis(alcance, m.texto, m.respuesta!, relojMs()));
+                    useCambiosPartido.getState().avisar();
                     setGuardados((g) => new Set(g).add(m.id));
                   }}
                   className="self-start rounded-xl bg-white/8 px-3 py-2 text-[13px] font-semibold text-amber-200 hover:bg-white/14 disabled:text-emerald-300"

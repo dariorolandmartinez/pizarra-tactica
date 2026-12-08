@@ -13,12 +13,14 @@ import {
   renombrarCarpeta,
   videoDeClip,
 } from "@/storage/clips";
+import { useCambiosPartido } from "@/store/cambiosPartido";
 import { useMedia } from "@/store/media";
 import { SelectorMedia } from "../analisis/SelectorMedia";
 import { Boton } from "../Boton";
 import { haceCuanto } from "../fechas";
 import { IconoCarpeta, IconoDescargar, IconoMas, IconoMedia } from "../iconos";
 import { Modal } from "../Modal";
+import { ClipsConIA } from "./ClipsConIA";
 import { descargarClip } from "./descargarClip";
 
 type Filtro = "todos" | "sin" | string;
@@ -192,6 +194,7 @@ function TarjetaClip({
 export function ModuloClips() {
   const media = useMedia((s) => s.media);
   const abrirClip = useMedia((s) => s.abrirClip);
+  const version = useCambiosPartido((s) => s.version);
   const [carpetas, setCarpetas] = useState<Carpeta[]>([]);
   const [clips, setClips] = useState<Clip[]>([]);
   const [miniaturas, setMiniaturas] = useState<Map<string, string>>(new Map());
@@ -211,12 +214,12 @@ export function ModuloClips() {
     });
   }, []);
 
-  // Al cerrar el visor (puede haberse guardado un clip), se vuelve a leer la lista.
+  // Al cerrar el visor o al crear clips con la IA, se vuelve a leer la lista.
   useEffect(() => {
     if (media) return;
     // eslint-disable-next-line react-hooks/set-state-in-effect
     void recargar();
-  }, [media, recargar]);
+  }, [media, recargar, version]);
 
   useEffect(() => {
     if (!aviso) return;
@@ -290,8 +293,10 @@ export function ModuloClips() {
           </SelectorMedia>
         </header>
 
+        <ClipsConIA />
+
         <p className="text-[14px] text-white/60">
-          Abre el vídeo de un partido, marca <b className="text-white/85">Inicio</b> y{" "}
+          O a mano: abre el vídeo de un partido, marca <b className="text-white/85">Inicio</b> y{" "}
           <b className="text-white/85">Fin</b>, dibuja encima si quieres y pulsa{" "}
           <b className="text-white/85">Guardar clip</b>. Se guarda aquí, en la carpeta que elijas.
         </p>
