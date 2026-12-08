@@ -118,6 +118,7 @@ export function ClipsConIA() {
               partido={partido}
               eventos={eventos}
               alTexto={porRival}
+              ignorar={partidos.map((p) => p.rival)}
               alBorrar={(idEvento) => {
                 setEventos((xs) => xs.filter((x) => x.id !== idEvento));
                 void borrarEvento(idEvento);

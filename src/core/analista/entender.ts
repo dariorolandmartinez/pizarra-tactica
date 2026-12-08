@@ -77,7 +77,10 @@ function leerMinutos(t: string): Minutos | undefined {
 
 export function entenderPregunta(texto: string): Consulta {
   const t = normalizarPregunta(texto);
-  let filtro: FiltroJugadas = interpretarBusqueda(texto);
+  // Los minutos los lleva la consulta (con la duración real de cada parte), no el filtro.
+  const { minutos: _m, ...sinMinutos } = interpretarBusqueda(texto);
+  void _m;
+  let filtro: FiltroJugadas = sinMinutos;
   if (!filtro.tipos) {
     const verbos = tiposPorVerbo(t);
     if (verbos.length) filtro = { ...filtro, tipos: [...new Set(verbos)] };

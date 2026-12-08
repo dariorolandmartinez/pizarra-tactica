@@ -3,7 +3,7 @@
 import { useEffect, useId, useState, type ReactNode } from "react";
 import { ANTES_S, crearClip, DESPUES_S, tramoDeJugada } from "@/core/clips/clip";
 import { describirEvento } from "@/core/partidos/estadisticas";
-import type { Evento, Parte, Partido } from "@/core/partidos/partido";
+import type { Evento, Parte, Partido, Zona } from "@/core/partidos/partido";
 import { carpetaPorNombre, guardarClip } from "@/storage/clips";
 import { jugadasConVideo, videoDeJugada } from "@/storage/partidos";
 import { useCambiosPartido } from "@/store/cambiosPartido";
@@ -187,8 +187,30 @@ function Etiquetas({ e, alCambiar }: { e: Evento; alCambiar: (e: Evento) => void
     void _e;
     alCambiar(nuevas.length ? { ...resto, etiquetas: nuevas } : resto);
   };
+  // Campo en el que pasó (la IA no lo sabe: se marca con un toque al ver el clip).
+  const ponerZona = (z: Zona) => {
+    const { zona: _z, ...resto } = e;
+    void _z;
+    alCambiar(e.zona === z ? resto : { ...resto, zona: z });
+  };
   return (
     <div className="flex w-full flex-wrap items-center gap-1">
+      {(["propio", "rival"] as const).map((z) => (
+        <button
+          key={z}
+          type="button"
+          onClick={() => ponerZona(z)}
+          aria-pressed={e.zona === z}
+          aria-label={`${describirEvento(e)}: campo ${z}`}
+          className={`rounded-full px-2 py-0.5 text-[12px] ${
+            e.zona === z
+              ? "bg-emerald-500/30 text-emerald-100 ring-1 ring-emerald-400/40"
+              : "bg-white/8 text-white/70 hover:bg-white/14"
+          }`}
+        >
+          Campo {z}
+        </button>
+      ))}
       {actuales.map((et) => (
         <button
           key={et}

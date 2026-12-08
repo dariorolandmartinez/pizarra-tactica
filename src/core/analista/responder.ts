@@ -71,7 +71,7 @@ function detalle(c: Consulta): string {
   const partes: string[] = [];
   if (c.trasCorner) partes.push("tras córner");
   if (c.filtro.rapidoS !== undefined) partes.push(`antes de ${c.filtro.rapidoS} s de su posesión`);
-  if (c.filtro.etiqueta) partes.push(`con ${c.filtro.etiqueta}`);
+  if (c.filtro.etiquetas) partes.push(`con ${c.filtro.etiquetas.join(" y ")}`);
   if (c.filtro.zona) partes.push(c.filtro.zona === "propio" ? "en campo propio" : "en campo rival");
   if (c.filtro.dorsal !== undefined) partes.push(`del #${c.filtro.dorsal}`);
   if (c.filtro.parte) partes.push(`en la ${c.filtro.parte}ª parte`);

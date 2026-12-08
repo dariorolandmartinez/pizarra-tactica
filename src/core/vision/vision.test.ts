@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { filtrarJugadas, interpretarBusqueda, nombreDeFiltro } from "../partidos/buscar";
+import {
+  entenderBusqueda,
+  filtrarJugadas,
+  interpretarBusqueda,
+  nombreDeFiltro,
+  tieneEtiquetas,
+} from "../partidos/buscar";
 import { crearEvento, type Evento } from "../partidos/partido";
 import { resumenDeGrupo } from "../analista/grupo";
 import {
@@ -18,6 +24,7 @@ import {
   ETIQUETA_CONDUCCION,
   ETIQUETA_ROBO_RAPIDO,
   jugadasDeTramos,
+  pesosPorDeteccion,
   poseedor,
   tramosDePosesion,
   type JugadorVisto,
@@ -156,6 +163,30 @@ function partidoSimulado(): Muestra[] {
 }
 
 describe("posesión desde el vídeo", () => {
+  it("compensa que un equipo se detecte menos que el otro", () => {
+    const foco: Muestra = {
+      t: 0,
+      balon: null,
+      foco: { x: 0.5, y: 0.55 },
+      jugadores: [j(0.5, "rival"), j(0.52, "rival"), j(0.48, "nosotros")],
+    };
+    expect(poseedor(foco).lado).toBe("rival");
+    // En todo el vídeo se ven el triple de rivales que de los nuestros.
+    const visto: JugadorVisto[] = [
+      j(0.1, "nosotros"),
+      j(0.2, "rival"),
+      j(0.3, "rival"),
+      j(0.4, "rival"),
+    ];
+    const pesos = pesosPorDeteccion([
+      { t: 0, balon: null, jugadores: visto },
+      { t: 1, balon: null, jugadores: visto },
+    ]);
+    expect(pesos.nosotros).toBeGreaterThan(1);
+    expect(pesos.rival).toBeLessThan(1);
+    expect(poseedor(foco, pesos).lado).toBe("nosotros");
+  });
+
   it("el poseedor es el jugador más cercano al balón", () => {
     const m: Muestra = {
       t: 0,
@@ -188,6 +219,63 @@ describe("posesión desde el vídeo", () => {
       "rival",
       "nosotros",
       "rival",
+    ]);
+  });
+});
+
+describe("el buscador entiende frases libres", () => {
+  const f = (t: string) => interpretarBusqueda(t);
+  it("las frases de Darío", () => {
+    expect(f("campo propio").zona).toBe("propio");
+    expect(f("campo rival").zona).toBe("rival");
+    expect(f("pérdidas en campo contrario")).toEqual({ tipos: ["perdida"], zona: "rival" });
+    expect(f("salida de balón con conducción")).toEqual({
+      tipos: ["salidaBalon"],
+      etiquetas: ["conducción"],
+    });
+    expect(f("salida de balón con paredes")).toEqual({
+      tipos: ["salidaBalon"],
+      etiquetas: ["paredes"],
+    });
+    expect(f("envíos largos").tipos).toEqual(["balonLargo"]);
+    expect(f("pelotazos del rival").tipos).toEqual(["balonLargoRival"]);
+    expect(f("pérdida y recuperación").tipos).toEqual(["perdida", "recuperacion"]);
+  });
+
+  it("más formas de decirlo", () => {
+    expect(f("nos roban en nuestro campo")).toEqual({ tipos: ["perdida"], zona: "propio" });
+    expect(f("salir jugando desde atrás").tipos).toEqual(["salidaBalon"]);
+    expect(f("pérdidas que acaban en tiro")).toEqual({
+      tipos: ["perdida"],
+      seguidaDe: ["golRival", "parada", "tiroRivalFuera"],
+    });
+    expect(f("contraataques").seguidaDe).toEqual(["gol", "tiroPuerta", "tiroFuera"]);
+    expect(f("goles del 9 en la segunda parte")).toEqual({ tipos: ["gol"], parte: 2, dorsal: 9 });
+    expect(f("recuperaciones entre el minuto 10 y el 20").minutos).toEqual({
+      desde: 10,
+      hasta: 20,
+    });
+    expect(f("pérdidas en los últimos 5 minutos").minutos).toEqual({ ultimos: 5 });
+    expect(f("salidas de balón por banda").etiquetas).toEqual(["banda"]);
+  });
+
+  it("dice lo que no entiende y no confunde al rival con una etiqueta", () => {
+    expect(entenderBusqueda("salidas de balón rápidas").sinEntender).toEqual(["rapidas"]);
+    expect(
+      entenderBusqueda("guárdame las salidas de balón con paredes contra Maracena", ["Maracena"])
+        .filtro,
+    ).toEqual({ tipos: ["salidaBalon"], etiquetas: ["paredes"] });
+  });
+
+  it("las etiquetas casan por la raíz y las seguidas por el tiempo", () => {
+    const e = { ...crearEvento("p", 1, 10, "salidaBalon"), etiquetas: ["central conduce"] };
+    expect(tieneEtiquetas(e, ["conducción"])).toBe(true);
+    expect(tieneEtiquetas(e, ["paredes"])).toBe(false);
+    const perdida = crearEvento("p", 1, 30, "perdida");
+    const tiro = crearEvento("p", 1, 40, "tiroRivalFuera");
+    const otra = crearEvento("p", 1, 100, "perdida");
+    expect(filtrarJugadas([perdida, tiro, otra], f("pérdidas que acaban en tiro"))).toEqual([
+      perdida,
     ]);
   });
 });

@@ -57,7 +57,10 @@ const ladoDe = (j: JugadorVisto): Lado => (j.equipo === "rival" ? "rival" : "nos
  * Quién tiene el balón en un fotograma: el jugador más cercano al balón (por los pies). Si no
  * se ve el balón, mayoría de los 3 jugadores más cercanos al foco de la cámara.
  */
-export function poseedor(m: Muestra): { lado: Lado | null; jugador: JugadorVisto | null } {
+export function poseedor(
+  m: Muestra,
+  pesos: Readonly<Record<Lado, number>> = { nosotros: 1, rival: 1 },
+): { lado: Lado | null; jugador: JugadorVisto | null } {
   const objetivo = m.balon ?? m.foco;
   if (!objetivo) return { lado: null, jugador: null };
   const cerca = m.jugadores
@@ -72,14 +75,37 @@ export function poseedor(m: Muestra): { lado: Lado | null; jugador: JugadorVisto
   }
   const vecinos = cerca.filter((c) => c.d <= 0.15).slice(0, 3);
   if (!vecinos.length) return { lado: null, jugador: null };
-  const nuestros = vecinos.filter((c) => ladoDe(c.j) === "nosotros").length;
+  // Votos pesados: si un equipo se detecta peor (camiseta que se confunde con el fondo), cada
+  // jugador suyo que sí se ve cuenta más.
+  let votoN = 0;
+  let votoR = 0;
+  for (const c of vecinos) {
+    if (ladoDe(c.j) === "nosotros") votoN += pesos.nosotros;
+    else votoR += pesos.rival;
+  }
   const lado: Lado =
-    nuestros * 2 > vecinos.length
-      ? "nosotros"
-      : nuestros * 2 < vecinos.length
-        ? "rival"
-        : ladoDe(mejor.j);
+    votoN > votoR * 1.05 ? "nosotros" : votoR > votoN * 1.05 ? "rival" : ladoDe(mejor.j);
   return { lado, jugador: vecinos.find((c) => ladoDe(c.j) === lado)!.j };
+}
+
+/**
+ * Pesos para compensar que un equipo se detecte menos que el otro en todo el vídeo (en un
+ * partido hay los mismos jugadores de cada lado). Acotados entre 0,5 y 2.
+ */
+export function pesosPorDeteccion(muestras: readonly Muestra[]): Record<Lado, number> {
+  let n = 0;
+  let r = 0;
+  for (const m of muestras) {
+    for (const j of m.jugadores) {
+      if (j.equipo === "otro") continue;
+      if (ladoDe(j) === "nosotros") n++;
+      else r++;
+    }
+  }
+  if (n === 0 || r === 0) return { nosotros: 1, rival: 1 };
+  const acotar = (x: number) => Math.max(0.5, Math.min(2, x));
+  const total = n + r;
+  return { nosotros: acotar(total / (2 * n)), rival: acotar(total / (2 * r)) };
 }
 
 /**
@@ -94,7 +120,8 @@ export function tramosDePosesion(
   const hueco = opciones.hueco ?? 3;
   const minimo = opciones.minimo ?? 0.75;
   const ms = [...muestras].sort((a, b) => a.t - b.t);
-  const pos = ms.map((m) => poseedor(m));
+  const pesos = pesosPorDeteccion(ms);
+  const pos = ms.map((m) => poseedor(m, pesos));
   let lados: (Lado | null)[] = pos.map((p) => p.lado);
 
   // Rellenar huecos cortos con el mismo equipo a ambos lados.

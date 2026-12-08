@@ -392,6 +392,21 @@ siempre. Portátil: V, A, P, espacio, Ctrl+Z / Ctrl+Shift+Z, rueda para zoom.
     entero marcado: `abrir(..., { reproducir, entero })`) y «Guardar como clip» lo copia a la
     carpeta, sin el vídeo del partido. Se borran con la jugada, al reanalizar la parte o con el
     partido. Ocupan espacio en el dispositivo.
+  - **Buscador con frases libres** (Darío: «que yo le escriba lo que me dé la gana y lo entienda,
+    sin botones»): `entenderBusqueda` en `core/partidos/buscar` = vocabulario amplio (salir
+    jugando, envíos largos/pelotazos, nos roban, contraataques = recuperación que acaba en tiro,
+    «que acaban en …» → `seguidaDe` en ≤ 20 s, zona alta/su mitad/atrás, minutos «entre el 10 y
+    el 20», «últimos 5 minutos», dorsal) y lo que va tras «con/por» se busca en las etiquetas por
+    la raíz («conducción» casa con «central conduce»). Devuelve también las palabras que no
+    entendió. La pantalla dice «He entendido: …» y nunca deja un 0 sin explicar: si nada lleva
+    esa etiqueta enseña las demás y lo dice; si se pide un campo, enseña también las que no lo
+    tienen marcado (la IA no sabe el campo; cada jugada tiene «Campo propio / Campo rival»). Se
+    quitaron los botones de ejemplo. No es un modelo de lenguaje: lo que no está en el vocabulario
+    sale como «No sé qué es: …».
+  - Posesión por foco compensando que un equipo se detecte peor (`pesosPorDeteccion`, 0,5–2×).
+    En el clip de prueba (esquina, grabación de pantalla de YouTube) la IA solo reconoce como mi
+    equipo el 12 % de las personas y el rival el 26 %: posesión no fiable (5 %). Falta probar con
+    su cámara en el centro del campo.
   - Resumen de grupo (`core/analista/grupo.ts`): cuántas, cómo acabaron (pérdida ≤ 10 s, tiro ≤
     20 s, tiro rival ≤ 20 s) y lo mismo por etiqueta («Con «conducción»: 7; 5 acabaron en
     pérdida»). Etiquetas rápidas: central conduce, pase al portero, por dentro, por banda, balón

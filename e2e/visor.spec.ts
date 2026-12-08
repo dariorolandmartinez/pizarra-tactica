@@ -338,6 +338,39 @@ test("cada jugada queda recortada: «Ver» y «Guardar clip» sin volver a elegi
   await expect(page.getByTestId("clip-partido")).toHaveCount(1);
 });
 
+test("buscador con frases: «pérdidas en campo contrario» y «con paredes» nunca se quedan en 0 sin explicarlo", async ({
+  page,
+}) => {
+  await page.goto("/#/partidos");
+  await page.getByRole("button", { name: "+ Nuevo partido" }).click();
+  await page.getByRole("textbox", { name: "Rival" }).fill("Baza");
+  await page.getByRole("button", { name: "Crear y empezar" }).click();
+  await page.getByTestId("partido").waitFor();
+  const [selector] = await Promise.all([
+    page.waitForEvent("filechooser"),
+    page.getByText("Elegir vídeo de la 1ª parte").click(),
+  ]);
+  await selector.setFiles(path.join(MEDIOS, "clip.mp4"));
+  const video = page.getByTestId("partido").locator("video");
+  await expect.poll(() => video.evaluate((v: HTMLVideoElement) => v.duration)).toBeGreaterThan(1);
+  await irA(video, 1.2);
+  await page.keyboard.press("p"); // pérdida sin campo (como las de la IA)
+  await page.getByRole("tab", { name: /Jugadas y clips/ }).click();
+  await page.getByLabel("Buscar jugadas").fill("pérdidas en campo contrario");
+  await expect(page.getByTestId("entendido")).toContainText("Pérdidas en campo rival");
+  // No se queda en 0: la enseña y avisa de que no tiene el campo marcado.
+  await expect(page.getByTestId("cuenta-jugadas")).toHaveText("1 jugada encontrada");
+  const aviso = page.getByTestId("aviso-sin-zona");
+  await expect(aviso).toContainText("1 no tiene el campo marcado");
+  await page.getByRole("button", { name: /campo rival/ }).click();
+  await expect(aviso).toHaveCount(0);
+  await expect(page.getByTestId("cuenta-jugadas")).toHaveText("1 jugada encontrada");
+  // «con paredes»: nadie la ha etiquetado así; se ven igual y lo explica.
+  await page.getByLabel("Buscar jugadas").fill("pérdidas con paredes");
+  await expect(page.getByTestId("aviso-sin-etiqueta")).toContainText("paredes");
+  await expect(page.getByTestId("cuenta-jugadas")).toHaveText("1 jugada encontrada");
+});
+
 test("analizar con IA: carga el modelo, mira el vídeo y da su informe", async ({ page }) => {
   test.setTimeout(240000);
   await page.goto("/#/partidos");
