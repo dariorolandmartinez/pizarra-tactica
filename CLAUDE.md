@@ -80,7 +80,8 @@ src/
     model/            pizarra.ts (documento versionado), elementos.ts (catálogo, presets, colores),
                       operaciones.ts (recetas de edición), normalizar.ts (validar datos cargados),
                       prototipo/escenaPrototipo (Fase 0)
-    engine/           estadoEn(anim, t) (Fase 0; el motor de pasos llega en la fase de keyframes)
+    engine/           animacion.ts (línea de tiempo, estadoAnimado(doc, t), estadoDePaso) y
+                      estadoEn de la Fase 0
     geometry/         vectores, marcas del campo F11/F7, cámara del editor (horizontal/vertical,
                       completo/medio), flechas (curvas, ondas, puntas), holguras táctiles
     util/             ids
@@ -88,22 +89,30 @@ src/
                       Konva y la exportación de imagen; EditorKonva (escena interactiva);
                       pintarPizarra/exportarImagen; EscenaKonva y pintores del prototipo
   input/              bloqueo de gestos de la página, atajos de teclado
-  ui/                 editor/ (EditorApp, BarraSuperior, Paleta, PanelSeleccion, SelectorCampo,
-                      DialogoTexto, Pista, IconoElemento), prototipo/, iconos SVG propios
+  ui/                 App (rutas por hash: #/ biblioteca, #/ejercicio/<id>), biblioteca/,
+                      editor/ (EditorApp, BarraSuperior, BarraPasos, Paleta, PanelSeleccion,
+                      SelectorCampo, DialogoFicha, DialogoTexto, Pista, IconoElemento),
+                      DialogoExportacion, prototipo/, iconos SVG propios
   store/              pizarra.ts (Zustand + Immer: documento, historial, selección, herramienta,
                       zoom), diagnostico.ts y exportacion.ts (Fase 0)
-  storage/            Dexie (tablas pizarras y ajustes) y autoguardado
+  storage/            Dexie v2 (pizarras, miniaturas, ajustes; migración desde v1), biblioteca
+                      y autoguardado por ejercicio
   export/             vídeo (Fase 0) y utilidades de descargar/compartir
   diagnostico/        navegador, medidor de FPS, informe (Fase 0)
 e2e/                  Playwright: prototipo (tablet) y editor (móvil Pixel 7 y portátil 1440×900)
 scripts/              servir-estatico.mjs (sirve out/ en la red local)
 ```
 
-**Modelo de la pizarra (Fase 1, `schemaVersion: 1`):** `Pizarra` = { id, nombre, campo {tipo f11|f7|libre,
+**Modelo de la pizarra (`schemaVersion: 2`; la v1 se migra al leer):** `Pizarra` = { id, nombre,
+tipo entrenamiento|tactica, descripcion, pasos[] (≥ 1), campo {tipo f11|f7|libre,
 largo, ancho}, vista completo|medio, orientacion auto|horizontal|vertical, elementos[], flechas[],
 textos[] }. `Elemento` = { id, tipo (jugador, balon, cono, pica, escalera, porteria, miniPorteria,
 valla, aro, muneco), x, y, rotacion (grados), escala, color, dorsal?, nombre? }. `Flecha` = { id,
-tipo pase|desmarque|conduccion|linea, desde, hasta, control? (Bézier cuadrática), color }. Los
+tipo pase|desmarque|conduccion|linea, desde, hasta, control? (Bézier cuadrática), color, paso? }.
+`Paso` = { id, duracion (s de la transición desde el anterior), posiciones {idElemento: {x, y,
+rotacion?}} }: el primer paso es la colocación base (x, y de los elementos) y cada paso siguiente
+guarda solo lo que se mueve (acumulativo). Flechas y textos con `paso` solo se ven en ese paso;
+sin `paso`, en todos. `Elemento.perfil` = mostrar hacia dónde mira el jugador (su `rotacion`). Los
 tamaños de fichas y material se escalan con `factorTamano(campo)` (raíz del tamaño respecto a F11).
 
 **Modelo de datos (objetivo):** jugada = JSON versionado (`schemaVersion`), coordenadas **en metros**
@@ -160,6 +169,21 @@ siempre. Portátil: V, A, P, espacio, Ctrl+Z / Ctrl+Shift+Z, rueda para zoom.
     Web Share se abre «Compartir» (WhatsApp, Galería); si no, se descarga.
   - Zoom: dos dedos y rueda (1× a 6×); arrastrar el césped desplaza cuando hay zoom; botón «Ver todo».
   - Atajos: Ctrl/Cmd+Z, Ctrl+Shift+Z o Ctrl+Y, Supr, Ctrl+D, Esc, V y flechas para empujar.
+- **Biblioteca y animación (Fase 2):**
+  - La página principal es «Mis ejercicios». Cada ejercicio se guarda en IndexedDB con su miniatura
+    (PNG de 480 px, se rehace en cada guardado y al abrir). Navegación por hash para que «Atrás»
+    funcione en el móvil y valga cualquier hosting estático.
+  - «Perfil» = orientación corporal del jugador (interpretación de lo que pidió Darío; confirmar).
+  - Al añadir un paso se copia el actual; al mover en el paso k solo cambia ese paso y los
+    siguientes que no muevan esa ficha. Lo que se añade en cualquier paso aparece en todos.
+  - Línea de tiempo: espera inicial 1 s, transición (1,5 s por defecto, 0,5–3 s por paso), espera
+    0,8 s en cada paso y 1,5 s al final. Movimiento con aceleración y frenada suaves. Las flechas
+    del paso se desvanecen al empezar el movimiento y aparecen las del siguiente al llegar.
+  - Al editar el paso k se ven en semitransparente las posiciones del paso k−1 con su trayectoria.
+  - La reproducción en pantalla y el vídeo usan el mismo motor y los mismos pintores.
+  - Vídeo: tamaño con la forma de la vista y la orientación actual (vertical en el móvil),
+    múltiplos de 16 dentro de los límites de H.264 nivel 4.0 (p. ej. 1728×1184 en F7 horizontal,
+    1184×1712 en vertical) y 3.1 como alternativa. Nombre del archivo a partir del nombre del ejercicio.
 - `@playwright/test` fijado en 1.63.0 para coincidir con el Chromium preinstalado del entorno de
   Claude Code en la nube. En otra máquina: `npx playwright install chromium`.
 
@@ -186,20 +210,31 @@ npm run e2e          # humo Playwright (compila y sirve out/ automáticamente)
 
 Orden cambiado a petición de Darío (8-dic-2026): primero la pizarra editable, después la PWA.
 
-| Fase | Contenido                                                                                           | Estado                                                                                                                                                                                                                                                                                                                           |
-| ---- | --------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 0    | Prototipo de riesgos                                                                                | Implementada (`fase-0-prototipo`, sigue en `/prototipo`). **Sin probar en la tablet**: Darío prefirió pasar a la pizarra editable; los criterios de vídeo se comprobarán más adelante                                                                                                                                            |
-| 1    | **Pizarra editable** (nueva)                                                                        | **Implementada en `fase-1-pizarra-editable`, pendiente de validación de Darío**: campo a elegir (F11/F7/libre, completo/medio, orientación automática), empieza vacía, paleta de jugadores y material, editar, flechas y texto, deshacer/rehacer, autoguardado, exportar imagen. Recoge partes de las antiguas fases 2, 3, 4 y 5 |
-| 2    | Esqueleto PWA instalable (antigua 1)                                                                | Pendiente                                                                                                                                                                                                                                                                                                                        |
-| 3    | Resto de campo, vistas y fichas (antiguas 2 y 3: perspectiva, capas de carriles, lazo, menú radial) | Pendiente                                                                                                                                                                                                                                                                                                                        |
-| 4    | Guardado local y plantillas                                                                         | Pendiente (la Fase 1 ya autoguarda la pizarra actual)                                                                                                                                                                                                                                                                            |
-| 5    | Telestración avanzada (anclaje a jugadores, dibujo inteligente, zonas)                              | Pendiente                                                                                                                                                                                                                                                                                                                        |
-| 6    | Polígonos dinámicos y capas                                                                         | Pendiente                                                                                                                                                                                                                                                                                                                        |
-| 7    | Motor de pasos (keyframes)                                                                          | Pendiente                                                                                                                                                                                                                                                                                                                        |
-| 8    | Control de la animación                                                                             | Pendiente                                                                                                                                                                                                                                                                                                                        |
-| 9    | Exportación a vídeo completa                                                                        | Pendiente                                                                                                                                                                                                                                                                                                                        |
-| 10   | Pulido, presentación y biblioteca                                                                   | Pendiente                                                                                                                                                                                                                                                                                                                        |
-| 11   | Asistente IA opcional                                                                               | Pendiente                                                                                                                                                                                                                                                                                                                        |
+| Fase | Contenido                                                                                                                                              | Estado                                                                                                                                                                                                                                                                        |
+| ---- | ------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 0    | Prototipo de riesgos                                                                                                                                   | Implementada (`fase-0-prototipo`, sigue en `/prototipo`). **Sin probar en la tablet**: Darío prefirió pasar a la pizarra editable; los criterios de vídeo se comprobarán más adelante                                                                                         |
+| 1    | **Pizarra editable** (nueva)                                                                                                                           | Implementada (`fase-1-pizarra-editable`). A Darío le gusta el diseño y pidió seguir con biblioteca y animación (criterios sin confirmar uno a uno)                                                                                                                            |
+| 2    | **Biblioteca y animación por pasos** (nueva)                                                                                                           | **Implementada en `fase-2-biblioteca-animacion`, pendiente de validación de Darío**: «Mis ejercicios» (entrenamientos y tácticas con nombre y descripción), pasos con movimiento, perfil del jugador, reproducir y vídeo MP4. Recoge partes de las antiguas fases 4, 7, 8 y 9 |
+| 3    | Esqueleto PWA instalable (antigua 1)                                                                                                                   | Pendiente                                                                                                                                                                                                                                                                     |
+| 4    | Plantillas y formaciones, exportar/importar `.pizarra` (resto de la antigua 4)                                                                         | Pendiente                                                                                                                                                                                                                                                                     |
+| 5    | Resto de campo, vistas y fichas (antiguas 2 y 3: perspectiva, carriles, lazo, menú radial)                                                             | Pendiente                                                                                                                                                                                                                                                                     |
+| 6    | Telestración avanzada (antigua 5: anclaje a jugadores, dibujo inteligente, zonas)                                                                      | Pendiente                                                                                                                                                                                                                                                                     |
+| 7    | Polígonos dinámicos y capas tácticas (antigua 6)                                                                                                       | Pendiente                                                                                                                                                                                                                                                                     |
+| 8    | Control fino de la animación (resto de la antigua 8: trayectorias curvas, retardo por jugador, pausas con texto, velocidad, bucle, grabar arrastrando) | Pendiente                                                                                                                                                                                                                                                                     |
+| 9    | Vídeo avanzado (resto de la antigua 9: textos y pausas incrustados, codificar en Worker, cancelar)                                                     | Pendiente                                                                                                                                                                                                                                                                     |
+| 10   | Pulido y modo presentación                                                                                                                             | Pendiente                                                                                                                                                                                                                                                                     |
+| 11   | Asistente IA opcional                                                                                                                                  | Pendiente                                                                                                                                                                                                                                                                     |
+
+### Fase 2 · criterios de aceptación (los comprueba Darío)
+
+- [ ] En «Mis ejercicios» creo un entrenamiento o una táctica con nombre y descripción, y aparece en su pestaña.
+- [ ] Los ejercicios nuevos empiezan vacíos y en fútbol 7 (puedo elegir otro campo al crearlos).
+- [ ] Abro, duplico y borro ejercicios; la miniatura muestra cómo es cada uno.
+- [ ] Añado pasos, muevo jugadores y balón en cada uno y al reproducir se ve el movimiento.
+- [ ] Las flechas de un paso se ven en ese paso (o en todos si lo elijo).
+- [ ] Pongo el perfil a un jugador y lo giro en un paso.
+- [ ] «Vídeo» genera un MP4 de la animación que se ve en la Galería y se manda por WhatsApp.
+- [ ] Lo que tenía guardado antes sigue apareciendo.
 
 ### Fase 1 · criterios de aceptación (los comprueba Darío)
 
