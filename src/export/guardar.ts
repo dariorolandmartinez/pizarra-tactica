@@ -2,11 +2,15 @@ function dosCifras(n: number): string {
   return String(n).padStart(2, "0");
 }
 
-/** Nombre de archivo con fecha y hora locales, p. ej. pizarra-prototipo-20261204-1830.mp4 */
-export function nombreArchivo(fecha: Date, extension: string): string {
+/** Nombre de archivo con fecha y hora locales, p. ej. pizarra-prototipo-20261204-183000.mp4 */
+export function nombreArchivo(
+  fecha: Date,
+  extension: string,
+  prefijo = "pizarra-prototipo",
+): string {
   const d = `${fecha.getFullYear()}${dosCifras(fecha.getMonth() + 1)}${dosCifras(fecha.getDate())}`;
   const h = `${dosCifras(fecha.getHours())}${dosCifras(fecha.getMinutes())}${dosCifras(fecha.getSeconds())}`;
-  return `pizarra-prototipo-${d}-${h}.${extension}`;
+  return `${prefijo}-${d}-${h}.${extension}`;
 }
 
 /** Descarga directa (Android y portátil la guardan en Descargas). */

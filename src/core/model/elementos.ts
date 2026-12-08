@@ -1,4 +1,4 @@
-import type { Elemento, TipoElemento } from "./pizarra";
+import type { Elemento, TipoElemento, TipoFlecha } from "./pizarra";
 
 /** Cómo es cada tipo de elemento. Tamaños en metros para fútbol 11 (se escalan con el campo). */
 export interface DefinicionElemento {
@@ -197,3 +197,11 @@ export function enOrdenDeDibujo<T extends Elemento>(elementos: readonly T[]): T[
     .sort((a, b) => capaDe(a.e) - capaDe(b.e) || a.i - b.i)
     .map(({ e }) => e);
 }
+
+/** Color inicial de cada tipo de flecha (el desmarque en amarillo para distinguirlo). */
+export const COLOR_FLECHA: Record<TipoFlecha, string> = {
+  pase: "#ffffff",
+  desmarque: "#facc15",
+  conduccion: "#ffffff",
+  linea: "#ffffff",
+};

@@ -47,12 +47,15 @@ export function buscarObjeto(
 
 /** Elemento nuevo a partir de un preset de la paleta (los jugadores reciben el dorsal libre). */
 export function crearElemento(p: Pizarra, preset: Preset, pos: Vec2): Elemento {
+  // Las porterías se colocan con la boca mirando hacia el centro del campo.
+  const porteria = preset.tipo === "porteria" || preset.tipo === "miniPorteria";
+  const rotacion = porteria ? (pos.x >= p.campo.largo / 2 ? 90 : 270) : 0;
   const base: Elemento = {
     id: nuevoId(),
     tipo: preset.tipo,
     x: pos.x,
     y: pos.y,
-    rotacion: 0,
+    rotacion,
     escala: 1,
     color: preset.color,
   };

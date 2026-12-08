@@ -11,6 +11,15 @@ export type Herramienta =
   | { readonly tipo: "flecha"; readonly flecha: TipoFlecha }
   | { readonly tipo: "texto" };
 
+/** Zoom y desplazamiento del usuario sobre la vista ajustada (no forma parte del documento). */
+export interface Zoom {
+  readonly escala: number;
+  readonly x: number;
+  readonly y: number;
+}
+
+export const ZOOM_INICIAL: Zoom = { escala: 1, x: 0, y: 0 };
+
 export type EstadoGuardado = "sin-cambios" | "pendiente" | "guardado" | "error";
 
 interface Paso {
@@ -29,6 +38,7 @@ interface EstadoPizarra {
   pasado: Paso[];
   futuro: Paso[];
   guardado: EstadoGuardado;
+  zoom: Zoom;
 
   cargar: (doc: Pizarra) => void;
   aplicar: (receta: Receta, seleccionar?: string | null) => void;
@@ -37,6 +47,7 @@ interface EstadoPizarra {
   seleccionar: (id: string | null) => void;
   fijarHerramienta: (h: Herramienta) => void;
   fijarGuardado: (g: EstadoGuardado) => void;
+  fijarZoom: (z: Zoom) => void;
 }
 
 function seleccionValida(doc: Pizarra, id: string | null): string | null {
@@ -51,9 +62,18 @@ export const usePizarra = create<EstadoPizarra>()((set, get) => ({
   pasado: [],
   futuro: [],
   guardado: "sin-cambios",
+  zoom: ZOOM_INICIAL,
 
   cargar: (doc) =>
-    set({ doc, cargada: true, seleccion: null, pasado: [], futuro: [], guardado: "sin-cambios" }),
+    set({
+      doc,
+      cargada: true,
+      seleccion: null,
+      pasado: [],
+      futuro: [],
+      guardado: "sin-cambios",
+      zoom: ZOOM_INICIAL,
+    }),
 
   aplicar: (receta, seleccionar) => {
     const { doc, pasado, seleccion } = get();
@@ -102,4 +122,5 @@ export const usePizarra = create<EstadoPizarra>()((set, get) => ({
   seleccionar: (id) => set((s) => ({ seleccion: seleccionValida(s.doc, id) })),
   fijarHerramienta: (herramienta) => set({ herramienta }),
   fijarGuardado: (guardado) => set({ guardado }),
+  fijarZoom: (zoom) => set({ zoom }),
 }));

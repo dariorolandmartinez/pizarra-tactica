@@ -12,18 +12,26 @@ import {
 const f11 = crearCampo("f11");
 
 describe("orientación automática", () => {
-  it("vertical en móvil, horizontal en tablet apaisada y portátil", () => {
-    expect(orientacionEfectiva("auto", 390, 844)).toBe("vertical");
-    expect(orientacionEfectiva("auto", 1280, 800)).toBe("horizontal");
-    expect(orientacionEfectiva("horizontal", 390, 844)).toBe("horizontal");
+  const completo = rectVisible(f11, "completo");
+  const medio = rectVisible(f11, "medio");
+
+  it("campo completo: vertical en móvil, horizontal en tablet apaisada y portátil", () => {
+    expect(orientacionEfectiva("auto", 390, 700, completo)).toBe("vertical");
+    expect(orientacionEfectiva("auto", 1280, 640, completo)).toBe("horizontal");
+    expect(orientacionEfectiva("horizontal", 390, 700, completo)).toBe("horizontal");
+  });
+
+  it("medio campo: portería arriba en pantallas apaisadas, horizontal en el móvil", () => {
+    expect(orientacionEfectiva("auto", 1280, 640, medio)).toBe("vertical");
+    expect(orientacionEfectiva("auto", 390, 700, medio)).toBe("horizontal");
   });
 });
 
 describe("rectVisible", () => {
-  it("el medio campo empieza en la línea de medio campo (con borde)", () => {
+  it("el medio campo incluye el círculo central entero y la portería", () => {
     const r = rectVisible(f11, "medio");
-    expect(r.x0).toBeLessThan(52.5);
-    expect(r.x0).toBeGreaterThan(45);
+    expect(r.x0).toBeLessThan(52.5 - 9.15);
+    expect(r.x0).toBeGreaterThan(40);
     expect(r.x1).toBeGreaterThan(105);
   });
 });

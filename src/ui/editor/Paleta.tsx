@@ -1,0 +1,200 @@
+"use client";
+
+import type { ReactNode } from "react";
+import {
+  COLOR_FLECHA,
+  PRESETS_JUGADORES,
+  PRESETS_MATERIAL,
+  type Preset,
+} from "@/core/model/elementos";
+import type { TipoFlecha } from "@/core/model/pizarra";
+import { usePizarra, type Herramienta } from "@/store/pizarra";
+import { IconoDibujo, IconoJugadores, IconoMaterial, IconoMover, IconoTexto } from "../iconos";
+import { IconoElemento, IconoFlecha } from "./IconoElemento";
+
+export type Categoria = "jugadores" | "material" | "dibujo";
+
+const FLECHAS: ReadonlyArray<{ tipo: TipoFlecha; etiqueta: string }> = [
+  { tipo: "pase", etiqueta: "Pase" },
+  { tipo: "desmarque", etiqueta: "Desmarque" },
+  { tipo: "conduccion", etiqueta: "Conducción" },
+  { tipo: "linea", etiqueta: "Línea" },
+];
+
+function iguales(a: Herramienta, b: Herramienta): boolean {
+  if (a.tipo !== b.tipo) return false;
+  if (a.tipo === "colocar" && b.tipo === "colocar") return a.presetId === b.presetId;
+  if (a.tipo === "flecha" && b.tipo === "flecha") return a.flecha === b.flecha;
+  return true;
+}
+
+function BotonCategoria({
+  activo,
+  etiqueta,
+  icono,
+  onClick,
+  herramienta = false,
+}: {
+  activo: boolean;
+  etiqueta: string;
+  icono: ReactNode;
+  onClick: () => void;
+  /** true = es una herramienta (se resalta en ámbar); false = abre una categoría. */
+  herramienta?: boolean;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-pressed={activo}
+      className={`flex min-h-12 min-w-12 flex-1 flex-col items-center justify-center gap-0.5 rounded-xl px-2 text-[11px] font-semibold transition-colors sm:flex-none sm:px-3 ${
+        activo
+          ? herramienta
+            ? "bg-amber-400 text-slate-950"
+            : "bg-white/15 text-white"
+          : "text-white/85 hover:bg-white/10 active:bg-white/20"
+      }`}
+    >
+      {icono}
+      <span>{etiqueta}</span>
+    </button>
+  );
+}
+
+function BotonHerramienta({
+  activo,
+  etiqueta,
+  icono,
+  onClick,
+}: {
+  activo: boolean;
+  etiqueta: string;
+  icono: ReactNode;
+  onClick: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-pressed={activo}
+      aria-label={etiqueta}
+      title={etiqueta}
+      className={`flex min-h-14 w-[62px] shrink-0 flex-col items-center justify-center gap-0.5 rounded-xl text-[11px] leading-tight font-medium transition-colors ${
+        activo
+          ? "bg-white/20 text-white ring-2 ring-amber-400"
+          : "text-white/80 hover:bg-white/10 active:bg-white/20"
+      }`}
+    >
+      {icono}
+      <span className="w-full truncate px-0.5 text-center">{etiqueta}</span>
+    </button>
+  );
+}
+
+export function Paleta({
+  categoria,
+  alCambiarCategoria,
+}: {
+  categoria: Categoria;
+  alCambiarCategoria: (c: Categoria) => void;
+}) {
+  const herramienta = usePizarra((s) => s.herramienta);
+  const fijar = usePizarra((s) => s.fijarHerramienta);
+
+  /** Pulsar la herramienta activa otra vez vuelve a «Mover». */
+  const elegir = (h: Herramienta) => fijar(iguales(h, herramienta) ? { tipo: "mover" } : h);
+
+  const preset = (p: Preset) => {
+    const h: Herramienta = { tipo: "colocar", presetId: p.id };
+    return (
+      <BotonHerramienta
+        key={p.id}
+        activo={iguales(h, herramienta)}
+        etiqueta={p.etiqueta}
+        icono={
+          <IconoElemento
+            tipo={p.tipo}
+            color={p.color}
+            dorsal={p.tipo === "jugador" ? (p.id === "portero" ? "1" : "") : undefined}
+          />
+        }
+        onClick={() => elegir(h)}
+      />
+    );
+  };
+
+  const items =
+    categoria === "jugadores"
+      ? PRESETS_JUGADORES.map(preset)
+      : categoria === "material"
+        ? PRESETS_MATERIAL.map(preset)
+        : [
+            ...FLECHAS.map(({ tipo, etiqueta }) => {
+              const h: Herramienta = { tipo: "flecha", flecha: tipo };
+              return (
+                <BotonHerramienta
+                  key={tipo}
+                  activo={iguales(h, herramienta)}
+                  etiqueta={etiqueta}
+                  icono={<IconoFlecha tipo={tipo} color={COLOR_FLECHA[tipo]} />}
+                  onClick={() => elegir(h)}
+                />
+              );
+            }),
+            <BotonHerramienta
+              key="texto"
+              activo={herramienta.tipo === "texto"}
+              etiqueta="Texto"
+              icono={
+                <span className="grid h-[34px] w-[34px] place-items-center">
+                  <IconoTexto />
+                </span>
+              }
+              onClick={() => elegir({ tipo: "texto" })}
+            />,
+          ];
+
+  return (
+    <nav
+      aria-label="Herramientas"
+      data-testid="paleta"
+      className="pointer-events-auto flex w-full max-w-[min(100%,1100px)] flex-col gap-1 rounded-2xl bg-slate-950/90 p-1.5 shadow-2xl ring-1 ring-white/10 backdrop-blur sm:w-auto sm:flex-row sm:items-center"
+    >
+      <div className="flex gap-1 sm:shrink-0">
+        <BotonCategoria
+          activo={herramienta.tipo === "mover"}
+          etiqueta="Mover"
+          herramienta
+          icono={<IconoMover />}
+          onClick={() => fijar({ tipo: "mover" })}
+        />
+        <BotonCategoria
+          activo={categoria === "jugadores"}
+          etiqueta="Jugadores"
+          icono={<IconoJugadores />}
+          onClick={() => alCambiarCategoria("jugadores")}
+        />
+        <BotonCategoria
+          activo={categoria === "material"}
+          etiqueta="Material"
+          icono={<IconoMaterial />}
+          onClick={() => alCambiarCategoria("material")}
+        />
+        <BotonCategoria
+          activo={categoria === "dibujo"}
+          etiqueta="Dibujo"
+          icono={<IconoDibujo />}
+          onClick={() => alCambiarCategoria("dibujo")}
+        />
+      </div>
+      <div className="mx-1 hidden h-10 w-px bg-white/15 sm:block" />
+      <div
+        className="flex touch-pan-x gap-1 overflow-x-auto overscroll-x-contain [scrollbar-width:none]"
+        role="toolbar"
+        aria-label={`Añadir: ${categoria}`}
+      >
+        {items}
+      </div>
+    </nav>
+  );
+}

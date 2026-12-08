@@ -1,4 +1,4 @@
-import type { Campo, Orientacion, Vista } from "../model/pizarra";
+import { marcasDe, type Campo, type Orientacion, type Vista } from "../model/pizarra";
 import type { Margenes } from "./campo";
 import type { Vec2 } from "./vec";
 
@@ -29,23 +29,36 @@ export function bordeDe(campo: Campo): number {
   return Math.min(4, Math.max(1.5, 0.04 * Math.max(campo.largo, campo.ancho)));
 }
 
-/** Parte del campo que se ve. «Medio» muestra la mitad que ataca hacia x = largo. */
+/**
+ * Parte del campo que se ve. «Medio» muestra la mitad que ataca hacia x = largo, con el círculo
+ * central entero.
+ */
 export function rectVisible(campo: Campo, vista: Vista): RectMetros {
   const b = bordeDe(campo);
-  const x0 = vista === "medio" ? campo.largo / 2 - b : -b;
+  const { medidas, marcas } = marcasDe(campo);
+  const margenMedio = marcas ? Math.max(b, medidas.radioCirculoCentral + 1) : b;
+  const x0 = vista === "medio" ? campo.largo / 2 - margenMedio : -b;
   return { x0, y0: -b, x1: campo.largo + b, y1: campo.ancho + b };
 }
 
+/**
+ * Orientación real en pantalla. En «auto» se elige la que mejor llena el espacio disponible:
+ * el campo completo sale horizontal en pantallas apaisadas y vertical en el móvil; el medio
+ * campo, al revés (con la portería arriba en pantallas apaisadas).
+ */
 export function orientacionEfectiva(
   o: Orientacion,
   anchoPx: number,
   altoPx: number,
-  vista: Vista = "completo",
+  rect: RectMetros,
 ): OrientacionEfectiva {
   if (o !== "auto") return o;
-  // El medio campo es casi cuadrado: en vertical solo si la pantalla es claramente alta.
-  const umbral = vista === "medio" ? 1.25 : 1.05;
-  return altoPx > anchoPx * umbral ? "vertical" : "horizontal";
+  if (anchoPx <= 0 || altoPx <= 0) return "horizontal";
+  const pantalla = Math.log(anchoPx / altoPx);
+  const horizontal = Math.log((rect.x1 - rect.x0) / (rect.y1 - rect.y0));
+  return Math.abs(horizontal - pantalla) <= Math.abs(-horizontal - pantalla)
+    ? "horizontal"
+    : "vertical";
 }
 
 const SIN_MARGENES: Margenes = { arriba: 0, abajo: 0, izquierda: 0, derecha: 0 };

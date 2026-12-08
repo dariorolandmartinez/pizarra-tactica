@@ -103,6 +103,13 @@ describe("añadir elementos", () => {
     expect(c.color).toBe("#f97316");
   });
 
+  it("las porterías se colocan mirando al centro del campo", () => {
+    const p = crearPizarraVacia();
+    const porteria = PRESETS_MATERIAL.find((x) => x.tipo === "porteria")!;
+    expect(crearElemento(p, porteria, { x: 100, y: 34 }).rotacion).toBe(90);
+    expect(crearElemento(p, porteria, { x: 5, y: 34 }).rotacion).toBe(270);
+  });
+
   it("se dibuja el material debajo, luego jugadores y el balón encima", () => {
     const p = crearPizarraVacia();
     const balon = crearElemento(p, PRESETS_JUGADORES[4]!, { x: 0, y: 0 });

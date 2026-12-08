@@ -1,0 +1,144 @@
+import type { SVGProps } from "react";
+
+/** Iconos de trazo (24×24) dibujados a mano para no añadir dependencias. */
+function Icono({ children, ...p }: SVGProps<SVGSVGElement>) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      width={22}
+      height={22}
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={2}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden
+      {...p}
+    >
+      {children}
+    </svg>
+  );
+}
+
+export const IconoDeshacer = () => (
+  <Icono>
+    <path d="M9 14 4 9l5-5" />
+    <path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11" />
+  </Icono>
+);
+export const IconoRehacer = () => (
+  <Icono>
+    <path d="m15 14 5-5-5-5" />
+    <path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13" />
+  </Icono>
+);
+export const IconoImagen = () => (
+  <Icono>
+    <rect x="3" y="3" width="18" height="18" rx="2" />
+    <circle cx="9" cy="9" r="2" />
+    <path d="m21 15-5-5L5 21" />
+  </Icono>
+);
+export const IconoMas = () => (
+  <Icono>
+    <circle cx="5" cy="12" r="1" />
+    <circle cx="12" cy="12" r="1" />
+    <circle cx="19" cy="12" r="1" />
+  </Icono>
+);
+export const IconoMover = () => (
+  <Icono>
+    <path d="m4 4 7 16 2.5-6.5L20 11z" />
+  </Icono>
+);
+export const IconoJugadores = () => (
+  <Icono>
+    <circle cx="9" cy="8" r="3.2" />
+    <path d="M3 20c.6-3.4 3-5.5 6-5.5s5.4 2.1 6 5.5" />
+    <path d="M16 4.8a3.2 3.2 0 0 1 0 6.3" />
+    <path d="M18 14.8c1.6.7 2.7 2.4 3 5.2" />
+  </Icono>
+);
+export const IconoMaterial = () => (
+  <Icono>
+    <path d="M10 3h4l4.5 15h-13z" />
+    <path d="M3.5 21h17" />
+    <path d="M8.2 11h7.6" />
+  </Icono>
+);
+export const IconoDibujo = () => (
+  <Icono>
+    <path d="M4 20c4-1 6-4 8-8s4-7 8-8" />
+    <path d="M15 4h5v5" />
+  </Icono>
+);
+export const IconoDuplicar = () => (
+  <Icono>
+    <rect x="8" y="8" width="13" height="13" rx="2" />
+    <path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3" />
+  </Icono>
+);
+export const IconoBorrar = () => (
+  <Icono>
+    <path d="M3 6h18" />
+    <path d="M8 6V4h8v2" />
+    <path d="M19 6l-1 14H6L5 6" />
+    <path d="M10 11v6M14 11v6" />
+  </Icono>
+);
+export const IconoGirarIzq = () => (
+  <Icono>
+    <path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
+    <path d="M3 3v5h5" />
+  </Icono>
+);
+export const IconoGirarDer = () => (
+  <Icono>
+    <path d="M21 12a9 9 0 1 1-3-6.7L21 8" />
+    <path d="M21 3v5h-5" />
+  </Icono>
+);
+export const IconoAgrandar = () => (
+  <Icono>
+    <circle cx="11" cy="11" r="7" />
+    <path d="M11 8v6M8 11h6M21 21l-5-5" />
+  </Icono>
+);
+export const IconoReducir = () => (
+  <Icono>
+    <circle cx="11" cy="11" r="7" />
+    <path d="M8 11h6M21 21l-5-5" />
+  </Icono>
+);
+export const IconoCerrar = () => (
+  <Icono>
+    <path d="M18 6 6 18M6 6l12 12" />
+  </Icono>
+);
+export const IconoCentrar = () => (
+  <Icono>
+    <path d="M8 3H5a2 2 0 0 0-2 2v3M16 3h3a2 2 0 0 1 2 2v3M8 21H5a2 2 0 0 1-2-2v-3M16 21h3a2 2 0 0 0 2-2v-3" />
+  </Icono>
+);
+export const IconoCampo = () => (
+  <Icono>
+    <rect x="2.5" y="5" width="19" height="14" rx="1" />
+    <path d="M12 5v14" />
+    <circle cx="12" cy="12" r="2.5" />
+  </Icono>
+);
+export const IconoTexto = () => (
+  <Icono>
+    <path d="M5 6V4h14v2M12 4v16M9 20h6" />
+  </Icono>
+);
+export const IconoRecta = () => (
+  <Icono>
+    <path d="M4 20 20 4" />
+  </Icono>
+);
+export const IconoCheck = () => (
+  <Icono>
+    <path d="M20 6 9 17l-5-5" />
+  </Icono>
+);
