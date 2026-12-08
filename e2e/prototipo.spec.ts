@@ -1,20 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
 
-declare global {
-  interface Window {
-    Konva: {
-      stages: Array<{
-        find: (sel: string) => unknown[];
-        findOne: (sel: string) => {
-          x: () => number;
-          y: () => number;
-          getAbsolutePosition: () => { x: number; y: number };
-        };
-      }>;
-    };
-  }
-}
-
 async function ficha(page: Page, id: string) {
   return page.evaluate((id) => {
     const n = window.Konva.stages[0]!.findOne(`#${id}`);

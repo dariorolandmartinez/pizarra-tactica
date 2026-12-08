@@ -13,8 +13,19 @@ export default defineConfig({
   },
   projects: [
     {
-      name: "tablet-chromium",
+      name: "prototipo-tablet",
+      testMatch: /prototipo\.spec\.ts/,
       use: { ...devices["Desktop Chrome"], viewport: { width: 1280, height: 800 }, hasTouch: true },
+    },
+    {
+      name: "editor-movil",
+      testMatch: /editor\.spec\.ts/,
+      use: { ...devices["Pixel 7"] },
+    },
+    {
+      name: "editor-portatil",
+      testMatch: /editor\.spec\.ts/,
+      use: { ...devices["Desktop Chrome"], viewport: { width: 1440, height: 900 } },
     },
   ],
   webServer: {
