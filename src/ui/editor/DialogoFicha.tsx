@@ -5,6 +5,7 @@ import {
   CAMPOS,
   LIMITES_ESPACIO_LIBRE,
   TIPOS_EJERCICIO,
+  esAMedida,
   type TipoCampo,
   type TipoEjercicio,
 } from "@/core/model/pizarra";
@@ -119,13 +120,18 @@ export function DialogoFicha({
           <Segmento
             valor={d.campo}
             alCambiar={(campo) => cambiar({ campo })}
-            opciones={(["f7", "f11", "libre"] as const).map((t) => ({
+            opciones={(["f7", "f11", "libre", "cesped"] as const).map((t) => ({
               valor: t,
               etiqueta: CAMPOS[t].nombre,
-              detalle: t === "libre" ? "A medida" : `${CAMPOS[t].largo} × ${CAMPOS[t].ancho} m`,
+              detalle:
+                t === "libre"
+                  ? "A medida"
+                  : t === "cesped"
+                    ? "Sin líneas"
+                    : `${CAMPOS[t].largo} × ${CAMPOS[t].ancho} m`,
             }))}
           />
-          {d.campo === "libre" && (
+          {esAMedida(d.campo) && (
             <div className="flex gap-3">
               {(["largo", "ancho"] as const).map((k) => (
                 <label key={k} className="flex flex-1 items-center gap-2 text-[13px] text-white/60">

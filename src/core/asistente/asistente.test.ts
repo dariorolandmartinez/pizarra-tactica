@@ -324,6 +324,18 @@ describe("modo libre", () => {
     expect(plan.grupos.map((g) => g.color)).toEqual(["#dc2626", "#1d4ed8", undefined]);
   });
 
+  it("partiendo de «Libre»: equipos sueltos, salida o partido según la frase", () => {
+    const libre = planPorDefecto("libre", F7);
+    const l = (t: string) => interpretar(t, libre, F7).plan;
+    expect(l("5 contra 3").grupos.map((g) => [g.cantidad, g.color])).toEqual([
+      [5, "#1d4ed8"],
+      [3, "#dc2626"],
+    ]);
+    expect(l("7 en 2-3-1 y 5 presionando a pares").situacion).toBe("salida");
+    expect(l("7 en 2-3-1").situacion).toBe("salida");
+    expect(l("3-2-1 contra 2-3-1").situacion).toBe("partido");
+  });
+
   it("no se activa con frases de equipos", () => {
     expect(leer("7 en 2-3-1 y 5 presionando a pares").plan.situacion).toBe("salida");
     expect(leer("rondo 4 contra 2").plan.situacion).toBe("rondo");

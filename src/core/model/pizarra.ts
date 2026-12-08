@@ -8,7 +8,7 @@ import { nuevoId } from "../util/id";
  */
 export const SCHEMA_VERSION = 2;
 
-export type TipoCampo = "f11" | "f7" | "libre";
+export type TipoCampo = "f11" | "f7" | "libre" | "cesped";
 /** Qué parte del campo se ve. Cambiar de vista no mueve nada. */
 export type Vista = "completo" | "medio";
 /** "auto" = horizontal en pantallas apaisadas y vertical en pantallas altas (móvil). */
@@ -166,12 +166,18 @@ export const CAMPOS: Record<TipoCampo, { nombre: string; largo: number; ancho: n
   f11: { nombre: "Fútbol 11", largo: 105, ancho: 68 },
   f7: { nombre: "Fútbol 7", largo: 60, ancho: 40 },
   libre: { nombre: "Espacio libre", largo: 40, ancho: 30 },
+  cesped: { nombre: "Césped liso", largo: 60, ancho: 40 },
 };
+
+/** Campos con medidas a gusto: el espacio libre (con contorno) y el césped liso (sin líneas). */
+export function esAMedida(tipo: TipoCampo): boolean {
+  return tipo === "libre" || tipo === "cesped";
+}
 
 export const LIMITES_ESPACIO_LIBRE = { min: 5, max: 120 } as const;
 
 export function crearCampo(tipo: TipoCampo, medidas?: { largo: number; ancho: number }): Campo {
-  if (tipo === "libre" && medidas) {
+  if (esAMedida(tipo) && medidas) {
     const lim = (v: number) =>
       Math.min(LIMITES_ESPACIO_LIBRE.max, Math.max(LIMITES_ESPACIO_LIBRE.min, v));
     return { tipo, largo: lim(medidas.largo), ancho: lim(medidas.ancho) };
@@ -181,10 +187,23 @@ export function crearCampo(tipo: TipoCampo, medidas?: { largo: number; ancho: nu
 }
 
 /** Medidas de las marcas y si hay que dibujarlas. */
-export function marcasDe(campo: Campo): { medidas: MedidasCampo; marcas: boolean } {
-  if (campo.tipo === "f7") return { medidas: MEDIDAS_F7, marcas: true };
-  if (campo.tipo === "libre") return { medidas: MEDIDAS, marcas: false };
-  return { medidas: MEDIDAS, marcas: true };
+export function marcasDe(campo: Campo): {
+  medidas: MedidasCampo;
+  marcas: boolean;
+  contorno: boolean;
+} {
+  if (campo.tipo === "f7") return { medidas: MEDIDAS_F7, marcas: true, contorno: true };
+  if (campo.tipo === "libre") return { medidas: MEDIDAS, marcas: false, contorno: true };
+  // Césped liso: ni líneas ni porterías.
+  if (campo.tipo === "cesped") return { medidas: MEDIDAS, marcas: false, contorno: false };
+  return { medidas: MEDIDAS, marcas: true, contorno: true };
+}
+
+/** «Fútbol 7», «30 × 20 m» o «Césped liso · 60 × 40 m». */
+export function nombreCampo(campo: Campo): string {
+  if (campo.tipo === "libre") return `${campo.largo} × ${campo.ancho} m`;
+  if (campo.tipo === "cesped") return `Césped liso · ${campo.largo} × ${campo.ancho} m`;
+  return CAMPOS[campo.tipo].nombre;
 }
 
 export function dimensiones(campo: Campo): DimensionesCampo {

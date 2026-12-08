@@ -41,9 +41,6 @@ import { Boton } from "../Boton";
 import { IconoMicrofono } from "../iconos";
 import { Modal } from "../Modal";
 
-/** Lo último que se eligió, para que al volver a abrir el asistente siga igual. */
-let ultimoPlan: PlanAsistente | null = null;
-
 const EJEMPLOS = [
   "7 en 2-3-1 en medio campo y 5 presionando a pares",
   "Rondo 5 contra 2",
@@ -282,9 +279,7 @@ export function DialogoAsistente({
 }) {
   const doc = usePizarra((s) => s.doc);
   const vacia = estaVacia(doc) && doc.pasos.length === 1;
-  const [plan, setPlan] = useState<PlanAsistente>(
-    () => ultimoPlan ?? planPorDefecto("salida", doc.campo),
-  );
+  const [plan, setPlan] = useState<PlanAsistente>(() => planPorDefecto("libre", doc.campo));
   const [texto, setTexto] = useState("");
   const [mensaje, setMensaje] = useState<{ ok: boolean; texto: string } | null>(null);
   const [escuchando, setEscuchando] = useState(false);
@@ -293,10 +288,6 @@ export function DialogoAsistente({
   const hayVoz = vozDisponible();
 
   useEffect(() => () => pararVoz.current?.(), []);
-
-  useEffect(() => {
-    ultimoPlan = plan;
-  }, [plan]);
 
   const cambiar = (p: PlanAsistente) => setPlan(p);
   const cambiarEquipo = (eq: Equipo, cambios: Partial<EquipoPlan>) =>
@@ -455,7 +446,11 @@ export function DialogoAsistente({
             </button>
           ))}
         </div>
-        {escuchando && <p className="text-[13px] text-amber-300">Escuchando… habla ahora.</p>}
+        {escuchando && (
+          <p className="text-[13px] text-amber-300">
+            Escuchando… habla tranquilo. Pulsa otra vez el micrófono cuando termines.
+          </p>
+        )}
         {mensaje && (
           <p
             role="status"
@@ -474,27 +469,29 @@ export function DialogoAsistente({
 
       <VistaPrevia plan={plan} reemplazar={reemplazar && !vacia} />
 
-      <Seccion titulo="¿Qué quieres montar?">
-        {ORDEN_SITUACIONES.map((s) => (
-          <Chip
-            key={s}
-            activo={plan.situacion === s}
-            onClick={() =>
-              cambiar(
-                planPorDefecto(s, doc.campo, {
-                  propio: plan.propio.color,
-                  rival: plan.rival.color,
-                }),
-              )
-            }
-          >
-            {SITUACIONES[s].nombre}
-          </Chip>
-        ))}
-        <p className="w-full text-[12px] text-white/50">
-          {SITUACIONES[plan.situacion].descripcion}
-        </p>
-      </Seccion>
+      <section className="flex flex-col gap-2">
+        <label htmlFor="situacion-asistente" className="text-[13px] font-semibold text-white/60">
+          ¿Qué quieres montar?
+        </label>
+        <select
+          id="situacion-asistente"
+          value={plan.situacion}
+          onChange={(ev) => {
+            const s = ev.target.value as PlanAsistente["situacion"];
+            cambiar(
+              planPorDefecto(s, doc.campo, { propio: plan.propio.color, rival: plan.rival.color }),
+            );
+          }}
+          className="min-h-11 rounded-xl bg-white/10 px-3 text-[15px] font-semibold text-white focus:outline-2 focus:outline-amber-400"
+        >
+          {ORDEN_SITUACIONES.map((s) => (
+            <option key={s} value={s} className="bg-slate-900">
+              {s === "libre" ? "Libre (lo que quieras)" : SITUACIONES[s].nombre}
+            </option>
+          ))}
+        </select>
+        <p className="text-[12px] text-white/50">{SITUACIONES[plan.situacion].descripcion}</p>
+      </section>
 
       {plan.situacion === "libre" ? (
         <SeccionLibre grupos={plan.grupos} alCambiar={(grupos) => cambiar({ ...plan, grupos })} />

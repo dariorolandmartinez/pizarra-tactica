@@ -50,6 +50,8 @@ export interface OpcionesCampo {
   readonly medidas?: MedidasCampo;
   /** false = solo el contorno (espacio libre). */
   readonly marcas?: boolean;
+  /** false = ni siquiera el contorno (césped liso). */
+  readonly contorno?: boolean;
 }
 
 /** Fondo, franjas de césped, líneas y porterías. */
@@ -85,7 +87,9 @@ export function pintarCampo(
 
   const primitivas = marcas
     ? lineasDelCampo(dims, medidas)
-    : lineasDelCampo(dims, medidas).slice(0, 1); // solo el rectángulo exterior
+    : opciones.contorno === false
+      ? []
+      : lineasDelCampo(dims, medidas).slice(0, 1); // solo el rectángulo exterior
   for (const p of primitivas) {
     ctx.beginPath();
     switch (p.tipo) {

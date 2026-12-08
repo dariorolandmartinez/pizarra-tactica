@@ -32,7 +32,8 @@ juego, estructuras posicionales y mecanismos de presión, animarlas por fases y 
   en vertical pone el campo en vertical.
 - Se instala como **PWA** a pantalla completa. Safari en iPad: compatible si se puede, no bloquea.
 - Un solo usuario y un dispositivo a la vez; tablet ↔ portátil se sincroniza con un archivo.
-- Fútbol 11 (105 × 68 m), **fútbol 7** (Darío juega F7 con su equipo) y espacio libre con medidas.
+- Fútbol 11 (105 × 68 m), **fútbol 7** (Darío juega F7 con su equipo), espacio libre con medidas
+  (solo contorno) y **césped liso** (sin líneas ni porterías, 60 × 40 m por defecto y a medida).
 
 **Petición expresa de Darío (8-dic-2026): la pizarra empieza VACÍA.** Él elige el campo (F11, F7,
 espacio libre; completo o medio campo) y añade a mano lo que quiera: jugadores, porteros, balón,
@@ -248,8 +249,19 @@ siempre. Portátil: V, A, P, espacio, Ctrl+Z / Ctrl+Shift+Z, rueda para zoom.
     con «libre» o cuando hay material o formas y no hay sistemas, «contra» ni situación.
   - En la ventana, «Libre» muestra una línea por grupo (color, forma ↻, −/+, quitar) y botones
     «+ Jugadores», «+ Conos»…
+  - **El asistente abre siempre en «Libre»** (petición de Darío); las situaciones (salida de
+    balón, presión…) van en un desplegable. Desde «Libre», una frase de equipos sin situación
+    dicha se entiende como salida de balón (o partido si trae dos sistemas) y «5 contra 3» son dos
+    grupos de colores sueltos.
   - Dictado: reconocimiento de voz del navegador (`webkitSpeechRecognition`, es-ES; en Chrome
-    necesita conexión). Si no existe, se indica usar el micrófono del teclado.
+    necesita conexión). **No se corta al callarse**: escucha hasta que Darío vuelve a pulsar el
+    micrófono (cada vez que el navegador cierra la sesión por silencio, se vuelve a arrancar y se
+    suma el texto; en Android sin modo continuo porque repite frases). Se para solo ante errores
+    graves (permiso, red) o 5 reinicios en 3 s. Si no existe, se indica usar el micrófono del
+    teclado.
+- **Césped liso** (`TipoCampo` «cesped», pedido por Darío): césped con franjas, sin líneas ni
+  porterías, para marcarlo todo a su manera. `esAMedida(tipo)` agrupa espacio libre y césped liso
+  (medidas editables); `nombreCampo(campo)` da el texto para barra y biblioteca.
 - En móvil (< 640 px) «Imagen» y «Vídeo» de la barra del editor van dentro de un botón «Exportar».
 - `@playwright/test` fijado en 1.63.0 para coincidir con el Chromium preinstalado del entorno de
   Claude Code en la nube. En otra máquina: `npx playwright install chromium`.
@@ -299,6 +311,9 @@ Orden cambiado a petición de Darío (8-dic-2026): primero la pizarra editable, 
 - [ ] Con los botones monto salida de balón, presión alta, ataque contra defensa, partido, rondo y posesión, y la vista previa cambia al momento.
 - [ ] Elijo número de jugadores, portero, sistema y color de cada equipo, y si el rival defiende a pares o en bloque.
 - [ ] En «Libre» digo «5 rojos sueltos, 4 conos alrededor, 3 balones en medio y un comodín verde en el medio» y lo coloca todo; puedo cambiar forma, cantidad y color de cada grupo y añadir más cosas con botones.
+- [ ] El asistente abre en «Libre» y las demás situaciones están en el desplegable.
+- [ ] Al dictar con el micrófono de la ventana no se corta aunque me quede callado; se para cuando lo vuelvo a pulsar.
+- [ ] Puedo elegir «Césped liso» (sin líneas ni porterías) al crear un ejercicio y en «Campo».
 - [ ] «Deshacer» quita de una vez todo lo que ha colocado el asistente.
 - [ ] Funciona sin internet y no pide cuenta ni dinero (el dictado del navegador sí puede necesitar internet; el micrófono del teclado vale siempre).
 

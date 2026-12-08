@@ -273,7 +273,7 @@ test("asistente: la frase coloca la salida de balón y se puede deshacer", async
 
   // Desde la paleta, con botones: rondo 4 contra 2 (6 jugadores, balón y 4 conos + zona).
   await page.getByTestId("paleta").getByRole("button", { name: "Asistente" }).click();
-  await page.getByRole("button", { name: "Rondo", exact: true }).click();
+  await page.getByLabel("¿Qué quieres montar?").selectOption("rondo");
   await page.getByTestId("crear-asistente").click();
   await expect.poll(() => objetos(page)).toBe(12);
 });
@@ -293,4 +293,14 @@ test("asistente libre: jugadores, conos, balones y comodín de una vez", async (
   await page.getByRole("button", { name: "Uno más: conos" }).click();
   await page.getByTestId("crear-asistente").click();
   await expect.poll(() => objetos(page)).toBe(14);
+});
+
+test("césped liso: campo sin líneas", async ({ page }) => {
+  await crearEjercicio(page);
+  await page.getByRole("button", { name: "Menú" }).click();
+  await page.getByRole("menuitem", { name: /Campo/ }).click();
+  await page.getByRole("button", { name: /Césped liso/ }).click();
+  await page.getByRole("button", { name: "Listo" }).click();
+  await page.getByRole("button", { name: "Menú" }).click();
+  await expect(page.getByRole("menuitem", { name: /Césped liso · 60 × 40 m/ })).toBeVisible();
 });

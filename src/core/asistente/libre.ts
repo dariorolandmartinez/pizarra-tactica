@@ -17,6 +17,7 @@ const ORDEN: readonly FormaGrupo[] = [
 ];
 
 const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
+const esJugador = (g: GrupoLibre) => (OBJETOS_LIBRES[g.objeto].tipo === "jugador" ? 1 : 0);
 
 /** Números pseudoaleatorios con semilla: la vista previa no cambia en cada repintado. */
 function azar(semilla: number): () => number {
@@ -65,7 +66,13 @@ export function colocarLibre(
   let circulos = 0;
   const orden = grupos
     .map((_, i) => i)
-    .sort((a, b) => ORDEN.indexOf(grupos[a]!.forma) - ORDEN.indexOf(grupos[b]!.forma) || a - b);
+    .sort(
+      (a, b) =>
+        ORDEN.indexOf(grupos[a]!.forma) - ORDEN.indexOf(grupos[b]!.forma) ||
+        // En la misma forma, primero los jugadores (el comodín justo en el centro).
+        esJugador(grupos[b]!) - esJugador(grupos[a]!) ||
+        a - b,
+    );
 
   for (const gi of orden) {
     const g = grupos[gi]!;
@@ -89,13 +96,15 @@ export function colocarLibre(
     switch (g.forma) {
       case "medio": {
         // Espiral desde el centro, saltando los huecos ya ocupados.
-        const paso = 2 * r + holgura;
+        // Los jugadores, con algo más de aire para que no se toquen.
+        const aire = o.tipo === "jugador" ? 0.7 * f : 0;
+        const paso = 2 * (r + aire) + holgura;
         let puestos = 0;
         for (let k = 0; puestos < n && k < 3000; k++) {
           const rad = paso * 0.62 * Math.sqrt(k);
           const ang = k * 2.399963;
           const p = { x: c.x + Math.cos(ang) * rad, y: c.y + Math.sin(ang) * rad };
-          if (libre(p, r)) {
+          if (libre(p, r + aire)) {
             poner(p);
             puestos++;
           }

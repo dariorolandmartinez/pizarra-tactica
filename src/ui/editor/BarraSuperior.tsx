@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
-import { CAMPOS, TIPOS_EJERCICIO } from "@/core/model/pizarra";
+import { TIPOS_EJERCICIO, nombreCampo } from "@/core/model/pizarra";
 import { usePizarra } from "@/store/pizarra";
 import { SelectorMedia } from "../analisis/SelectorMedia";
 import {
@@ -104,10 +104,7 @@ export function BarraSuperior({
     f();
   };
 
-  const campo =
-    doc.campo.tipo === "libre"
-      ? `${doc.campo.largo} × ${doc.campo.ancho} m`
-      : CAMPOS[doc.campo.tipo].nombre;
+  const campo = nombreCampo(doc.campo);
   const vista = doc.vista === "medio" ? "Medio campo" : "Completo";
   const cerrarY = (f: () => void) => () => {
     setMenu(false);

@@ -1,5 +1,5 @@
 import { ELEMENTOS } from "../model/elementos";
-import type { Campo, TipoElemento, Vista } from "../model/pizarra";
+import { esAMedida, type Campo, type TipoElemento, type Vista } from "../model/pizarra";
 
 /**
  * Asistente gratuito: Darío elige (o escribe) una situación y la app coloca a los jugadores.
@@ -86,13 +86,13 @@ export const SITUACIONES: Record<Situacion, { nombre: string; descripcion: strin
 };
 
 export const ORDEN_SITUACIONES: readonly Situacion[] = [
+  "libre",
   "salida",
   "presion",
   "ataque",
   "partido",
   "rondo",
   "posesion",
-  "libre",
 ];
 
 export const BLOQUES: Record<Bloque, string> = {
@@ -229,7 +229,7 @@ export function planPorDefecto(
 ): PlanAsistente {
   const n = campo.tipo === "f11" ? 10 : 6;
   const grande = campo.tipo === "f11";
-  const vistaEspacio: Vista = campo.tipo === "libre" ? "completo" : "medio";
+  const vistaEspacio: Vista = esAMedida(campo.tipo) ? "completo" : "medio";
   const base = {
     defensa: "pares" as Defensa,
     bloque: "alto" as Bloque,

@@ -3,9 +3,10 @@
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
-  CAMPOS,
   TIPOS_EJERCICIO,
   crearPizarraVacia,
+  esAMedida,
+  nombreCampo,
   type TipoEjercicio,
 } from "@/core/model/pizarra";
 import {
@@ -45,10 +46,7 @@ function Tarjeta({
   alBorrar: () => void;
 }) {
   const [menu, setMenu] = useState(false);
-  const campo =
-    e.campo.tipo === "libre"
-      ? `${e.campo.largo} × ${e.campo.ancho} m`
-      : CAMPOS[e.campo.tipo].nombre;
+  const campo = nombreCampo(e.campo);
   return (
     <article className="relative flex flex-col overflow-hidden rounded-2xl bg-slate-900/90 shadow-lg ring-1 ring-white/10">
       <button
@@ -184,7 +182,7 @@ export default function Biblioteca() {
       nombre: d.nombre,
       tipo: d.tipo,
       descripcion: d.descripcion,
-      medidas: d.campo === "libre" ? d.medidas : undefined,
+      medidas: esAMedida(d.campo) ? d.medidas : undefined,
     });
     await guardarEjercicio(doc);
     await guardarAjuste("ultimoCampo", d.campo);

@@ -232,15 +232,23 @@ export function interpretar(texto: string, base: PlanAsistente, campo: Campo): I
     cuentas.rival !== undefined ||
     !!sistemas.propio ||
     !!sistemas.rival;
-  const situacion = situacionDicha ?? base.situacion;
   const libre = interpretarLibre(t);
   const conSistema = !!sistemas.propio || !!sistemas.rival;
   const esLibre =
     /\b(libre|mapa libre|modo libre)\b/.test(frase) ||
     (situacionDicha === undefined &&
       !conSistema &&
-      !/\b(contra|vs)\b/.test(t) &&
-      (libre.hayMaterial || libre.hayForma || base.situacion === "libre"));
+      (base.situacion === "libre" ||
+        (!/\b(contra|vs)\b/.test(t) && (libre.hayMaterial || libre.hayForma))));
+  // Desde «Libre», una frase de equipos sin situación dicha es una salida (o un partido si hay
+  // dos sistemas).
+  const situacion: Situacion =
+    situacionDicha ??
+    (base.situacion === "libre"
+      ? sistemas.propio && sistemas.rival
+        ? "partido"
+        : "salida"
+      : base.situacion);
   const campoPlan = tipoCampo
     ? ({
         tipo: tipoCampo,
@@ -429,7 +437,7 @@ export function interpretarLibre(texto: string): {
     .split(/,|;|\.|\+|\b(?:y|e|con|mas|ademas|tambien)\b/)
     .flatMap((x) =>
       x.split(
-        /\s(?=\d{1,2}\s(?!(?:filas?|lineas?|grupos?|metros|m|mts|segundos|minutos|veces)\b))/,
+        /\s(?=\d{1,2}(?:$|\s(?!(?:filas?|lineas?|grupos?|metros|m|mts|segundos|minutos|veces)\b)))/,
       ),
     );
   const leidos: GrupoLeido[] = [];

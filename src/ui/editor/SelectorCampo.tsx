@@ -6,6 +6,7 @@ import {
   CAMPOS,
   LIMITES_ESPACIO_LIBRE,
   crearCampo,
+  esAMedida,
   type Orientacion,
   type TipoCampo,
   type Vista,
@@ -85,13 +86,20 @@ export function SelectorCampo({ alCerrar }: { alCerrar: () => void }) {
   const aplicar = usePizarra((s) => s.aplicar);
   const fijarZoom = usePizarra((s) => s.fijarZoom);
   const [libre, setLibre] = useState(() =>
-    doc.campo.tipo === "libre"
+    esAMedida(doc.campo.tipo)
       ? { largo: doc.campo.largo, ancho: doc.campo.ancho }
       : { largo: CAMPOS.libre.largo, ancho: CAMPOS.libre.ancho },
   );
 
   const elegirTipo = (tipo: TipoCampo) => {
-    aplicar(cambiarCampo(crearCampo(tipo, tipo === "libre" ? libre : undefined)));
+    // Al cambiar de tipo, las medidas de ese tipo; «Aplicar» usa las que se han escrito.
+    const medidas = !esAMedida(tipo)
+      ? undefined
+      : tipo === doc.campo.tipo
+        ? libre
+        : { largo: CAMPOS[tipo].largo, ancho: CAMPOS[tipo].ancho };
+    if (medidas) setLibre(medidas);
+    aplicar(cambiarCampo(crearCampo(tipo, medidas)));
     fijarZoom(ZOOM_INICIAL);
   };
   const elegirVista = (v: Vista) => {
@@ -106,20 +114,24 @@ export function SelectorCampo({ alCerrar }: { alCerrar: () => void }) {
   return (
     <Modal titulo="Campo" alCerrar={alCerrar}>
       <Grupo titulo="Tipo de campo">
-        {(["f11", "f7", "libre"] as const).map((t) => (
+        {(["f11", "f7", "libre", "cesped"] as const).map((t) => (
           <Opcion
             key={t}
             activo={doc.campo.tipo === t}
             titulo={CAMPOS[t].nombre}
             detalle={
-              t === "libre" ? "Medidas a tu gusto" : `${CAMPOS[t].largo} × ${CAMPOS[t].ancho} m`
+              t === "libre"
+                ? "Medidas a tu gusto"
+                : t === "cesped"
+                  ? "Sin líneas, a tu gusto"
+                  : `${CAMPOS[t].largo} × ${CAMPOS[t].ancho} m`
             }
             onClick={() => elegirTipo(t)}
           />
         ))}
       </Grupo>
 
-      {doc.campo.tipo === "libre" && (
+      {esAMedida(doc.campo.tipo) && (
         <div className="flex items-end gap-3">
           <NumeroMetros
             etiqueta="Largo"
@@ -131,7 +143,7 @@ export function SelectorCampo({ alCerrar }: { alCerrar: () => void }) {
             valor={libre.ancho}
             alCambiar={(ancho) => setLibre((v) => ({ ...v, ancho }))}
           />
-          <Boton variante="principal" onClick={() => elegirTipo("libre")}>
+          <Boton variante="principal" onClick={() => elegirTipo(doc.campo.tipo)}>
             Aplicar
           </Boton>
         </div>
