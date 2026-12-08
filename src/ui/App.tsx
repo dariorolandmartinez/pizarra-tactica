@@ -3,6 +3,7 @@
 import { VisorMedia } from "./analisis/VisorMedia";
 import Biblioteca from "./biblioteca/Biblioteca";
 import EditorApp from "./editor/EditorApp";
+import { ModuloClips } from "./clips/ModuloClips";
 import { useRuta } from "./rutas";
 import { moduloDeRuta } from "./suite/modulos";
 import { PaginaModulo } from "./suite/PaginaModulo";
@@ -22,6 +23,8 @@ export default function App() {
         <Suite ruta={ruta}>
           {ruta.vista === "biblioteca" ? (
             <Biblioteca />
+          ) : ruta.modulo === "clips" ? (
+            <ModuloClips />
           ) : (
             <PaginaModulo modulo={moduloDeRuta(ruta)} />
           )}

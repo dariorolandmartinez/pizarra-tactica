@@ -89,3 +89,80 @@ test("abrir una imagen, dibujar y hacer una captura", async ({ page }) => {
   ]);
   expect(descarga.suggestedFilename()).toMatch(/^captura-\d{8}-\d{6}\.png$/);
 });
+
+async function irA(video: Locator, t: number) {
+  await video.evaluate(
+    (v: HTMLVideoElement, tt: number) =>
+      new Promise<void>((res) => {
+        v.pause();
+        v.addEventListener("seeked", () => res(), { once: true });
+        v.currentTime = tt;
+      }),
+    t,
+  );
+}
+
+test("clips: marcar inicio y fin, dibujar, guardar en una carpeta nueva, abrir y descargar", async ({
+  page,
+}) => {
+  await page.goto("/#/clips");
+  await page.getByTestId("modulo-clips").waitFor();
+  const [selector] = await Promise.all([
+    page.waitForEvent("filechooser"),
+    page.getByRole("button", { name: "Abrir vídeo" }).click(),
+  ]);
+  await selector.setFiles(path.join(MEDIOS, "clip.mp4"));
+  const visor = page.getByTestId("visor-media");
+  const video = visor.locator("video");
+  await expect.poll(() => video.evaluate((v: HTMLVideoElement) => v.duration)).toBeGreaterThan(1);
+
+  await expect(visor.getByRole("button", { name: "Guardar clip" })).toBeDisabled();
+  await irA(video, 0.4);
+  await visor.getByRole("button", { name: "Marcar inicio del clip" }).click();
+  await irA(video, 1.6);
+  await visor.getByRole("button", { name: "Marcar fin del clip" }).click();
+  await expect(visor.getByTestId("tramo-clip")).toBeVisible();
+
+  // Dibujo en el segundo 1: se ve ahí y desaparece al moverse.
+  await irA(video, 1);
+  const lienzo = visor.getByTestId("lienzo-anotaciones");
+  await visor.getByRole("button", { name: "Flecha", exact: true }).click();
+  await trazar(page, lienzo, [0.3, 0.6], [0.6, 0.4]);
+  expect(await pixelesDibujados(lienzo)).toBeGreaterThan(0);
+  await irA(video, 1.5);
+  await expect.poll(() => pixelesDibujados(lienzo)).toBe(0);
+  await visor.getByRole("button", { name: /Ir al dibujo del/ }).click();
+  await expect.poll(() => pixelesDibujados(lienzo)).toBeGreaterThan(0);
+
+  await visor.getByRole("button", { name: "Guardar clip" }).click();
+  const dialogo = page.getByRole("dialog", { name: "Guardar clip" });
+  await dialogo.getByLabel("Nombre", { exact: true }).fill("Salida por dentro");
+  await dialogo.getByLabel("Carpeta").selectOption({ label: "+ Nueva carpeta…" });
+  await dialogo.getByLabel("Nombre de la carpeta nueva").fill("Pack Maracena");
+  await dialogo.getByRole("button", { name: "Guardar clip" }).click();
+  await expect(visor.getByRole("status")).toHaveText("Clip guardado en «Pack Maracena»");
+  await visor.getByRole("button", { name: "Cerrar" }).click();
+
+  // En la lista, dentro de su carpeta.
+  await expect(page.getByTestId("tarjeta-clip")).toHaveCount(1);
+  await expect(page.getByRole("tab", { name: /Pack Maracena\s*1/ })).toBeVisible();
+  await expect(page.getByText("Con dibujos")).toBeVisible();
+
+  // Abrir el clip guardado: dura lo recortado y conserva el dibujo.
+  await page.getByRole("button", { name: "Ver Salida por dentro" }).click();
+  await expect(visor.getByText("Salida por dentro")).toBeVisible();
+  const duracion = await expect
+    .poll(() => video.evaluate((v: HTMLVideoElement) => v.duration))
+    .toBeGreaterThan(0.4)
+    .then(() => video.evaluate((v: HTMLVideoElement) => v.duration));
+  expect(duracion).toBeLessThan(2.05);
+  await expect(visor.getByRole("button", { name: /Ir al dibujo del/ })).toHaveCount(1);
+  await visor.getByRole("button", { name: "Cerrar" }).click();
+
+  // Descargar.
+  const [descarga] = await Promise.all([
+    page.waitForEvent("download"),
+    page.getByRole("button", { name: "Descargar Salida por dentro" }).click(),
+  ]);
+  expect(descarga.suggestedFilename()).toMatch(/\.mp4$/);
+});

@@ -1,5 +1,6 @@
 import Dexie, { type EntityTable } from "dexie";
 import { normalizarPizarra } from "@/core/model/normalizar";
+import type { Carpeta, Clip } from "@/core/clips/clip";
 import type { Campo, Pizarra, TipoEjercicio } from "@/core/model/pizarra";
 import { nuevoId } from "@/core/util/id";
 
@@ -21,10 +22,20 @@ interface Ajuste {
   valor: unknown;
 }
 
+/** Vídeo y miniatura de un clip, aparte de sus datos para que la lista cargue rápido. */
+export interface ArchivoClip {
+  id: string;
+  datos: Blob;
+}
+
 class BaseDatos extends Dexie {
   pizarras!: EntityTable<RegistroPizarra, "id">;
   miniaturas!: EntityTable<Miniatura, "id">;
   ajustes!: EntityTable<Ajuste, "clave">;
+  carpetas!: EntityTable<Carpeta, "id">;
+  clips!: EntityTable<Clip, "id">;
+  videosClip!: EntityTable<ArchivoClip, "id">;
+  miniaturasClip!: EntityTable<ArchivoClip, "id">;
 
   constructor() {
     super("pizarra-tactica");
@@ -44,11 +55,21 @@ class BaseDatos extends Dexie {
             reg.creada = reg.creada ?? reg.modificada;
           });
       });
+    // v3: clips de vídeo guardados en la app, en carpetas.
+    this.version(3).stores({
+      pizarras: "id, modificada, tipo",
+      miniaturas: "id",
+      ajustes: "clave",
+      carpetas: "id, creada",
+      clips: "id, carpetaId, creado",
+      videosClip: "id",
+      miniaturasClip: "id",
+    });
   }
 }
 
 let instancia: BaseDatos | null = null;
-function bd(): BaseDatos {
+export function bd(): BaseDatos {
   instancia ??= new BaseDatos();
   return instancia;
 }

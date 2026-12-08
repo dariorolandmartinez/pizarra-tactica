@@ -380,3 +380,29 @@ export const IconoLupa = () => (
     <path d="m20 20-4.5-4.5" />
   </Icono>
 );
+export const IconoGuardar = () => (
+  <Icono>
+    <path d="M5 3h11l3 3v15H5z" />
+    <path d="M8 3v6h8V3M8 21v-7h8v7" />
+  </Icono>
+);
+export const IconoCarpeta = () => (
+  <Icono>
+    <path d="M3 6a1 1 0 0 1 1-1h5l2 2h9a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z" />
+  </Icono>
+);
+export const IconoMarcaInicio = () => (
+  <Icono>
+    <path d="M8 4H5v16h3M12 8l4 4-4 4" />
+  </Icono>
+);
+export const IconoMarcaFin = () => (
+  <Icono>
+    <path d="M16 4h3v16h-3M12 8l-4 4 4 4" />
+  </Icono>
+);
+export const IconoDescargar = () => (
+  <Icono>
+    <path d="M12 4v11M7 10l5 5 5-5M5 20h14" />
+  </Icono>
+);

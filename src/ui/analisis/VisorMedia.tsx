@@ -15,7 +15,19 @@ import {
   type Rect,
 } from "@/core/geometry/anotaciones";
 import type { Vec2 } from "@/core/geometry/vec";
+import {
+  anotacionesEn,
+  crearClip,
+  fijarAnotaciones,
+  nombrePorDefecto,
+  paradaCruzada,
+  paradasDelTramo,
+  tramoValido,
+  type Parada,
+} from "@/core/clips/clip";
 import { compartir, descargar, nombreArchivo, puedeCompartir } from "@/export/guardar";
+import { actualizarClip, crearCarpeta, guardarClip } from "@/storage/clips";
+import { guardarAjuste } from "@/storage/db";
 import type { Ctx2D } from "@/render/pintores";
 import { pintarDibujo, pintarFlecha, pintarZona } from "@/render/pintoresPizarra";
 import { useMedia, type MediaAbierta } from "@/store/media";
@@ -34,11 +46,15 @@ import {
   IconoFotogramaAdelante,
   IconoFotogramaAtras,
   IconoGoma,
+  IconoGuardar,
   IconoLapiz,
+  IconoMarcaFin,
+  IconoMarcaInicio,
   IconoPausa,
   IconoPlay,
 } from "../iconos";
 import { useTamano } from "../useTamano";
+import { DialogoGuardarClip, type DestinoClip } from "./DialogoGuardarClip";
 
 const COLORES = ["#facc15", "#ffffff", "#ef4444", "#3b82f6", "#22c55e"] as const;
 const VELOCIDADES = [1, 0.5, 0.25] as const;
@@ -134,8 +150,15 @@ function Visor({ media }: { media: MediaAbierta }) {
   const [propio, setPropio] = useState({ ancho: 0, alto: 0 });
   const [herramienta, setHerramienta] = useState<Herramienta>("lapiz");
   const [color, setColor] = useState<string>(COLORES[0]);
-  const [anotaciones, setAnotaciones] = useState<Anotacion[]>([]);
-  const [historial, setHistorial] = useState<Anotacion[][]>([]);
+  // Dibujos por momento del vídeo (en una imagen, todos en t = 0).
+  const [paradas, setParadas] = useState<Parada[]>(() => [...(media.clip?.paradas ?? [])]);
+  const [historial, setHistorial] = useState<Parada[][]>([]);
+  const [cambiosClip, setCambiosClip] = useState(false);
+  // Tramo para guardar un clip.
+  const [inicio, setInicio] = useState<number | null>(null);
+  const [fin, setFin] = useState<number | null>(null);
+  const [dialogoClip, setDialogoClip] = useState(false);
+  const [progreso, setProgreso] = useState<number | null>(null);
   const [enCurso, setEnCurso] = useState<Anotacion | null>(null);
   const puntero = useRef<number | null>(null);
   const [reproduciendo, setReproduciendo] = useState(false);
@@ -147,17 +170,25 @@ function Visor({ media }: { media: MediaAbierta }) {
 
   const rect = encajar(ancho, alto, propio.ancho, propio.alto);
   const factor = factorAnotacion(rect);
+  const esVideo = media.tipo === "video";
+  const anotaciones = anotacionesEn(paradas, esVideo ? tiempo : 0);
+  const tramo = tramoValido(inicio, fin, duracion);
 
-  const cambiar = (nuevas: Anotacion[]) => {
-    setHistorial((h) => [...h.slice(-99), anotaciones]);
-    setAnotaciones(nuevas);
+  /** Instante exacto del vídeo (para colgar ahí lo que se dibuja). */
+  const ahora = () => (esVideo ? (videoRef.current?.currentTime ?? 0) : 0);
+
+  const cambiar = (nuevas: readonly Anotacion[]) => {
+    setHistorial((h) => [...h.slice(-99), paradas]);
+    setParadas(fijarAnotaciones(paradas, ahora(), nuevas));
+    setCambiosClip(true);
   };
 
   const deshacer = useCallback(() => {
     const previo = historial[historial.length - 1];
     if (!previo) return;
-    setAnotaciones(previo);
+    setParadas(previo);
     setHistorial(historial.slice(0, -1));
+    setCambiosClip(true);
   }, [historial]);
 
   // Pintar las anotaciones.
@@ -180,8 +211,47 @@ function Visor({ media }: { media: MediaAbierta }) {
     return () => clearTimeout(t);
   }, [aviso]);
 
+  // Al reproducir, pararse solo donde hay dibujos.
+  useEffect(() => {
+    const v = videoRef.current;
+    if (!reproduciendo || !v || paradas.length === 0) return;
+    let previo = v.currentTime;
+    let id = 0;
+    const vigilar = () => {
+      const t = v.currentTime;
+      const p = paradaCruzada(paradas, previo, t);
+      if (p) {
+        v.pause();
+        v.currentTime = p.t;
+        setTiempo(p.t);
+        return;
+      }
+      previo = t;
+      id = requestAnimationFrame(vigilar);
+    };
+    id = requestAnimationFrame(vigilar);
+    return () => cancelAnimationFrame(id);
+  }, [reproduciendo, paradas]);
+
   // --- Vídeo ---------------------------------------------------------------------------------
   const video = () => videoRef.current;
+  const irA = (t: number) => {
+    const v = videoRef.current;
+    if (!v) return;
+    v.pause();
+    v.currentTime = t;
+    setTiempo(t);
+  };
+  const marcarInicio = useCallback(() => {
+    const t = videoRef.current?.currentTime ?? 0;
+    setInicio(t);
+    setFin((f) => (f !== null && f <= t ? null : f));
+  }, []);
+  const marcarFin = useCallback(() => {
+    const t = videoRef.current?.currentTime ?? 0;
+    setFin(t);
+    setInicio((i) => (i !== null && i >= t ? null : i));
+  }, []);
   const alternarReproduccion = useCallback(() => {
     const v = videoRef.current;
     if (!v) return;
@@ -253,21 +323,26 @@ function Visor({ media }: { media: MediaAbierta }) {
   };
 
   // --- Captura y pantalla completa ---------------------------------------------------------
-  const capturar = async () => {
+  /** Lo que se ve ahora (fotograma y dibujos) como imagen. */
+  const imagenActual = async (ladoMax: number, tipo: "image/png" | "image/jpeg") => {
     const fuente = media.tipo === "video" ? videoRef.current : imgRef.current;
-    if (!fuente || propio.ancho === 0) return;
-    const escala = Math.min(1, 1920 / Math.max(propio.ancho, propio.alto));
+    if (!fuente || propio.ancho === 0) return null;
+    const escala = Math.min(1, ladoMax / Math.max(propio.ancho, propio.alto));
     const w = Math.round(propio.ancho * escala);
     const h = Math.round(propio.alto * escala);
     const c = document.createElement("canvas");
     c.width = w;
     c.height = h;
     const ctx = c.getContext("2d");
-    if (!ctx) return;
+    if (!ctx) return null;
     ctx.drawImage(fuente, 0, 0, w, h);
     const r = { x: 0, y: 0, ancho: w, alto: h };
     for (const a of anotaciones) pintarAnotacion(ctx, a, r, factorAnotacion(r));
-    const blob = await new Promise<Blob | null>((res) => c.toBlob(res, "image/png"));
+    return new Promise<Blob | null>((res) => c.toBlob(res, tipo, 0.85));
+  };
+
+  const capturar = async () => {
+    const blob = await imagenActual(1920, "image/png");
     if (!blob) {
       setAviso("No se pudo hacer la captura");
       return;
@@ -286,6 +361,58 @@ function Visor({ media }: { media: MediaAbierta }) {
     descargar(archivo, archivo.name);
     setAviso("Captura guardada en Descargas");
   };
+
+  // --- Clips -------------------------------------------------------------------------------
+  const guardarClipNuevo = async (nombre: string, destino: DestinoClip) => {
+    if (!tramo) return;
+    setProgreso(0);
+    try {
+      const { recortarVideo } = await import("@/export/recortar");
+      const blob = await recortarVideo(media.archivo, tramo.inicio, tramo.fin, (f) =>
+        setProgreso(f),
+      );
+      const miniatura = await imagenActual(480, "image/jpeg");
+      let carpetaId: string | null = null;
+      let nombreCarpeta = "";
+      if (destino && "id" in destino) carpetaId = destino.id;
+      if (destino && "nueva" in destino) {
+        const c = await crearCarpeta(destino.nueva);
+        carpetaId = c.id;
+        nombreCarpeta = c.nombre;
+      }
+      const clip = crearClip({
+        nombre,
+        carpetaId,
+        duracion: tramo.fin - tramo.inicio,
+        ancho: propio.ancho,
+        alto: propio.alto,
+        origen: { archivo: media.archivo.name, inicio: tramo.inicio, fin: tramo.fin },
+        paradas: paradasDelTramo(paradas, tramo.inicio, tramo.fin),
+      });
+      await guardarClip(clip, blob, miniatura);
+      void guardarAjuste("ultimaCarpetaClip", carpetaId);
+      setDialogoClip(false);
+      setAviso(nombreCarpeta ? `Clip guardado en «${nombreCarpeta}»` : "Clip guardado en Clips");
+    } catch (e) {
+      setAviso(e instanceof Error ? e.message : "No se pudo guardar el clip");
+    } finally {
+      setProgreso(null);
+    }
+  };
+
+  const guardarDibujos = async () => {
+    if (!media.clip) return;
+    await actualizarClip(media.clip.id, { paradas });
+    setCambiosClip(false);
+    setAviso("Dibujos del clip guardados");
+  };
+
+  const salir = useCallback(() => {
+    if (media.clip && cambiosClip && !window.confirm("¿Salir sin guardar los dibujos del clip?")) {
+      return;
+    }
+    cerrar();
+  }, [media.clip, cambiosClip, cerrar]);
 
   const alternarCompleta = async () => {
     try {
@@ -322,13 +449,27 @@ function Visor({ media }: { media: MediaAbierta }) {
         e.preventDefault();
         if (e.shiftKey) saltar(5);
         else fotograma(1);
+      } else if (e.key.toLowerCase() === "i" && media.tipo === "video" && !media.clip) {
+        marcarInicio();
+      } else if (e.key.toLowerCase() === "o" && media.tipo === "video" && !media.clip) {
+        marcarFin();
       } else if (e.key === "Escape" && !document.fullscreenElement) {
-        cerrar();
+        salir();
       }
     };
     window.addEventListener("keydown", tecla);
     return () => window.removeEventListener("keydown", tecla);
-  }, [deshacer, alternarReproduccion, saltar, fotograma, cerrar, media.tipo]);
+  }, [
+    deshacer,
+    alternarReproduccion,
+    saltar,
+    fotograma,
+    salir,
+    marcarInicio,
+    marcarFin,
+    media.tipo,
+    media.clip,
+  ]);
 
   const herramientas: ReadonlyArray<{ id: Herramienta; etiqueta: string; icono: ReactNode }> = [
     { id: "lapiz", etiqueta: "Lápiz", icono: <IconoLapiz /> },
@@ -352,7 +493,7 @@ function Visor({ media }: { media: MediaAbierta }) {
         className="flex flex-wrap items-center gap-1 bg-slate-950/95 px-2 py-1.5"
         style={{ paddingTop: "calc(6px + env(safe-area-inset-top))" }}
       >
-        <BotonVisor etiqueta="Cerrar" onClick={cerrar}>
+        <BotonVisor etiqueta="Cerrar" onClick={salir}>
           <IconoCerrar />
         </BotonVisor>
         <div className="mx-1 h-8 w-px bg-white/15" />
@@ -389,7 +530,7 @@ function Visor({ media }: { media: MediaAbierta }) {
             <IconoDeshacer />
           </BotonVisor>
           <BotonVisor
-            etiqueta="Borrar todos los dibujos"
+            etiqueta={esVideo ? "Borrar los dibujos de este momento" : "Borrar todos los dibujos"}
             onClick={() => anotaciones.length && cambiar([])}
             desactivado={anotaciones.length === 0}
           >
@@ -424,7 +565,10 @@ function Visor({ media }: { media: MediaAbierta }) {
             onTimeUpdate={(e) => setTiempo(e.currentTarget.currentTime)}
             onSeeked={(e) => setTiempo(e.currentTarget.currentTime)}
             onPlay={() => setReproduciendo(true)}
-            onPause={() => setReproduciendo(false)}
+            onPause={(e) => {
+              setReproduciendo(false);
+              setTiempo(e.currentTarget.currentTime);
+            }}
             onEnded={() => setReproduciendo(false)}
             onError={() => setAviso("Este vídeo no se puede reproducir en este navegador")}
           />
@@ -455,6 +599,15 @@ function Visor({ media }: { media: MediaAbierta }) {
           onPointerUp={alSoltar}
           onPointerCancel={alSoltar}
         />
+        {dialogoClip && tramo && (
+          <DialogoGuardarClip
+            tramo={tramo}
+            nombreInicial={nombrePorDefecto(tramo.inicio)}
+            progreso={progreso}
+            alCancelar={() => setDialogoClip(false)}
+            alGuardar={(nombre, destino) => void guardarClipNuevo(nombre, destino)}
+          />
+        )}
         {aviso && (
           <div
             role="status"
@@ -494,20 +647,44 @@ function Visor({ media }: { media: MediaAbierta }) {
             <span className="w-11 text-right text-[13px] tabular-nums text-white/80">
               {formatoTiempo(tiempo)}
             </span>
-            <input
-              type="range"
-              aria-label="Posición del vídeo"
-              min={0}
-              max={duracion || 0}
-              step={0.01}
-              value={Math.min(tiempo, duracion || 0)}
-              onChange={(e) => {
-                const v = video();
-                if (v) v.currentTime = Number(e.target.value);
-                setTiempo(Number(e.target.value));
-              }}
-              className="h-11 min-w-0 flex-1 accent-amber-400"
-            />
+            <div className="relative h-11 min-w-0 flex-1">
+              {tramo && duracion > 0 && (
+                <div
+                  data-testid="tramo-clip"
+                  className="pointer-events-none absolute top-1/2 z-[5] h-2.5 -translate-y-1/2 rounded-full bg-sky-300/55 ring-1 ring-sky-200/70"
+                  style={{
+                    left: `${(tramo.inicio / duracion) * 100}%`,
+                    width: `${((tramo.fin - tramo.inicio) / duracion) * 100}%`,
+                  }}
+                />
+              )}
+              {duracion > 0 &&
+                paradas.map((p) => (
+                  <button
+                    key={p.t}
+                    type="button"
+                    aria-label={`Ir al dibujo del ${formatoTiempo(p.t)}`}
+                    title={`Dibujo en ${formatoTiempo(p.t)}`}
+                    onClick={() => irA(p.t)}
+                    className="absolute top-0 z-10 h-3.5 w-3.5 -translate-x-1/2 rounded-full bg-amber-400 ring-2 ring-slate-950"
+                    style={{ left: `${(p.t / duracion) * 100}%` }}
+                  />
+                ))}
+              <input
+                type="range"
+                aria-label="Posición del vídeo"
+                min={0}
+                max={duracion || 0}
+                step={0.01}
+                value={Math.min(tiempo, duracion || 0)}
+                onChange={(e) => {
+                  const v = video();
+                  if (v) v.currentTime = Number(e.target.value);
+                  setTiempo(Number(e.target.value));
+                }}
+                className="relative h-11 w-full accent-amber-400"
+              />
+            </div>
             <span className="w-11 text-[13px] tabular-nums text-white/60">
               {formatoTiempo(duracion)}
             </span>
@@ -526,6 +703,64 @@ function Visor({ media }: { media: MediaAbierta }) {
           >
             {String(velocidad).replace(".", ",")}×
           </button>
+          <div className="flex w-full flex-wrap items-center gap-1.5 border-t border-white/10 pt-1.5">
+            {media.clip ? (
+              <>
+                <span className="min-w-0 flex-1 truncate px-1 text-[14px] font-semibold">
+                  {media.clip.nombre}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => void guardarDibujos()}
+                  disabled={!cambiosClip}
+                  className="inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-amber-400 px-3 text-[14px] font-semibold text-slate-950 active:bg-amber-300 disabled:opacity-40"
+                >
+                  <IconoGuardar />
+                  Guardar dibujos
+                </button>
+              </>
+            ) : (
+              <>
+                <button
+                  type="button"
+                  onClick={marcarInicio}
+                  aria-label="Marcar inicio del clip"
+                  title="Marcar inicio del clip (tecla I)"
+                  className="inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-white/10 px-3 text-[14px] font-semibold hover:bg-white/15 active:bg-white/20"
+                >
+                  <IconoMarcaInicio />
+                  Inicio{inicio !== null && ` ${formatoTiempo(inicio)}`}
+                </button>
+                <button
+                  type="button"
+                  onClick={marcarFin}
+                  aria-label="Marcar fin del clip"
+                  title="Marcar fin del clip (tecla O)"
+                  className="inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-white/10 px-3 text-[14px] font-semibold hover:bg-white/15 active:bg-white/20"
+                >
+                  <IconoMarcaFin />
+                  Fin{fin !== null && ` ${formatoTiempo(fin)}`}
+                </button>
+                <span className="order-last w-full px-1 text-[13px] text-white/55 sm:order-none sm:w-auto sm:min-w-0 sm:flex-1">
+                  {tramo
+                    ? `Clip de ${Math.round(tramo.fin - tramo.inicio)} s`
+                    : "Marca inicio y fin para guardar un clip"}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    videoRef.current?.pause();
+                    setDialogoClip(true);
+                  }}
+                  disabled={!tramo}
+                  className="ml-auto inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-amber-400 px-3 text-[14px] font-semibold text-slate-950 active:bg-amber-300 disabled:opacity-40"
+                >
+                  <IconoGuardar />
+                  Guardar clip
+                </button>
+              </>
+            )}
+          </div>
         </div>
       )}
     </div>

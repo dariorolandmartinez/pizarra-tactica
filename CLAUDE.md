@@ -274,6 +274,21 @@ siempre. Portátil: V, A, P, espacio, Ctrl+Z / Ctrl+Shift+Z, rueda para zoom.
   vídeo/imagen con dibujo. Menú fijo a partir de 768 px; en el móvil, barra arriba con botón de
   menú. El editor de un ejercicio sigue a pantalla completa, sin menú. **Añadir un módulo = una
   entrada en `MODULOS` (`ui/suite/modulos.tsx`) y su nombre en `MODULOS_SUITE` (`ui/rutas.ts`).**
+- **Clips guardados en la app (Darío, 9-dic-2026; cambia la regla del guion de no guardar vídeo
+  en IndexedDB):** en el visor, «Inicio» y «Fin» (teclas I y O) marcan un tramo y «Guardar clip»
+  pide nombre y carpeta (o crea una nueva). El tramo se recorta con Mediabunny (`export/recortar`,
+  `Conversion` con `trim`, copiando sin recodificar: rápido y sin perder calidad; puede empezar en
+  el fotograma clave anterior) y se guarda como MP4 en IndexedDB (Dexie v3: `carpetas`, `clips`,
+  `videosClip`, `miniaturasClip`; el vídeo aparte para que la lista cargue rápido). Se pide
+  almacenamiento persistente al guardar.
+  - Los dibujos del visor pertenecen a un momento del vídeo («paradas», `core/clips/clip.ts`): se
+    ven en ese instante, al reproducir el vídeo se para solo ahí, y en la barra hay puntos para
+    saltar a cada dibujo. Al guardar el clip pasan con tiempos relativos al clip; al abrir un clip
+    guardado se pueden cambiar y «Guardar dibujos».
+  - Sección «Clips y patrones» (`ui/clips/ModuloClips`): carpetas (crear, renombrar, borrar; sus
+    clips pasan a «Sin carpeta»), clips con miniatura (fotograma con dibujos), ver, descargar MP4
+    (en el móvil, «Compartir»), renombrar, mover y borrar. Sin nube: cada dispositivo tiene los
+    suyos. **Pendiente:** descargar el clip con los dibujos pegados en el vídeo.
 - **IA del análisis (pendiente de decidir con Darío):** la web no puede usar su suscripción de
   Claude (el chat): la API se factura aparte. Opciones habladas: A) sin chat libre (botones,
   reglas y visión artificial gratuita en local); B) modelo de lenguaje gratuito en su PC de torre;
@@ -320,7 +335,7 @@ Orden cambiado a petición de Darío (8-dic-2026): primero la pizarra editable, 
 | 1    | **Pizarra editable** (nueva)                                                                                                                           | Implementada (`fase-1-pizarra-editable`). A Darío le gusta el diseño y pidió seguir con biblioteca y animación (criterios sin confirmar uno a uno)                                                                                                                                                            |
 | 2    | **Biblioteca y animación por pasos** (nueva)                                                                                                           | **Implementada en `fase-2-biblioteca-animacion`, pendiente de validación de Darío**: «Mis ejercicios» (entrenamientos y tácticas con nombre y descripción), pasos con movimiento, perfil del jugador, reproducir y vídeo MP4. Recoge partes de las antiguas fases 4, 7, 8 y 9                                 |
 | 3    | **Asistente gratuito** (nuevo; sustituye a la antigua fase de IA de pago)                                                                              | **Implementado en `fase-3-asistente`, pendiente de validación de Darío**: frase escrita o dictada y botones que colocan salida de balón, presión, ataque contra defensa, partido, rondo, posesión y modo libre (grupos de jugadores y material en círculo, sueltos, en fila…), con sistemas y presión a pares |
-| 4    | **Suite táctica: menú unificado** (nuevo, guion de la Suite)                                                                                           | **Implementado en `fase-4-suite`, pendiente de validación de Darío**: menú lateral con la pizarra dentro y las secciones Partidos, Clips y Jugadores preparadas                                                                                                                                               |
+| 4    | **Suite táctica: menú unificado y clips** (nuevo, guion de la Suite)                                                                                   | **Implementado en `fase-4-suite`, pendiente de validación de Darío**: menú lateral con la pizarra dentro; Clips y patrones funcionando (recortar, dibujar, guardar en carpetas, descargar); Partidos y Jugadores preparados                                                                                   |
 | 5    | Esqueleto PWA instalable (antigua 1)                                                                                                                   | Pendiente                                                                                                                                                                                                                                                                                                     |
 | 6    | Plantillas y formaciones, exportar/importar `.pizarra` (resto de la antigua 4)                                                                         | Pendiente                                                                                                                                                                                                                                                                                                     |
 | 7    | Resto de campo, vistas y fichas (antiguas 2 y 3: perspectiva, carriles, lazo, menú radial)                                                             | Pendiente                                                                                                                                                                                                                                                                                                     |
@@ -335,6 +350,9 @@ Orden cambiado a petición de Darío (8-dic-2026): primero la pizarra editable, 
 - [ ] Al abrir la web veo el menú lateral (en el móvil, con el botón ☰) con la Pizarra táctica y las demás secciones.
 - [ ] La pizarra funciona igual que antes y el editor de un ejercicio sigue a pantalla completa.
 - [ ] Partidos y estadísticas, Clips y patrones y Jugadores muestran lo que tendrán; en Clips ya puedo abrir un vídeo o una imagen y dibujar encima.
+- [ ] En el visor marco «Inicio» y «Fin», dibujo y «Guardar clip» lo guarda en la app con nombre y carpeta (puedo crear la carpeta ahí mismo).
+- [ ] Los dibujos se quedan en su momento del vídeo: al reproducir el clip se para ahí y los enseña.
+- [ ] En «Clips y patrones» veo mis carpetas y clips; puedo abrir, descargar, renombrar, mover y borrar.
 - [ ] Se ve y se usa bien en el PC, el portátil, la tablet y el móvil.
 
 ### Fase 3 · criterios de aceptación (los comprueba Darío)
