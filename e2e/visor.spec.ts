@@ -183,3 +183,38 @@ test("clips: marcar inicio y fin, dibujar, guardar en una carpeta nueva, abrir y
   expect(durExportado).toBeGreaterThan(duracion + 2.5);
   expect(durExportado).toBeLessThan(duracion + 3.6);
 });
+
+test("partidos con vídeo: etiquetar en el vídeo y guardar la jugada como clip en la carpeta del partido", async ({
+  page,
+}) => {
+  await page.goto("/#/partidos");
+  await page.getByRole("button", { name: "+ Nuevo partido" }).click();
+  await page.getByRole("textbox", { name: "Rival" }).fill("Atarfe");
+  await page.getByRole("button", { name: "Crear y empezar" }).click();
+  await page.getByTestId("partido").waitFor();
+  const [selector] = await Promise.all([
+    page.waitForEvent("filechooser"),
+    page.getByText("Elegir vídeo de la 1ª parte").click(),
+  ]);
+  await selector.setFiles(path.join(MEDIOS, "clip.mp4"));
+  const video = page.getByTestId("partido").locator("video");
+  await expect.poll(() => video.evaluate((v: HTMLVideoElement) => v.duration)).toBeGreaterThan(1);
+  await irA(video, 1.2);
+  // Con la tecla rápida (T = tiro a puerta).
+  await page.keyboard.press("t");
+  await expect(page.getByTestId("ultima-jugada")).toContainText("Tiro a puerta");
+
+  await page.getByRole("tab", { name: /Jugadas/ }).click();
+  await page.getByRole("button", { name: "Guardar como clip" }).click();
+  await expect(page.getByRole("status").filter({ hasText: "clip guardado" })).toContainText(
+    "vs Atarfe",
+  );
+  // «Ver» abre el visor con el tramo ya marcado.
+  await page.getByRole("button", { name: "Ver", exact: true }).click();
+  await expect(page.getByTestId("visor-media").getByTestId("tramo-clip")).toBeVisible();
+  await page.getByTestId("visor-media").getByRole("button", { name: "Cerrar" }).click();
+
+  await page.goto("/#/clips");
+  await expect(page.getByTestId("tarjeta-clip")).toHaveCount(1);
+  await expect(page.getByRole("tab", { name: /vs Atarfe/ })).toBeVisible();
+});

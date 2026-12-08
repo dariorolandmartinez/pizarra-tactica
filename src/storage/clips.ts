@@ -18,6 +18,14 @@ export async function crearCarpeta(nombre: string): Promise<Carpeta> {
   return carpeta;
 }
 
+/** La carpeta con ese nombre (la crea si no existe): p. ej. la de un partido. */
+export async function carpetaPorNombre(nombre: string): Promise<Carpeta> {
+  const existente = await bd()
+    .carpetas.filter((c) => c.nombre === nombre)
+    .first();
+  return existente ?? crearCarpeta(nombre);
+}
+
 export async function renombrarCarpeta(id: string, nombre: string): Promise<void> {
   await bd().carpetas.update(id, { nombre: nombre.trim() || "Carpeta sin nombre" });
 }

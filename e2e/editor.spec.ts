@@ -326,3 +326,56 @@ test("menú de la suite: secciones y vuelta a la pizarra", async ({ page }) => {
   await crearEjercicio(page, "Sin menú");
   await expect(page.getByTestId("suite")).toHaveCount(0);
 });
+
+test("partidos: etiquetar en directo con la botonera, estadísticas, buscador y jugadores", async ({
+  page,
+}) => {
+  await page.goto("/#/partidos");
+  await page.getByTestId("modulo-partidos").waitFor();
+  await page.getByRole("button", { name: "+ Nuevo partido" }).click();
+  await page.getByRole("textbox", { name: "Rival" }).fill("Maracena");
+  await page.getByLabel("7 inicial (dorsales)").fill("1 4 5 8 10 11 9");
+  await page.getByLabel("Suplentes (dorsales)").fill("2 3");
+  await page.getByRole("button", { name: "Crear y empezar" }).click();
+  await page.getByTestId("partido").waitFor();
+  await expect(page.getByRole("heading", { name: "vs Maracena" })).toBeVisible();
+
+  await page.getByRole("button", { name: "En directo" }).click();
+  await page.getByRole("button", { name: "Empezar la parte" }).click();
+  const ultima = page.getByTestId("ultima-jugada");
+
+  await page.getByRole("button", { name: /^Pérdida/ }).click();
+  await ultima.getByRole("button", { name: "Campo propio" }).click();
+  await ultima
+    .getByRole("group", { name: "Dorsal" })
+    .getByRole("button", { name: "4", exact: true })
+    .click();
+  await expect(ultima).toContainText("Pérdida · campo propio · #4");
+
+  await page.getByRole("button", { name: /^Recuperación/ }).click();
+  await ultima.getByRole("button", { name: "Campo rival" }).click();
+  await page.getByRole("button", { name: /^Gol(?! rival)/ }).click();
+  await ultima
+    .getByRole("group", { name: "Dorsal" })
+    .getByRole("button", { name: "9", exact: true })
+    .click();
+  await page.getByRole("button", { name: /^Córner en contra/ }).click();
+  await expect(page.getByTestId("marcador")).toHaveText("1–0");
+
+  await page.getByRole("tab", { name: "Estadísticas" }).click();
+  const est = page.getByTestId("estadisticas");
+  await expect(est.getByRole("row", { name: /^Goles/ })).toContainText("1–0");
+  await expect(est.getByRole("row", { name: /^Pérdidas/ })).toContainText("1 (1 / 0)");
+  await expect(est.getByTestId("por-jugador")).toContainText("#9");
+
+  await page.getByRole("tab", { name: /Jugadas/ }).click();
+  await page.getByLabel("Buscar jugadas").fill("pérdidas en campo propio");
+  await expect(page.getByTestId("cuenta-jugadas")).toContainText("1 jugada");
+
+  // Sigue guardado al volver, y aparece en Jugadores.
+  await page.goto("/#/jugadores");
+  await expect(page.getByTestId("tabla-jugadores")).toContainText("#4");
+  await expect(page.getByTestId("tabla-jugadores")).toContainText("#9");
+  await page.goto("/#/partidos");
+  await expect(page.getByTestId("tarjeta-partido")).toContainText("1–0");
+});

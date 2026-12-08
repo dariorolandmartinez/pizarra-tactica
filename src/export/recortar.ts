@@ -2,6 +2,7 @@ import {
   ALL_FORMATS,
   BlobSource,
   BufferTarget,
+  CanvasSink,
   Conversion,
   Input,
   Mp4OutputFormat,
@@ -35,4 +36,17 @@ export async function recortarVideo(
   await conversion.execute();
   if (!target.buffer) throw new Error("No se pudo crear el clip");
   return new Blob([target.buffer], { type: "video/mp4" });
+}
+
+/** Fotograma del vídeo en el instante t como imagen pequeña (miniatura de un clip). */
+export async function miniaturaDeVideo(archivo: Blob, t: number): Promise<Blob | null> {
+  const input = new Input({ source: new BlobSource(archivo), formats: ALL_FORMATS });
+  const pista = await input.getPrimaryVideoTrack();
+  if (!pista) return null;
+  const sink = new CanvasSink(pista, { width: 480, fit: "contain" });
+  const f = await sink.getCanvas(t);
+  if (!f) return null;
+  const c = f.canvas;
+  if ("convertToBlob" in c) return c.convertToBlob({ type: "image/jpeg", quality: 0.8 });
+  return new Promise((res) => c.toBlob(res, "image/jpeg", 0.8));
 }

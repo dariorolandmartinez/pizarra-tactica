@@ -13,6 +13,8 @@ export interface MediaAbierta {
   readonly tipo: "video" | "imagen";
   /** Si es un clip guardado en la app (para guardar los cambios de sus dibujos). */
   readonly clip?: ClipAbierto;
+  /** Abrir con el inicio y el fin del clip ya marcados (p. ej. una jugada etiquetada). */
+  readonly tramo?: { readonly inicio: number; readonly fin: number };
 }
 
 const EXT_VIDEO = /\.(mp4|m4v|mov|webm|mkv|3gp|avi)$/i;
@@ -26,7 +28,7 @@ export function tipoDeArchivo(f: Pick<File, "type" | "name">): "video" | "imagen
 
 interface EstadoMedia {
   media: MediaAbierta | null;
-  abrir: (archivo: File) => boolean;
+  abrir: (archivo: File, tramo?: { inicio: number; fin: number }) => boolean;
   abrirClip: (clip: Clip, video: Blob) => void;
   cerrar: () => void;
 }
@@ -34,11 +36,13 @@ interface EstadoMedia {
 /** Vídeo, imagen o clip abierto en el visor a pantalla completa. */
 export const useMedia = create<EstadoMedia>()((set, get) => ({
   media: null,
-  abrir: (archivo) => {
+  abrir: (archivo, tramo) => {
     const tipo = tipoDeArchivo(archivo);
     if (!tipo) return false;
     get().cerrar();
-    set({ media: { archivo, url: URL.createObjectURL(archivo), tipo } });
+    set({
+      media: { archivo, url: URL.createObjectURL(archivo), tipo, ...(tramo ? { tramo } : {}) },
+    });
     return true;
   },
   abrirClip: (clip, video) => {

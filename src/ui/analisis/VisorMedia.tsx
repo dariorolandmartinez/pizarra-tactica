@@ -113,8 +113,8 @@ function Visor({ media }: { media: MediaAbierta }) {
   const [historial, setHistorial] = useState<Parada[][]>([]);
   const [cambiosClip, setCambiosClip] = useState(false);
   // Tramo para guardar un clip.
-  const [inicio, setInicio] = useState<number | null>(null);
-  const [fin, setFin] = useState<number | null>(null);
+  const [inicio, setInicio] = useState<number | null>(media.tramo?.inicio ?? null);
+  const [fin, setFin] = useState<number | null>(media.tramo?.fin ?? null);
   const [dialogoClip, setDialogoClip] = useState(false);
   const [progreso, setProgreso] = useState<number | null>(null);
   const [enCurso, setEnCurso] = useState<Anotacion | null>(null);
@@ -519,6 +519,7 @@ function Visor({ media }: { media: MediaAbierta }) {
               const v = e.currentTarget;
               setPropio({ ancho: v.videoWidth, alto: v.videoHeight });
               setDuracion(v.duration);
+              if (media.tramo) v.currentTime = media.tramo.inicio;
             }}
             onTimeUpdate={(e) => setTiempo(e.currentTarget.currentTime)}
             onSeeked={(e) => setTiempo(e.currentTarget.currentTime)}

@@ -1,6 +1,7 @@
 import Dexie, { type EntityTable } from "dexie";
 import { normalizarPizarra } from "@/core/model/normalizar";
 import type { Carpeta, Clip } from "@/core/clips/clip";
+import type { Evento, Partido } from "@/core/partidos/partido";
 import type { Campo, Pizarra, TipoEjercicio } from "@/core/model/pizarra";
 import { nuevoId } from "@/core/util/id";
 
@@ -36,6 +37,8 @@ class BaseDatos extends Dexie {
   clips!: EntityTable<Clip, "id">;
   videosClip!: EntityTable<ArchivoClip, "id">;
   miniaturasClip!: EntityTable<ArchivoClip, "id">;
+  partidos!: EntityTable<Partido, "id">;
+  eventos!: EntityTable<Evento, "id">;
 
   constructor() {
     super("pizarra-tactica");
@@ -64,6 +67,18 @@ class BaseDatos extends Dexie {
       clips: "id, carpetaId, creado",
       videosClip: "id",
       miniaturasClip: "id",
+    });
+    // v4: partidos y jugadas etiquetadas con la botonera.
+    this.version(4).stores({
+      pizarras: "id, modificada, tipo",
+      miniaturas: "id",
+      ajustes: "clave",
+      carpetas: "id, creada",
+      clips: "id, carpetaId, creado",
+      videosClip: "id",
+      miniaturasClip: "id",
+      partidos: "id, fecha",
+      eventos: "id, partidoId",
     });
   }
 }

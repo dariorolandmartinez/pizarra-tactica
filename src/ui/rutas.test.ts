@@ -13,6 +13,12 @@ describe("rutas", () => {
     expect(leerRuta(hashDe(r))).toEqual(r);
   });
 
+  it("lee y escribe la ruta de un partido", () => {
+    const r = { vista: "partido", id: "a1-b2" } as const;
+    expect(hashDe(r)).toBe("#/partidos/a1-b2");
+    expect(leerRuta(hashDe(r))).toEqual(r);
+  });
+
   it("cada sección de la suite tiene su ruta", () => {
     for (const modulo of MODULOS_SUITE) {
       const r = { vista: "modulo", modulo } as const;

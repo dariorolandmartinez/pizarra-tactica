@@ -40,7 +40,7 @@ export const MODULOS: readonly Modulo[] = [
       "Avisos por tramos de 10 minutos («entre el 10 y el 20, el triple de pérdidas»)",
       "Preguntas libres sobre el partido",
     ],
-    estado: "preparacion",
+    estado: "listo",
     grupo: "principal",
     icono: IconoGrafica,
     ruta: { vista: "modulo", modulo: "partidos" },
@@ -56,7 +56,7 @@ export const MODULOS: readonly Modulo[] = [
       "Jugadas que se repiten (patrones), agrupadas con sus clips",
       "Packs: carpetas de clips de varios partidos",
     ],
-    estado: "preparacion",
+    estado: "listo",
     grupo: "principal",
     icono: IconoClips,
     ruta: { vista: "modulo", modulo: "clips" },
@@ -70,7 +70,7 @@ export const MODULOS: readonly Modulo[] = [
       "Pases por zona, pérdidas, recuperaciones, goles y asistencias",
       "Sus clips en un toque",
     ],
-    estado: "preparacion",
+    estado: "listo",
     grupo: "principal",
     icono: IconoCamiseta,
     ruta: { vista: "modulo", modulo: "jugadores" },
@@ -78,6 +78,7 @@ export const MODULOS: readonly Modulo[] = [
 ];
 
 export function moduloDeRuta(r: Ruta): Modulo {
-  const id: IdModulo = r.vista === "modulo" ? r.modulo : "pizarra";
+  const id: IdModulo =
+    r.vista === "modulo" ? r.modulo : r.vista === "partido" ? "partidos" : "pizarra";
   return MODULOS.find((m) => m.id === id) ?? MODULOS[0]!;
 }

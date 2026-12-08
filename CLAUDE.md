@@ -289,6 +289,32 @@ siempre. Portátil: V, A, P, espacio, Ctrl+Z / Ctrl+Shift+Z, rueda para zoom.
     clips pasan a «Sin carpeta»), clips con miniatura (fotograma con dibujos), ver, descargar MP4
     (en el móvil, «Compartir»), renombrar, mover y borrar. Sin nube: cada dispositivo tiene los
     suyos. **Pendiente:** descargar el clip con los dibujos pegados en el vídeo.
+- **Descargar clips con dibujos** (`export/clipConDibujos`): recodifica el clip en H.264 (hasta
+  1920 px) con Mediabunny (`CanvasSink` → lienzo → `CanvasSource`) y en cada parada congela la
+  imagen 3 s con los dibujos pegados. Sin sonido (no casaría con las paradas). «Descargar sin
+  dibujos» en el menú del clip.
+- **Partidos y estadísticas con la botonera** (Darío, 9-dic-2026; gratis, sin IA):
+  - Partido: rival, fecha, F7/F11, colores, 7 inicial y suplentes (dorsales escritos «1 4 5…»,
+    nombres opcionales). Dexie v4: `partidos`, `eventos` (partidoId, parte 1|2, t en s desde el
+    inicio de la parte, tipo, zona propio|rival, dorsal).
+  - Etiquetar «Con vídeo» (vídeo de cada parte elegido en la sesión, solo en memoria; t = tiempo
+    del vídeo; la duración de la parte sale del vídeo) o «En directo» (cronómetro por parte,
+    guardado en `ajustes`). Botonera: Nosotros (gol, tiro a puerta, tiro fuera, córner, pérdida,
+    recuperación, balón largo), Rival (gol, parada de nuestro portero, tiro fuera, córner, balón
+    largo) y Posesión (balón nuestro/suyo). Teclas G T F C P R L · 1–5 · N S; Espacio = vídeo o
+    cronómetro; Ctrl+Z borra la última. Tarjeta «Última jugada» fija abajo para poner zona y
+    dorsal.
+  - Estadísticas (`core/partidos/estadisticas`): 1ª/2ª/total; tiros a puerta = gol + tiro a
+    puerta (rival: gol + parada); posesión estimada por las jugadas que cambian el balón
+    (`posesionDespues`); recuperación tras pérdida = tiempo hasta la siguiente recuperación de la
+    misma parte; tramos de 10 min; avisos (tramo con ≥ 3 y ≥ 2× la media del resto en pérdidas,
+    tiros o córners en contra; cambios 1ª→2ª en recuperación, pérdidas en campo propio,
+    recuperaciones en campo rival, tiros en contra y posesión); por dorsal. Los pases no se
+    etiquetan uno a uno (los fallados son pérdidas).
+  - Jugadas: buscador con frases (`core/partidos/buscar`), «Ver» abre el visor con el tramo
+    (8 s antes, 4 s después) ya marcado para dibujar y guardar; «Guardar clip(s)» recorta sin
+    recodificar a la carpeta «vs Rival · fecha».
+  - «Jugadores»: tabla por dorsal de todos los partidos o de uno.
 - **IA del análisis (pendiente de decidir con Darío):** la web no puede usar su suscripción de
   Claude (el chat): la API se factura aparte. Opciones habladas: A) sin chat libre (botones,
   reglas y visión artificial gratuita en local); B) modelo de lenguaje gratuito en su PC de torre;
@@ -335,7 +361,7 @@ Orden cambiado a petición de Darío (8-dic-2026): primero la pizarra editable, 
 | 1    | **Pizarra editable** (nueva)                                                                                                                           | Implementada (`fase-1-pizarra-editable`). A Darío le gusta el diseño y pidió seguir con biblioteca y animación (criterios sin confirmar uno a uno)                                                                                                                                                            |
 | 2    | **Biblioteca y animación por pasos** (nueva)                                                                                                           | **Implementada en `fase-2-biblioteca-animacion`, pendiente de validación de Darío**: «Mis ejercicios» (entrenamientos y tácticas con nombre y descripción), pasos con movimiento, perfil del jugador, reproducir y vídeo MP4. Recoge partes de las antiguas fases 4, 7, 8 y 9                                 |
 | 3    | **Asistente gratuito** (nuevo; sustituye a la antigua fase de IA de pago)                                                                              | **Implementado en `fase-3-asistente`, pendiente de validación de Darío**: frase escrita o dictada y botones que colocan salida de balón, presión, ataque contra defensa, partido, rondo, posesión y modo libre (grupos de jugadores y material en círculo, sueltos, en fila…), con sistemas y presión a pares |
-| 4    | **Suite táctica: menú unificado y clips** (nuevo, guion de la Suite)                                                                                   | **Implementado en `fase-4-suite`, pendiente de validación de Darío**: menú lateral con la pizarra dentro; Clips y patrones funcionando (recortar, dibujar, guardar en carpetas, descargar); Partidos y Jugadores preparados                                                                                   |
+| 4    | **Suite táctica: menú, clips y partidos** (nuevo, guion de la Suite)                                                                                   | **Implementado en `fase-4-suite`, pendiente de validación de Darío**: menú lateral con la pizarra dentro; Clips (recortar, dibujar, carpetas, descargar con dibujos); Partidos (botonera con vídeo o en directo, estadísticas, avisos, buscador, clips por jugada) y Jugadores                                |
 | 5    | Esqueleto PWA instalable (antigua 1)                                                                                                                   | Pendiente                                                                                                                                                                                                                                                                                                     |
 | 6    | Plantillas y formaciones, exportar/importar `.pizarra` (resto de la antigua 4)                                                                         | Pendiente                                                                                                                                                                                                                                                                                                     |
 | 7    | Resto de campo, vistas y fichas (antiguas 2 y 3: perspectiva, carriles, lazo, menú radial)                                                             | Pendiente                                                                                                                                                                                                                                                                                                     |
@@ -353,6 +379,11 @@ Orden cambiado a petición de Darío (8-dic-2026): primero la pizarra editable, 
 - [ ] En el visor marco «Inicio» y «Fin», dibujo y «Guardar clip» lo guarda en la app con nombre y carpeta (puedo crear la carpeta ahí mismo).
 - [ ] Los dibujos se quedan en su momento del vídeo: al reproducir el clip se para ahí y los enseña.
 - [ ] En «Clips y patrones» veo mis carpetas y clips; puedo abrir, descargar, renombrar, mover y borrar.
+- [ ] Al descargar un clip con dibujos, el vídeo se para en cada dibujo y lo muestra.
+- [ ] Creo un partido con rival, colores, 7 inicial y suplentes; etiqueto con la botonera viendo el vídeo de cada parte o en directo con el cronómetro, y pongo zona y dorsal a cada jugada.
+- [ ] Veo goles, tiros, córners, pérdidas y recuperaciones por zona, posesión estimada, recuperación tras pérdida, tramos de 10 minutos y avisos, por partes.
+- [ ] Busco jugadas («pérdidas en campo propio») y las veo o guardo como clips en la carpeta del partido.
+- [ ] En «Jugadores» veo lo de cada dorsal.
 - [ ] Se ve y se usa bien en el PC, el portátil, la tablet y el móvil.
 
 ### Fase 3 · criterios de aceptación (los comprueba Darío)

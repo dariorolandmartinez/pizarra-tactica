@@ -1,0 +1,497 @@
+"use client";
+
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { describirEvento } from "@/core/partidos/estadisticas";
+import {
+  BOTONERA_NOSOTROS,
+  BOTONERA_POSESION,
+  BOTONERA_RIVAL,
+  EVENTOS,
+  alternarCrono,
+  crearEvento,
+  minuto,
+  tiempoCrono,
+  type Cronometro,
+  type Evento,
+  type Parte,
+  type Partido,
+  type TipoEvento,
+} from "@/core/partidos/partido";
+import { tipoDeArchivo } from "@/store/media";
+import { useVideosPartido } from "@/store/videosPartido";
+import { Boton } from "../Boton";
+import { IconoAdelante5, IconoAtras5, IconoPausa, IconoPlay } from "../iconos";
+import { relojMs } from "../reloj";
+import { Segmentos } from "./comun";
+
+export type Fuente = "video" | "directo";
+const VELOCIDADES = [1, 1.5, 2, 0.5] as const;
+
+function BotonJugada({
+  tipo,
+  lado,
+  onClick,
+}: {
+  tipo: TipoEvento;
+  lado: "nosotros" | "rival" | "posesion";
+  onClick: () => void;
+}) {
+  const def = EVENTOS[tipo];
+  const color =
+    lado === "nosotros"
+      ? "bg-sky-500/20 ring-sky-400/40 hover:bg-sky-500/30 active:bg-sky-500/45"
+      : lado === "rival"
+        ? "bg-red-500/20 ring-red-400/40 hover:bg-red-500/30 active:bg-red-500/45"
+        : "bg-white/8 ring-white/20 hover:bg-white/14 active:bg-white/25";
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className={`flex min-h-14 items-center justify-between gap-2 rounded-2xl px-3 text-left text-[15px] font-semibold ring-1 transition-colors ${color}`}
+    >
+      <span>{def.nombre}</span>
+      <kbd className="hidden rounded-md bg-black/30 px-1.5 py-0.5 text-[11px] font-semibold text-white/60 md:inline">
+        {def.tecla}
+      </kbd>
+    </button>
+  );
+}
+
+function Grupo({ titulo, children }: { titulo: string; children: ReactNode }) {
+  return (
+    <section className="flex flex-col gap-1.5">
+      <h3 className="text-[12px] font-semibold tracking-wide text-white/50 uppercase">{titulo}</h3>
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-4">{children}</div>
+    </section>
+  );
+}
+
+/** Etiquetar jugadas con la botonera, viendo el vídeo de la parte o con el cronómetro. */
+export function Etiquetar({
+  partido,
+  eventos,
+  parte,
+  alCambiarParte,
+  fuente,
+  alCambiarFuente,
+  crono,
+  alCambiarCrono,
+  alAnadir,
+  alCambiar,
+  alBorrar,
+  alDuracion,
+}: {
+  partido: Partido;
+  eventos: readonly Evento[];
+  parte: Parte;
+  alCambiarParte: (p: Parte) => void;
+  fuente: Fuente;
+  alCambiarFuente: (f: Fuente) => void;
+  crono: Cronometro;
+  alCambiarCrono: (c: Cronometro) => void;
+  alAnadir: (e: Evento) => void;
+  alCambiar: (e: Evento) => void;
+  alBorrar: (id: string) => void;
+  alDuracion: (parte: Parte, segundos: number) => void;
+}) {
+  const idEntrada = useId();
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const video = useVideosPartido((s) => (s.partidoId === partido.id ? s.videos[parte] : undefined));
+  const fijarVideo = useVideosPartido((s) => s.fijar);
+  const [reproduciendo, setReproduciendo] = useState(false);
+  const [tiempo, setTiempo] = useState(0);
+  const [duracion, setDuracion] = useState(0);
+  const [velocidad, setVelocidad] = useState<number>(1);
+  const [reloj, setReloj] = useState(relojMs);
+  const [aviso, setAviso] = useState<string | null>(null);
+
+  // El cronómetro se repinta mientras corre.
+  useEffect(() => {
+    if (crono.desde === null) return;
+    const id = setInterval(() => setReloj(relojMs()), 250);
+    return () => clearInterval(id);
+  }, [crono.desde]);
+
+  const ahora = (): number =>
+    fuente === "video" ? (videoRef.current?.currentTime ?? 0) : tiempoCrono(crono, relojMs());
+
+  const deLaParte = eventos.filter((e) => e.parte === parte);
+  const ultima = deLaParte.reduce<Evento | null>((u, e) => (!u || e.t >= u.t ? e : u), null);
+  const [ultimaId, setUltimaId] = useState<string | null>(null);
+  const enEdicion = eventos.find((e) => e.id === ultimaId) ?? ultima;
+
+  const registrar = (tipo: TipoEvento) => {
+    const e = crearEvento(partido.id, parte, ahora(), tipo);
+    alAnadir(e);
+    setUltimaId(e.id);
+    setAviso(`${EVENTOS[tipo].nombre} · ${minuto(e.t)}`);
+  };
+
+  const alternar = () => {
+    if (fuente === "video") {
+      const v = videoRef.current;
+      if (!v) return;
+      if (v.paused) void v.play().catch(() => undefined);
+      else v.pause();
+    } else {
+      const nuevo = alternarCrono(crono, relojMs());
+      alCambiarCrono(nuevo);
+      if (nuevo.desde === null) {
+        const actual = partido.duracionParte[parte - 1] ?? 0;
+        if (nuevo.acumulado > actual) alDuracion(parte, nuevo.acumulado);
+      }
+    }
+  };
+
+  const saltar = (s: number) => {
+    const v = videoRef.current;
+    if (v) v.currentTime = Math.min(Math.max(0, v.currentTime + s), v.duration || 0);
+  };
+
+  useEffect(() => {
+    if (!aviso) return;
+    const t = setTimeout(() => setAviso(null), 1500);
+    return () => clearTimeout(t);
+  }, [aviso]);
+
+  // Teclas rápidas en el ordenador.
+  const registrarRef = useRef(registrar);
+  const alternarRef = useRef(alternar);
+  const borrarUltimaRef = useRef(() => {});
+  useEffect(() => {
+    registrarRef.current = registrar;
+    alternarRef.current = alternar;
+    borrarUltimaRef.current = () => {
+      if (enEdicion) alBorrar(enEdicion.id);
+    };
+  });
+  useEffect(() => {
+    const porTecla = new Map(
+      Object.values(EVENTOS).map((d) => [d.tecla.toLowerCase(), d.tipo] as const),
+    );
+    const tecla = (e: KeyboardEvent) => {
+      const el = e.target as HTMLElement | null;
+      if (el && /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName)) return;
+      if (document.querySelector('[data-testid="visor-media"], [role="dialog"]')) return;
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z") {
+        e.preventDefault();
+        borrarUltimaRef.current();
+        return;
+      }
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      if (e.key === " ") {
+        e.preventDefault();
+        alternarRef.current();
+        return;
+      }
+      const tipo = porTecla.get(e.key.toLowerCase());
+      if (tipo) {
+        e.preventDefault();
+        registrarRef.current(tipo);
+      }
+    };
+    window.addEventListener("keydown", tecla);
+    return () => window.removeEventListener("keydown", tecla);
+  }, []);
+
+  const convocatoria = [...partido.convocatoria].sort(
+    (a, b) => Number(b.titular) - Number(a.titular) || a.dorsal - b.dorsal,
+  );
+  const def = enEdicion ? EVENTOS[enEdicion.tipo] : null;
+  const marcha = fuente === "video" ? reproduciendo : crono.desde !== null;
+
+  return (
+    <div className="flex flex-col gap-4">
+      <div className="flex flex-wrap gap-2">
+        <Segmentos
+          etiqueta="Parte"
+          valor={parte}
+          alCambiar={alCambiarParte}
+          opciones={[
+            { valor: 1, texto: "1ª parte" },
+            { valor: 2, texto: "2ª parte" },
+          ]}
+        />
+        <Segmentos
+          etiqueta="Cómo etiquetas"
+          valor={fuente}
+          alCambiar={alCambiarFuente}
+          opciones={[
+            { valor: "video", texto: "Con vídeo" },
+            { valor: "directo", texto: "En directo" },
+          ]}
+        />
+      </div>
+
+      {fuente === "video" ? (
+        <div className="flex flex-col gap-2">
+          <input
+            id={idEntrada}
+            type="file"
+            accept="video/*"
+            className="hidden"
+            onChange={(e) => {
+              const f = e.target.files?.[0];
+              e.target.value = "";
+              if (f && tipoDeArchivo(f) === "video") fijarVideo(partido.id, parte, f);
+            }}
+          />
+          {video ? (
+            <>
+              <div className="relative overflow-hidden rounded-2xl bg-black">
+                <video
+                  ref={videoRef}
+                  src={video.url}
+                  playsInline
+                  preload="auto"
+                  className="max-h-[46dvh] w-full object-contain"
+                  onLoadedMetadata={(e) => {
+                    const v = e.currentTarget;
+                    setDuracion(v.duration);
+                    v.playbackRate = velocidad;
+                    if (partido.duracionParte[parte - 1] !== v.duration) {
+                      alDuracion(parte, v.duration);
+                    }
+                  }}
+                  onTimeUpdate={(e) => setTiempo(e.currentTarget.currentTime)}
+                  onSeeked={(e) => setTiempo(e.currentTarget.currentTime)}
+                  onPlay={() => setReproduciendo(true)}
+                  onPause={() => setReproduciendo(false)}
+                />
+                {aviso && (
+                  <span className="pointer-events-none absolute top-2 left-1/2 -translate-x-1/2 rounded-full bg-emerald-500 px-3 py-1 text-[13px] font-semibold text-slate-950">
+                    {aviso}
+                  </span>
+                )}
+              </div>
+              <div className="flex flex-wrap items-center gap-1">
+                <button
+                  type="button"
+                  aria-label="Atrás 5 segundos"
+                  onClick={() => saltar(-5)}
+                  className="grid h-11 w-11 place-items-center rounded-xl hover:bg-white/10"
+                >
+                  <IconoAtras5 />
+                </button>
+                <button
+                  type="button"
+                  aria-label={reproduciendo ? "Pausa" : "Reproducir"}
+                  onClick={alternar}
+                  className="grid h-11 w-11 place-items-center rounded-full bg-amber-400 text-slate-950"
+                >
+                  {reproduciendo ? <IconoPausa /> : <IconoPlay />}
+                </button>
+                <button
+                  type="button"
+                  aria-label="Adelante 5 segundos"
+                  onClick={() => saltar(5)}
+                  className="grid h-11 w-11 place-items-center rounded-xl hover:bg-white/10"
+                >
+                  <IconoAdelante5 />
+                </button>
+                <span className="w-12 text-right text-[13px] tabular-nums text-white/80">
+                  {minuto(tiempo)}
+                </span>
+                <input
+                  type="range"
+                  aria-label="Posición del vídeo"
+                  min={0}
+                  max={duracion || 0}
+                  step={0.1}
+                  value={Math.min(tiempo, duracion || 0)}
+                  onChange={(e) => {
+                    const v = videoRef.current;
+                    if (v) v.currentTime = Number(e.target.value);
+                  }}
+                  className="h-11 min-w-[120px] flex-1 accent-amber-400"
+                />
+                <span className="w-12 text-[13px] tabular-nums text-white/55">
+                  {minuto(duracion)}
+                </span>
+                <button
+                  type="button"
+                  aria-label={`Velocidad ${velocidad}×`}
+                  onClick={() => {
+                    const i = VELOCIDADES.indexOf(velocidad as (typeof VELOCIDADES)[number]);
+                    const n = VELOCIDADES[(i + 1) % VELOCIDADES.length]!;
+                    setVelocidad(n);
+                    if (videoRef.current) videoRef.current.playbackRate = n;
+                  }}
+                  className="h-11 min-w-14 rounded-xl px-2 text-[14px] font-semibold tabular-nums hover:bg-white/10"
+                >
+                  {String(velocidad).replace(".", ",")}×
+                </button>
+                <label
+                  htmlFor={idEntrada}
+                  className="ml-auto cursor-pointer rounded-xl px-3 py-2 text-[13px] text-white/60 hover:bg-white/10"
+                >
+                  Cambiar vídeo
+                </label>
+              </div>
+            </>
+          ) : (
+            <div className="flex flex-col items-center gap-3 rounded-2xl bg-white/5 p-6 text-center">
+              <p className="text-[15px] text-white/70">
+                Elige el vídeo de la {parte}ª parte (de la galería o de los archivos). No se copia:
+                la app lo usa mientras etiquetas.
+              </p>
+              <label
+                htmlFor={idEntrada}
+                className="inline-flex min-h-11 cursor-pointer items-center rounded-xl bg-amber-400 px-4 text-[15px] font-semibold text-slate-950"
+              >
+                Elegir vídeo de la {parte}ª parte
+              </label>
+            </div>
+          )}
+        </div>
+      ) : (
+        <div className="flex flex-wrap items-center gap-3 rounded-2xl bg-white/5 p-4">
+          <span className="text-[44px] leading-none font-bold tabular-nums" data-testid="crono">
+            {minuto(tiempoCrono(crono, Math.max(reloj, crono.desde ?? 0)))}
+          </span>
+          <Boton variante="principal" onClick={alternar}>
+            {crono.desde === null ? (crono.acumulado > 0 ? "Seguir" : "Empezar la parte") : "Pausa"}
+          </Boton>
+          {crono.desde === null && crono.acumulado > 0 && (
+            <Boton
+              variante="fantasma"
+              onClick={() => alCambiarCrono({ acumulado: 0, desde: null })}
+            >
+              Poner a cero
+            </Boton>
+          )}
+          {aviso && (
+            <span className="rounded-full bg-emerald-500 px-3 py-1 text-[13px] font-semibold text-slate-950">
+              {aviso}
+            </span>
+          )}
+          <p className="w-full text-[13px] text-white/50">
+            Pulsa «Empezar la parte» con el saque inicial y etiqueta desde el banquillo. Luego
+            podrás ver las jugadas en el vídeo eligiéndolo en «Con vídeo».
+          </p>
+        </div>
+      )}
+
+      {!marcha && fuente === "video" && video && (
+        <p className="-mt-2 text-[12px] text-white/45">
+          Consejo: reproduce a 2× y pulsa un botón (o su tecla) en cuanto pase la jugada.
+        </p>
+      )}
+
+      <Grupo titulo={`Nosotros`}>
+        {BOTONERA_NOSOTROS.map((t) => (
+          <BotonJugada key={t} tipo={t} lado="nosotros" onClick={() => registrar(t)} />
+        ))}
+      </Grupo>
+      <Grupo titulo={`Rival · ${partido.rival}`}>
+        {BOTONERA_RIVAL.map((t) => (
+          <BotonJugada key={t} tipo={t} lado="rival" onClick={() => registrar(t)} />
+        ))}
+      </Grupo>
+      <Grupo titulo="Posesión (opcional, para estimarla mejor)">
+        {BOTONERA_POSESION.map((t) => (
+          <BotonJugada key={t} tipo={t} lado="posesion" onClick={() => registrar(t)} />
+        ))}
+      </Grupo>
+
+      {enEdicion && def && (
+        <section
+          className="sticky bottom-2 z-10 flex flex-col gap-2 rounded-2xl bg-slate-900/95 p-3 shadow-2xl ring-1 ring-white/15 backdrop-blur"
+          data-testid="ultima-jugada"
+        >
+          <div className="flex items-center gap-2">
+            <h3 className="min-w-0 flex-1 text-[15px] font-semibold">
+              Última: {describirEvento(enEdicion)}
+            </h3>
+            <Boton
+              variante="fantasma"
+              className="text-red-200"
+              onClick={() => alBorrar(enEdicion.id)}
+            >
+              Borrar
+            </Boton>
+          </div>
+          {def.conZona && (
+            <Segmentos
+              etiqueta="Zona"
+              valor={enEdicion.zona ?? "sin"}
+              alCambiar={(z) => {
+                const { zona: _z, ...resto } = enEdicion;
+                void _z;
+                alCambiar(z === "sin" ? resto : { ...resto, zona: z });
+              }}
+              opciones={[
+                { valor: "propio", texto: "Campo propio" },
+                { valor: "rival", texto: "Campo rival" },
+                { valor: "sin", texto: "Sin zona" },
+              ]}
+            />
+          )}
+          {def.conDorsal && convocatoria.length > 0 && (
+            <div className="flex flex-wrap gap-1.5" role="group" aria-label="Dorsal">
+              {convocatoria.map((c) => (
+                <button
+                  key={c.dorsal}
+                  type="button"
+                  aria-pressed={enEdicion.dorsal === c.dorsal}
+                  title={c.nombre || undefined}
+                  onClick={() => {
+                    const { dorsal: _d, ...resto } = enEdicion;
+                    void _d;
+                    alCambiar(
+                      enEdicion.dorsal === c.dorsal ? resto : { ...resto, dorsal: c.dorsal },
+                    );
+                  }}
+                  className={`h-11 min-w-11 rounded-xl px-2 text-[15px] font-semibold tabular-nums ${
+                    enEdicion.dorsal === c.dorsal
+                      ? "bg-amber-400 text-slate-950"
+                      : c.titular
+                        ? "bg-white/12 hover:bg-white/20"
+                        : "bg-white/5 text-white/70 hover:bg-white/15"
+                  }`}
+                >
+                  {c.dorsal}
+                </button>
+              ))}
+            </div>
+          )}
+        </section>
+      )}
+
+      {deLaParte.length > 0 && (
+        <section className="flex flex-col gap-1">
+          <h3 className="text-[12px] font-semibold tracking-wide text-white/50 uppercase">
+            Jugadas de la {parte}ª parte ({deLaParte.length})
+          </h3>
+          <ul className="flex flex-col gap-1">
+            {[...deLaParte]
+              .sort((a, b) => b.t - a.t)
+              .slice(0, 8)
+              .map((e) => (
+                <li
+                  key={e.id}
+                  className="flex items-center gap-2 rounded-xl bg-white/4 px-3 py-1.5 text-[14px]"
+                >
+                  <button
+                    type="button"
+                    className="min-w-0 flex-1 truncate text-left"
+                    onClick={() => setUltimaId(e.id)}
+                  >
+                    {describirEvento(e)}
+                  </button>
+                  <button
+                    type="button"
+                    aria-label={`Borrar ${describirEvento(e)}`}
+                    onClick={() => alBorrar(e.id)}
+                    className="grid h-9 w-9 place-items-center rounded-lg text-white/60 hover:bg-white/10"
+                  >
+                    ×
+                  </button>
+                </li>
+              ))}
+          </ul>
+        </section>
+      )}
+    </div>
+  );
+}

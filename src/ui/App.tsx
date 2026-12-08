@@ -4,6 +4,9 @@ import { VisorMedia } from "./analisis/VisorMedia";
 import Biblioteca from "./biblioteca/Biblioteca";
 import EditorApp from "./editor/EditorApp";
 import { ModuloClips } from "./clips/ModuloClips";
+import { ModuloJugadores } from "./partidos/ModuloJugadores";
+import { ModuloPartidos } from "./partidos/ModuloPartidos";
+import { PaginaPartido } from "./partidos/PaginaPartido";
 import { useRuta } from "./rutas";
 import { moduloDeRuta } from "./suite/modulos";
 import { PaginaModulo } from "./suite/PaginaModulo";
@@ -23,8 +26,14 @@ export default function App() {
         <Suite ruta={ruta}>
           {ruta.vista === "biblioteca" ? (
             <Biblioteca />
+          ) : ruta.vista === "partido" ? (
+            <PaginaPartido key={ruta.id} id={ruta.id} />
           ) : ruta.modulo === "clips" ? (
             <ModuloClips />
+          ) : ruta.modulo === "partidos" ? (
+            <ModuloPartidos />
+          ) : ruta.modulo === "jugadores" ? (
+            <ModuloJugadores />
           ) : (
             <PaginaModulo modulo={moduloDeRuta(ruta)} />
           )}

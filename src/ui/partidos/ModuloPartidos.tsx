@@ -1,0 +1,106 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { marcador } from "@/core/partidos/estadisticas";
+import { crearPartido, type Evento, type Partido } from "@/core/partidos/partido";
+import { guardarPartido, listarPartidos, todosLosEventos } from "@/storage/partidos";
+import { Boton } from "../Boton";
+import { relojMs } from "../reloj";
+import { navegar } from "../rutas";
+import { fechaCorta } from "./comun";
+import { DialogoPartido } from "./DialogoPartido";
+
+/** «Partidos y estadísticas»: lista de partidos y crear uno nuevo. */
+export function ModuloPartidos() {
+  const [partidos, setPartidos] = useState<Partido[] | null>(null);
+  const [eventos, setEventos] = useState<Evento[]>([]);
+  /** Fecha (ms) con la que se abre el formulario de partido nuevo, o null si está cerrado. */
+  const [nuevo, setNuevo] = useState<number | null>(null);
+
+  useEffect(() => {
+    void Promise.all([listarPartidos(), todosLosEventos()]).then(([ps, ev]) => {
+      setPartidos(ps);
+      setEventos(ev);
+    });
+  }, []);
+
+  return (
+    <div
+      className="absolute inset-0 touch-pan-y overflow-y-auto overscroll-contain"
+      data-testid="modulo-partidos"
+    >
+      <div className="mx-auto flex w-full max-w-[1100px] flex-col gap-4 px-3 py-4 sm:px-5">
+        <header className="flex flex-wrap items-center gap-2">
+          <h1 className="mr-auto hidden text-[26px] leading-tight font-bold tracking-tight md:block">
+            Partidos y estadísticas
+          </h1>
+          <Boton variante="principal" onClick={() => setNuevo(relojMs())}>
+            + Nuevo partido
+          </Boton>
+        </header>
+        <p className="text-[14px] text-white/60">
+          Crea el partido, etiqueta las jugadas con la botonera (viendo el vídeo de cada parte o en
+          directo durante el partido) y la app calcula las estadísticas y te prepara los clips.
+        </p>
+
+        {partidos && partidos.length === 0 && (
+          <div className="rounded-3xl bg-white/5 p-8 text-center text-[15px] text-white/60">
+            Aún no tienes partidos. Pulsa «+ Nuevo partido».
+          </div>
+        )}
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          {partidos?.map((p) => {
+            const m = marcador(eventos.filter((e) => e.partidoId === p.id));
+            const n = eventos.filter((e) => e.partidoId === p.id).length;
+            return (
+              <button
+                key={p.id}
+                type="button"
+                onClick={() => navegar({ vista: "partido", id: p.id })}
+                className="flex flex-col gap-2 rounded-2xl bg-white/6 p-4 text-left ring-1 ring-white/10 hover:bg-white/10"
+                data-testid="tarjeta-partido"
+              >
+                <div className="flex items-center gap-2">
+                  <span
+                    className="h-4 w-4 rounded-full ring-1 ring-white/30"
+                    style={{ background: p.colorPropio }}
+                  />
+                  <span className="min-w-0 flex-1 truncate text-[17px] font-semibold">
+                    vs {p.rival}
+                  </span>
+                  <span className="text-[20px] font-bold tabular-nums">
+                    {m.nosotros}–{m.rival}
+                  </span>
+                </div>
+                <p className="text-[13px] text-white/55">
+                  {fechaCorta(p.fecha)} · {p.campo === "f7" ? "Fútbol 7" : "Fútbol 11"} · {n}{" "}
+                  {n === 1 ? "jugada" : "jugadas"}
+                </p>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+      {nuevo !== null && (
+        <DialogoPartido
+          titulo="Nuevo partido"
+          textoAceptar="Crear y empezar"
+          inicial={{
+            rival: "",
+            fecha: nuevo,
+            campo: "f7",
+            colorPropio: "#1d4ed8",
+            colorRival: "#dc2626",
+            convocatoria: [],
+          }}
+          alCerrar={() => setNuevo(null)}
+          alAceptar={async (d) => {
+            const p = crearPartido(d);
+            await guardarPartido(p);
+            navegar({ vista: "partido", id: p.id });
+          }}
+        />
+      )}
+    </div>
+  );
+}
