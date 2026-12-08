@@ -304,3 +304,26 @@ test("espacio libre: campo sin líneas a medida", async ({ page }) => {
   await page.getByRole("button", { name: "Menú" }).click();
   await expect(page.getByRole("menuitem", { name: /Espacio libre · 40 × 30 m/ })).toBeVisible();
 });
+
+test("menú de la suite: secciones y vuelta a la pizarra", async ({ page }) => {
+  const abrirMenu = async () => {
+    const boton = page.getByRole("button", { name: "Abrir menú" });
+    if (await boton.isVisible()) await boton.click();
+  };
+  await abrirMenu();
+  await page.getByRole("link", { name: /Partidos y estadísticas/ }).click();
+  await expect(page.getByTestId("modulo-partidos")).toBeVisible();
+  await expect(page).toHaveURL(/#\/partidos$/);
+  await abrirMenu();
+  await page.getByRole("link", { name: /Clips y patrones/ }).click();
+  await expect(page.getByRole("button", { name: "Abrir vídeo o imagen" })).toBeVisible();
+  await abrirMenu();
+  await page.getByRole("link", { name: /Planificador de sesiones/ }).click();
+  await expect(page.getByTestId("modulo-planificador")).toBeVisible();
+  await abrirMenu();
+  await page.getByRole("link", { name: /Pizarra táctica/ }).click();
+  await expect(page.getByTestId("biblioteca")).toBeVisible();
+  // El editor sigue a pantalla completa, sin menú.
+  await crearEjercicio(page, "Sin menú");
+  await expect(page.getByTestId("suite")).toHaveCount(0);
+});

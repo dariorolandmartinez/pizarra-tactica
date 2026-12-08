@@ -4,13 +4,29 @@ import { VisorMedia } from "./analisis/VisorMedia";
 import Biblioteca from "./biblioteca/Biblioteca";
 import EditorApp from "./editor/EditorApp";
 import { useRuta } from "./rutas";
+import { moduloDeRuta } from "./suite/modulos";
+import { PaginaModulo } from "./suite/PaginaModulo";
+import { Suite } from "./suite/Suite";
 
-/** Raíz de la app: biblioteca de ejercicios o editor de uno concreto, y el visor de vídeo. */
+/**
+ * Raíz de la app: la suite con su menú lateral (pizarra y demás secciones) o, a pantalla
+ * completa, el editor de un ejercicio. El visor de vídeo/imagen está siempre disponible.
+ */
 export default function App() {
   const ruta = useRuta();
   return (
     <>
-      {ruta.vista === "ejercicio" ? <EditorApp key={ruta.id} id={ruta.id} /> : <Biblioteca />}
+      {ruta.vista === "ejercicio" ? (
+        <EditorApp key={ruta.id} id={ruta.id} />
+      ) : (
+        <Suite ruta={ruta}>
+          {ruta.vista === "biblioteca" ? (
+            <Biblioteca />
+          ) : (
+            <PaginaModulo modulo={moduloDeRuta(ruta)} />
+          )}
+        </Suite>
+      )}
       <VisorMedia />
     </>
   );

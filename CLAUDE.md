@@ -92,7 +92,10 @@ src/
                       Konva y la exportación de imagen; EditorKonva (escena interactiva);
                       pintarPizarra/exportarImagen; EscenaKonva y pintores del prototipo
   input/              bloqueo de gestos de la página, atajos de teclado
-  ui/                 App (rutas por hash: #/ biblioteca, #/ejercicio/<id>), biblioteca/,
+  ui/                 App (rutas por hash: #/ pizarra/biblioteca, #/ejercicio/<id> editor,
+                      #/partidos, #/clips, #/jugadores, #/planificador, #/minutos, #/scouting),
+                      suite/ (Suite: menú lateral; modulos.tsx: registro de secciones;
+                      PaginaModulo: sección en preparación), biblioteca/,
                       editor/ (EditorApp, BarraSuperior, BarraPasos, Paleta, PanelSeleccion,
                       SelectorCampo, DialogoFicha, DialogoTexto, Pista, IconoElemento),
                       DialogoExportacion, prototipo/, iconos SVG propios
@@ -263,6 +266,24 @@ siempre. Portátil: V, A, P, espacio, Ctrl+Z / Ctrl+Shift+Z, rueda para zoom.
   aparte y pidió dejar solo uno; el espacio libre ya no dibuja ni el contorno. Lo guardado con
   `tipo: "cesped"` se abre como espacio libre con sus medidas (`normalizar.ts`). `esAMedida(tipo)`
   y `nombreCampo(campo)` («Espacio libre · 30 × 20 m») siguen como helpers.
+- **Suite táctica (Darío, 9-dic-2026):** la app pasa a ser una suite con menú lateral. La pizarra
+  es la primera sección; Partidos y estadísticas, Clips y patrones y Jugadores están «en
+  preparación» con la lista de lo que tendrán (sacada de su guion); Planificador de sesiones,
+  Minutos y plantilla y Scouting/ABP aparecen en «Próximamente». Clips ya da acceso al visor de
+  vídeo/imagen con dibujo. Menú fijo a partir de 768 px; en el móvil, barra arriba con botón de
+  menú. El editor de un ejercicio sigue a pantalla completa, sin menú. **Añadir un módulo = una
+  entrada en `MODULOS` (`ui/suite/modulos.tsx`) y su nombre en `MODULOS_SUITE` (`ui/rutas.ts`).**
+- **IA del análisis (pendiente de decidir con Darío):** la web no puede usar su suscripción de
+  Claude (el chat): la API se factura aparte. Opciones habladas: A) sin chat libre (botones,
+  reglas y visión artificial gratuita en local); B) modelo de lenguaje gratuito en su PC de torre;
+  C) API de Anthropic con su clave (de pago; los planes Max, Ultra y Team incluyen créditos de API
+  mensuales que se reclaman en claude.ai → Ajustes → Facturación); D) botón «Copiar para Claude»
+  que prepara un resumen del partido para pegarlo en su chat de Claude y «Pegar respuesta» para
+  importar clips. Recomendado empezar por A (+ D) y decidir B/C más adelante.
+- **Cámaras de Darío:** XbotGo Chameleon (soporte que gira el móvil siguiendo la jugada) y más
+  adelante una Falcon, en campo de F7. Con cámara que se mueve, las posiciones exactas en el campo
+  son mucho más difíciles: priorizar etiquetado manual/en directo y visión artificial como ayuda.
+  Dispositivos: PC de torre, portátil, tablet y móvil (el procesado automático, solo en PC/portátil).
 - En móvil (< 640 px) «Imagen» y «Vídeo» de la barra del editor van dentro de un botón «Exportar».
 - `@playwright/test` fijado en 1.63.0 para coincidir con el Chromium preinstalado del entorno de
   Claude Code en la nube. En otra máquina: `npx playwright install chromium`.
@@ -273,6 +294,8 @@ siempre. Portátil: V, A, P, espacio, Ctrl+Z / Ctrl+Shift+Z, rueda para zoom.
   GitHub Pages gratis). Todo el trabajo se sube aquí: es la copia permanente.
 - Web: https://dariorolandmartinez.github.io/pizarra-tactica/ · prototipo de la Fase 0 en
   https://dariorolandmartinez.github.io/pizarra-tactica/prototipo/
+- `main` tiene todo hasta el asistente (fusionado el 9-dic-2026, commit 6eac5ed, etiqueta local
+  `v0.3`: el proxy de este entorno no deja subir etiquetas).
 - Pages con origen «GitHub Actions». El entorno `github-pages` permite desplegar desde `main` y
   `fase-*` (la rama de la fase en revisión publica en la misma URL hasta que se fusiona en `main`).
 
@@ -296,14 +319,23 @@ Orden cambiado a petición de Darío (8-dic-2026): primero la pizarra editable, 
 | 1    | **Pizarra editable** (nueva)                                                                                                                           | Implementada (`fase-1-pizarra-editable`). A Darío le gusta el diseño y pidió seguir con biblioteca y animación (criterios sin confirmar uno a uno)                                                                                                                                                            |
 | 2    | **Biblioteca y animación por pasos** (nueva)                                                                                                           | **Implementada en `fase-2-biblioteca-animacion`, pendiente de validación de Darío**: «Mis ejercicios» (entrenamientos y tácticas con nombre y descripción), pasos con movimiento, perfil del jugador, reproducir y vídeo MP4. Recoge partes de las antiguas fases 4, 7, 8 y 9                                 |
 | 3    | **Asistente gratuito** (nuevo; sustituye a la antigua fase de IA de pago)                                                                              | **Implementado en `fase-3-asistente`, pendiente de validación de Darío**: frase escrita o dictada y botones que colocan salida de balón, presión, ataque contra defensa, partido, rondo, posesión y modo libre (grupos de jugadores y material en círculo, sueltos, en fila…), con sistemas y presión a pares |
-| 4    | Esqueleto PWA instalable (antigua 1)                                                                                                                   | Pendiente                                                                                                                                                                                                                                                                                                     |
-| 5    | Plantillas y formaciones, exportar/importar `.pizarra` (resto de la antigua 4)                                                                         | Pendiente                                                                                                                                                                                                                                                                                                     |
-| 6    | Resto de campo, vistas y fichas (antiguas 2 y 3: perspectiva, carriles, lazo, menú radial)                                                             | Pendiente                                                                                                                                                                                                                                                                                                     |
-| 7    | Telestración avanzada (antigua 5: anclaje a jugadores, dibujo inteligente, zonas)                                                                      | Pendiente                                                                                                                                                                                                                                                                                                     |
-| 8    | Polígonos dinámicos y capas tácticas (antigua 6)                                                                                                       | Pendiente                                                                                                                                                                                                                                                                                                     |
-| 9    | Control fino de la animación (resto de la antigua 8: trayectorias curvas, retardo por jugador, pausas con texto, velocidad, bucle, grabar arrastrando) | Pendiente                                                                                                                                                                                                                                                                                                     |
-| 10   | Vídeo avanzado (resto de la antigua 9: textos y pausas incrustados, codificar en Worker, cancelar)                                                     | Pendiente                                                                                                                                                                                                                                                                                                     |
-| 11   | Pulido y modo presentación                                                                                                                             | Pendiente                                                                                                                                                                                                                                                                                                     |
+| 4    | **Suite táctica: menú unificado** (nuevo, guion de la Suite)                                                                                           | **Implementado en `fase-4-suite`, pendiente de validación de Darío**: menú lateral con la pizarra dentro y las secciones Partidos, Clips, Jugadores y futuras preparadas                                                                                                                                      |
+| 5    | Esqueleto PWA instalable (antigua 1)                                                                                                                   | Pendiente                                                                                                                                                                                                                                                                                                     |
+| 6    | Plantillas y formaciones, exportar/importar `.pizarra` (resto de la antigua 4)                                                                         | Pendiente                                                                                                                                                                                                                                                                                                     |
+| 7    | Resto de campo, vistas y fichas (antiguas 2 y 3: perspectiva, carriles, lazo, menú radial)                                                             | Pendiente                                                                                                                                                                                                                                                                                                     |
+| 8    | Telestración avanzada (antigua 5: anclaje a jugadores, dibujo inteligente, zonas)                                                                      | Pendiente                                                                                                                                                                                                                                                                                                     |
+| 9    | Polígonos dinámicos y capas tácticas (antigua 6)                                                                                                       | Pendiente                                                                                                                                                                                                                                                                                                     |
+| 10   | Control fino de la animación (resto de la antigua 8: trayectorias curvas, retardo por jugador, pausas con texto, velocidad, bucle, grabar arrastrando) | Pendiente                                                                                                                                                                                                                                                                                                     |
+| 11   | Vídeo avanzado (resto de la antigua 9: textos y pausas incrustados, codificar en Worker, cancelar)                                                     | Pendiente                                                                                                                                                                                                                                                                                                     |
+| 12   | Pulido y modo presentación                                                                                                                             | Pendiente                                                                                                                                                                                                                                                                                                     |
+
+### Fase 4 · criterios de aceptación (los comprueba Darío)
+
+- [ ] Al abrir la web veo el menú lateral (en el móvil, con el botón ☰) con la Pizarra táctica y las demás secciones.
+- [ ] La pizarra funciona igual que antes y el editor de un ejercicio sigue a pantalla completa.
+- [ ] Partidos y estadísticas, Clips y patrones y Jugadores muestran lo que tendrán; en Clips ya puedo abrir un vídeo o una imagen y dibujar encima.
+- [ ] Planificador, Minutos y plantilla y Scouting/ABP aparecen como «Pronto».
+- [ ] Se ve y se usa bien en el PC, el portátil, la tablet y el móvil.
 
 ### Fase 3 · criterios de aceptación (los comprueba Darío)
 

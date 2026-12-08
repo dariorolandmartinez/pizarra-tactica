@@ -2,17 +2,42 @@
 
 import { useSyncExternalStore } from "react";
 
-/** Navegación por el hash (#/ y #/ejercicio/<id>): funciona en hosting estático y con «Atrás». */
+/** Secciones de la suite además de la pizarra (de momento, la mayoría «próximamente»). */
+export type ModuloSuite =
+  "partidos" | "clips" | "jugadores" | "planificador" | "minutos" | "scouting";
+
+export const MODULOS_SUITE: readonly ModuloSuite[] = [
+  "partidos",
+  "clips",
+  "jugadores",
+  "planificador",
+  "minutos",
+  "scouting",
+];
+
+/**
+ * Navegación por el hash: funciona en hosting estático y con «Atrás». `#/` (o `#/pizarra`) es la
+ * pizarra con «Mis ejercicios», `#/ejercicio/<id>` el editor y `#/<sección>` el resto de la suite.
+ */
 export type Ruta =
-  { readonly vista: "biblioteca" } | { readonly vista: "ejercicio"; readonly id: string };
+  | { readonly vista: "biblioteca" }
+  | { readonly vista: "ejercicio"; readonly id: string }
+  | { readonly vista: "modulo"; readonly modulo: ModuloSuite };
 
 export function leerRuta(hash: string): Ruta {
   const m = /^#\/ejercicio\/([\w-]+)$/.exec(hash);
-  return m?.[1] ? { vista: "ejercicio", id: m[1] } : { vista: "biblioteca" };
+  if (m?.[1]) return { vista: "ejercicio", id: m[1] };
+  const s = /^#\/([a-z]+)$/.exec(hash)?.[1];
+  if (s && (MODULOS_SUITE as readonly string[]).includes(s)) {
+    return { vista: "modulo", modulo: s as ModuloSuite };
+  }
+  return { vista: "biblioteca" };
 }
 
 export function hashDe(r: Ruta): string {
-  return r.vista === "ejercicio" ? `#/ejercicio/${r.id}` : "#/";
+  if (r.vista === "ejercicio") return `#/ejercicio/${r.id}`;
+  if (r.vista === "modulo") return `#/${r.modulo}`;
+  return "#/";
 }
 
 function suscribir(cb: () => void): () => void {

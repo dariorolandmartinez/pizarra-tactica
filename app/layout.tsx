@@ -2,8 +2,9 @@ import type { Metadata, Viewport } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Pizarra táctica",
-  description: "Pizarra táctica animada de fútbol, sin conexión y sin servidor.",
+  title: "Suite táctica",
+  description:
+    "Suite táctica de fútbol: pizarra animada, partidos, clips y jugadores. Sin servidor.",
 };
 
 // Sin zoom de página: el campo gestionará su propio zoom con dos dedos.

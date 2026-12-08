@@ -347,3 +347,36 @@ export const IconoMicrofono = () => (
     <path d="M12 18v3" />
   </Icono>
 );
+export const IconoMenu = () => (
+  <Icono>
+    <path d="M4 6h16M4 12h16M4 18h16" />
+  </Icono>
+);
+export const IconoGrafica = () => (
+  <Icono>
+    <path d="M4 20V10M10 20V4M16 20v-7M22 20H2" />
+  </Icono>
+);
+export const IconoClips = () => (
+  <Icono>
+    <rect x="3" y="5" width="18" height="14" rx="2" />
+    <path d="M3 9h18M7 5l2 4M12 5l2 4M17 5l2 4" />
+  </Icono>
+);
+export const IconoCamiseta = () => (
+  <Icono>
+    <path d="M8 3 4 5 2 10l4 1.5V21h12v-9.5L22 10l-2-5-4-2a4 4 0 0 1-8 0z" />
+  </Icono>
+);
+export const IconoCalendario = () => (
+  <Icono>
+    <rect x="3" y="5" width="18" height="16" rx="2" />
+    <path d="M3 10h18M8 3v4M16 3v4" />
+  </Icono>
+);
+export const IconoLupa = () => (
+  <Icono>
+    <circle cx="11" cy="11" r="6" />
+    <path d="m20 20-4.5-4.5" />
+  </Icono>
+);

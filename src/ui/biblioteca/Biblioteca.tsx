@@ -197,12 +197,12 @@ export default function Biblioteca() {
 
   return (
     <div
-      className="fixed inset-0 touch-pan-y overflow-y-auto overscroll-contain bg-[#0f2a17] text-white select-none"
+      className="absolute inset-0 touch-pan-y overflow-y-auto overscroll-contain bg-[#0f2a17] text-white select-none"
       data-testid="biblioteca"
     >
       <div
         className="mx-auto flex w-full max-w-[1200px] flex-col gap-4 px-3 pb-10 sm:px-5"
-        style={{ paddingTop: "calc(16px + env(safe-area-inset-top))" }}
+        style={{ paddingTop: 16 }}
       >
         <header className="flex flex-wrap items-center gap-3">
           <h1 className="mr-auto text-[28px] leading-tight font-bold tracking-tight">
