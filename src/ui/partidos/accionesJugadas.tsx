@@ -1,25 +1,25 @@
 "use client";
 
-import { useId, useState, type ReactNode } from "react";
-import { crearClip } from "@/core/clips/clip";
+import { useEffect, useId, useState, type ReactNode } from "react";
+import { ANTES_S, crearClip, DESPUES_S, tramoDeJugada } from "@/core/clips/clip";
 import { describirEvento } from "@/core/partidos/estadisticas";
 import type { Evento, Parte, Partido } from "@/core/partidos/partido";
 import { carpetaPorNombre, guardarClip } from "@/storage/clips";
+import { jugadasConVideo, videoDeJugada } from "@/storage/partidos";
 import { useCambiosPartido } from "@/store/cambiosPartido";
 import { tipoDeArchivo, useMedia } from "@/store/media";
 import { useVideosPartido, type VideoParte } from "@/store/videosPartido";
 import { Boton } from "../Boton";
 import { fechaCorta } from "./comun";
 
-/** Segundos antes y después de la jugada que entran en su clip. */
-export const ANTES_S = 8;
-export const DESPUES_S = 4;
+export { ANTES_S, DESPUES_S };
 const SIN_VIDEOS: Partial<Record<Parte, VideoParte>> = {};
 
 /**
- * Ver una jugada en el visor (con el tramo marcado) y guardar jugadas como clips en la carpeta
- * del partido (o en `carpetaClips`, p. ej. «Salidas de balón · vs Maracena»). Si falta el vídeo
- * de la parte, `estado` muestra cómo elegirlo.
+ * Ver una jugada y guardar jugadas como clips en la carpeta del partido (o en `carpetaClips`,
+ * p. ej. «Salidas de balón · vs Maracena»). Si la jugada tiene su clip recortado (lo hace la IA al
+ * analizar), se usa ese y no hace falta el vídeo del partido; si no, se recorta del vídeo de la
+ * parte y, si falta, `estado` muestra cómo elegirlo.
  */
 export function useAccionesJugadas(partido: Partido, carpetaClips?: string) {
   const idEntrada = useId();
@@ -34,54 +34,82 @@ export function useAccionesJugadas(partido: Partido, carpetaClips?: string) {
 
   const carpeta = carpetaClips ?? `vs ${partido.rival} · ${fechaCorta(partido.fecha)}`;
   const duracion = (p: Parte) => partido.duracionParte[p - 1] ?? Infinity;
-  const tramo = (e: Evento) => ({
-    inicio: Math.max(0, e.t - ANTES_S),
-    fin: Math.min(duracion(e.parte), e.t + DESPUES_S),
-  });
+  const tramo = (e: Evento) => tramoDeJugada(e.t, duracion(e.parte));
 
-  const ver = (e: Evento) => {
+  const ver = async (e: Evento) => {
+    const recortado = await videoDeJugada(e.id);
+    if (recortado) {
+      const archivo = new File([recortado.video], `${describirEvento(e)}.mp4`, {
+        type: "video/mp4",
+      });
+      abrir(
+        archivo,
+        undefined,
+        { partidoId: partido.id, carpeta },
+        {
+          reproducir: true,
+          entero: true,
+        },
+      );
+      return;
+    }
     const v = videos[e.parte];
     if (!v) {
       setParteSinVideo(e.parte);
       return;
     }
-    abrir(v.archivo, tramo(e), { partidoId: partido.id, carpeta });
+    abrir(v.archivo, tramo(e), { partidoId: partido.id, carpeta }, { reproducir: true });
   };
 
   const guardarComoClips = async (jugadas: readonly Evento[]) => {
-    const conVideo = jugadas.filter((e) => videos[e.parte]);
-    const faltan = jugadas.find((e) => !videos[e.parte]);
-    if (conVideo.length === 0) {
-      if (faltan) setParteSinVideo(faltan.parte);
-      return;
-    }
-    setProgreso({ hechos: 0, total: conVideo.length });
+    setAviso(null);
+    setProgreso({ hechos: 0, total: jugadas.length });
+    let guardados = 0;
+    let faltaVideo: Parte | null = null;
     try {
       const { recortarVideo, miniaturaDeVideo } = await import("@/export/recortar");
       const destino = await carpetaPorNombre(carpeta);
-      for (const [i, e] of conVideo.entries()) {
-        const archivo = videos[e.parte]!.archivo;
+      for (const [i, e] of jugadas.entries()) {
         const { inicio, fin } = tramo(e);
-        const blob = await recortarVideo(archivo, inicio, fin);
-        const miniatura = await miniaturaDeVideo(archivo, e.t).catch(() => null);
+        const recortado = await videoDeJugada(e.id);
+        const archivo = videos[e.parte]?.archivo;
+        let blob: Blob;
+        let miniatura: Blob | null;
+        if (recortado) {
+          blob = recortado.video;
+          miniatura = recortado.miniatura;
+        } else if (archivo) {
+          blob = await recortarVideo(archivo, inicio, fin);
+          miniatura = await miniaturaDeVideo(archivo, e.t).catch(() => null);
+        } else {
+          faltaVideo ??= e.parte;
+          setProgreso({ hechos: i + 1, total: jugadas.length });
+          continue;
+        }
         const clip = crearClip({
           nombre: `vs ${partido.rival} · ${describirEvento(e)}`,
           carpetaId: destino.id,
           duracion: fin - inicio,
           ancho: 0,
           alto: 0,
-          origen: { archivo: archivo.name, inicio, fin },
+          origen: { archivo: archivo?.name ?? "jugada recortada por la IA", inicio, fin },
           paradas: [],
           partidoId: partido.id,
         });
         await guardarClip(clip, blob, miniatura);
-        setProgreso({ hechos: i + 1, total: conVideo.length });
+        guardados++;
+        setProgreso({ hechos: i + 1, total: jugadas.length });
       }
-      useCambiosPartido.getState().avisar();
-      setAviso(
-        `${conVideo.length} ${conVideo.length === 1 ? "clip guardado" : "clips guardados"} en «${carpeta}»` +
-          (faltan ? ". Para el resto, elige el vídeo de su parte." : ""),
-      );
+      if (guardados > 0) useCambiosPartido.getState().avisar();
+      if (faltaVideo && guardados === 0) {
+        setParteSinVideo(faltaVideo);
+      } else {
+        setAviso(
+          `${guardados} ${guardados === 1 ? "clip guardado" : "clips guardados"} en «${carpeta}»` +
+            (faltaVideo ? ". Para el resto, elige el vídeo de su parte." : ""),
+        );
+        if (faltaVideo) setParteSinVideo(faltaVideo);
+      }
     } catch (err) {
       setAviso(err instanceof Error ? err.message : "No se pudieron guardar los clips");
     } finally {
@@ -232,6 +260,7 @@ export function ListaJugadas({
 }) {
   const { ver, guardarComoClips, ocupado, estado } = useAccionesJugadas(partido, carpeta);
   const visibles = maximo ? jugadas.slice(0, maximo) : jugadas;
+  const miniaturas = useMiniaturasJugadas(partido.id);
   return (
     <div className="flex flex-col gap-2">
       {jugadas.length > 1 && (
@@ -251,6 +280,30 @@ export function ListaJugadas({
             key={e.id}
             className="flex flex-wrap items-center gap-2 rounded-xl bg-white/5 px-3 py-2"
           >
+            {miniaturas.has(e.id) && (
+              <button
+                type="button"
+                onClick={() => void ver(e)}
+                aria-label={`Ver el clip de ${describirEvento(e)}`}
+                className="relative aspect-video w-28 shrink-0 overflow-hidden rounded-lg bg-black sm:w-36"
+                data-testid="miniatura-jugada"
+              >
+                {miniaturas.get(e.id) && (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    src={miniaturas.get(e.id)!}
+                    alt=""
+                    className="h-full w-full object-cover"
+                    draggable={false}
+                  />
+                )}
+                <span className="absolute inset-0 grid place-items-center">
+                  <span className="grid h-8 w-8 place-items-center rounded-full bg-black/60 text-[14px]">
+                    ▶
+                  </span>
+                </span>
+              </button>
+            )}
             <span className="min-w-0 flex-1 text-[15px]">
               {e.fuente === "ia" && (
                 <span className="mr-1.5 rounded-md bg-amber-400/20 px-1.5 py-0.5 text-[11px] font-semibold text-amber-200">
@@ -259,7 +312,7 @@ export function ListaJugadas({
               )}
               {describirEvento(e)}
             </span>
-            <Boton variante="normal" onClick={() => ver(e)}>
+            <Boton variante="normal" onClick={() => void ver(e)}>
               Ver
             </Boton>
             <Boton
@@ -288,4 +341,30 @@ export function ListaJugadas({
       )}
     </div>
   );
+}
+
+/** Miniaturas (URL) de las jugadas del partido que ya tienen su clip recortado. */
+function useMiniaturasJugadas(partidoId: string): Map<string, string | null> {
+  const version = useCambiosPartido((s) => s.version);
+  const [mapa, setMapa] = useState<Map<string, string | null>>(new Map());
+  useEffect(() => {
+    let vivo = true;
+    let urls: string[] = [];
+    void jugadasConVideo(partidoId).then((m) => {
+      if (!vivo) return;
+      const nuevo = new Map<string, string | null>();
+      for (const [id, img] of m) {
+        const url = img ? URL.createObjectURL(img) : null;
+        if (url) urls.push(url);
+        nuevo.set(id, url);
+      }
+      setMapa(nuevo);
+    });
+    return () => {
+      vivo = false;
+      urls.forEach((u) => URL.revokeObjectURL(u));
+      urls = [];
+    };
+  }, [partidoId, version]);
+  return mapa;
 }

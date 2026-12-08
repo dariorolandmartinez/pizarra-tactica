@@ -124,3 +124,18 @@ export function paradaDeFotograma(
     (p) => !usadas.has(p) && p.t >= inicio - TOLERANCIA_PARADA && p.t < fin + TOLERANCIA_PARADA,
   );
 }
+
+/** Segundos antes y después de una jugada que entran en su clip. */
+export const ANTES_S = 8;
+export const DESPUES_S = 4;
+
+/** Tramo del clip de una jugada en el instante t (sin pasarse de la duración de la parte). */
+export function tramoDeJugada(
+  t: number,
+  duracion: number | null | undefined,
+): { inicio: number; fin: number } {
+  return {
+    inicio: Math.max(0, t - ANTES_S),
+    fin: Math.min(duracion ?? Infinity, t + DESPUES_S),
+  };
+}

@@ -26,7 +26,9 @@ import { Modal } from "../Modal";
 import { navegar } from "../rutas";
 import { Pestana, fechaCorta } from "./comun";
 import { AnalistaChat } from "../analista/AnalistaChat";
+import { useCambiosPartido } from "@/store/cambiosPartido";
 import { AnalisisIA } from "./AnalisisIA";
+import { esJugada, recortarJugadas } from "./recortarJugadas";
 import { AnalisisYClips } from "./AnalisisYClips";
 import { DialogoPartido } from "./DialogoPartido";
 import { Estadisticas } from "./Estadisticas";
@@ -93,6 +95,13 @@ export function PaginaPartido({ id }: { id: string }) {
   const anadir = (e: Evento) => {
     setEventos((xs) => [...xs, e]);
     void guardarEvento(e);
+    // Marcada con el vídeo: se recorta ya su clip, para verla aunque luego no esté el vídeo.
+    const v = videoDeParte(id, e.parte);
+    if (fuente === "video" && v && esJugada(e)) {
+      void recortarJugadas(v.archivo, id, [e], partido.duracionParte[e.parte - 1]).then(() =>
+        useCambiosPartido.getState().avisar(),
+      );
+    }
   };
   const cambiar = (e: Evento) => {
     setEventos((xs) => xs.map((x) => (x.id === e.id ? e : x)));

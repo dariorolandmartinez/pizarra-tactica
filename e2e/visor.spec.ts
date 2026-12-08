@@ -303,6 +303,41 @@ test("clips con IA: «salidas de balón contra Granada» elige el partido y guar
   await expect(page.getByRole("tab", { name: /Salidas de balón · vs Granada/ })).toBeVisible();
 });
 
+test("cada jugada queda recortada: «Ver» y «Guardar clip» sin volver a elegir el vídeo", async ({
+  page,
+}) => {
+  await page.goto("/#/partidos");
+  await page.getByRole("button", { name: "+ Nuevo partido" }).click();
+  await page.getByRole("textbox", { name: "Rival" }).fill("Loja");
+  await page.getByRole("button", { name: "Crear y empezar" }).click();
+  await page.getByTestId("partido").waitFor();
+  const [selector] = await Promise.all([
+    page.waitForEvent("filechooser"),
+    page.getByText("Elegir vídeo de la 1ª parte").click(),
+  ]);
+  await selector.setFiles(path.join(MEDIOS, "clip.mp4"));
+  const video = page.getByTestId("partido").locator("video");
+  await expect.poll(() => video.evaluate((v: HTMLVideoElement) => v.duration)).toBeGreaterThan(1);
+  await irA(video, 1.5);
+  await page.keyboard.press("b");
+  await page.getByRole("tab", { name: /Jugadas y clips/ }).click();
+  await expect(page.getByTestId("miniatura-jugada")).toHaveCount(1);
+
+  // Al recargar, el vídeo del partido ya no está elegido; el clip de la jugada sí.
+  await page.reload();
+  await page.getByRole("tab", { name: /Jugadas y clips/ }).click();
+  await page.getByRole("button", { name: "Ver", exact: true }).click();
+  const visor = page.getByTestId("visor-media");
+  await expect(visor.getByTestId("tramo-clip")).toBeVisible();
+  await expect(page.getByText("elige el vídeo de la 1ª parte")).toHaveCount(0);
+  await visor.getByRole("button", { name: "Cerrar" }).click();
+  await page.getByRole("button", { name: "Guardar como clip" }).click();
+  await expect(page.getByRole("status").filter({ hasText: "clip guardado" })).toContainText(
+    "vs Loja",
+  );
+  await expect(page.getByTestId("clip-partido")).toHaveCount(1);
+});
+
 test("analizar con IA: carga el modelo, mira el vídeo y da su informe", async ({ page }) => {
   test.setTimeout(240000);
   await page.goto("/#/partidos");

@@ -17,6 +17,15 @@ export interface MediaAbierta {
   readonly tramo?: { readonly inicio: number; readonly fin: number };
   /** Partido del que viene (el clip se guarda en su carpeta y en su «pack»). */
   readonly partido?: { readonly partidoId: string; readonly carpeta: string };
+  /** Empezar a reproducir al abrir (al pulsar «Ver» en una jugada). */
+  readonly reproducir?: boolean;
+  /** Marcar el vídeo entero como tramo (el clip ya recortado de una jugada). */
+  readonly entero?: boolean;
+}
+
+export interface OpcionesAbrir {
+  readonly reproducir?: boolean;
+  readonly entero?: boolean;
 }
 
 const EXT_VIDEO = /\.(mp4|m4v|mov|webm|mkv|3gp|avi)$/i;
@@ -34,6 +43,7 @@ interface EstadoMedia {
     archivo: File,
     tramo?: { inicio: number; fin: number },
     partido?: { partidoId: string; carpeta: string },
+    opciones?: OpcionesAbrir,
   ) => boolean;
   abrirClip: (clip: Clip, video: Blob) => void;
   cerrar: () => void;
@@ -42,7 +52,7 @@ interface EstadoMedia {
 /** Vídeo, imagen o clip abierto en el visor a pantalla completa. */
 export const useMedia = create<EstadoMedia>()((set, get) => ({
   media: null,
-  abrir: (archivo, tramo, partido) => {
+  abrir: (archivo, tramo, partido, opciones) => {
     const tipo = tipoDeArchivo(archivo);
     if (!tipo) return false;
     get().cerrar();
@@ -53,6 +63,8 @@ export const useMedia = create<EstadoMedia>()((set, get) => ({
         tipo,
         ...(tramo ? { tramo } : {}),
         ...(partido ? { partido } : {}),
+        ...(opciones?.reproducir ? { reproducir: true } : {}),
+        ...(opciones?.entero ? { entero: true } : {}),
       },
     });
     return true;

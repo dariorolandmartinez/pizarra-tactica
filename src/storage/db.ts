@@ -24,6 +24,17 @@ interface Ajuste {
   valor: unknown;
 }
 
+/**
+ * Vídeo recortado de una jugada (id = id de la jugada): la IA lo recorta al analizar para que
+ * «Ver» funcione sin el vídeo del partido, que no se guarda.
+ */
+export interface VideoJugada {
+  id: string;
+  partidoId: string;
+  video: Blob;
+  miniatura: Blob | null;
+}
+
 /** Vídeo y miniatura de un clip, aparte de sus datos para que la lista cargue rápido. */
 export interface ArchivoClip {
   id: string;
@@ -41,6 +52,7 @@ class BaseDatos extends Dexie {
   partidos!: EntityTable<Partido, "id">;
   eventos!: EntityTable<Evento, "id">;
   analisis!: EntityTable<AnalisisGuardado, "id">;
+  videosJugada!: EntityTable<VideoJugada, "id">;
 
   constructor() {
     super("pizarra-tactica");
@@ -94,6 +106,20 @@ class BaseDatos extends Dexie {
       partidos: "id, fecha",
       eventos: "id, partidoId",
       analisis: "id, partidoId, creado",
+    });
+    // v6: vídeos recortados de cada jugada (los recorta la IA al analizar).
+    this.version(6).stores({
+      pizarras: "id, modificada, tipo",
+      miniaturas: "id",
+      ajustes: "clave",
+      carpetas: "id, creada",
+      clips: "id, carpetaId, creado, partidoId",
+      videosClip: "id",
+      miniaturasClip: "id",
+      partidos: "id, fecha",
+      eventos: "id, partidoId",
+      analisis: "id, partidoId, creado",
+      videosJugada: "id, partidoId",
     });
   }
 }

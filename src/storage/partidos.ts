@@ -17,8 +17,9 @@ export async function guardarPartido(p: Partido): Promise<void> {
 
 export async function borrarPartido(id: string): Promise<void> {
   const b = bd();
-  await b.transaction("rw", b.partidos, b.eventos, async () => {
+  await b.transaction("rw", b.partidos, b.eventos, b.videosJugada, async () => {
     await b.eventos.where("partidoId").equals(id).delete();
+    await b.videosJugada.where("partidoId").equals(id).delete();
     await b.partidos.delete(id);
   });
 }
@@ -43,16 +44,52 @@ export async function reemplazarEventosIA(
   nuevos: readonly Evento[],
 ): Promise<void> {
   const b = bd();
-  await b.transaction("rw", b.eventos, async () => {
-    await b.eventos
+  await b.transaction("rw", b.eventos, b.videosJugada, async () => {
+    const viejas = await b.eventos
       .where("partidoId")
       .equals(partidoId)
       .filter((e) => e.parte === parte && e.fuente === "ia")
-      .delete();
+      .primaryKeys();
+    await b.eventos.bulkDelete(viejas);
+    await b.videosJugada.bulkDelete(viejas);
     await b.eventos.bulkPut([...nuevos]);
   });
 }
 
 export async function borrarEvento(id: string): Promise<void> {
-  await bd().eventos.delete(id);
+  const b = bd();
+  await b.transaction("rw", b.eventos, b.videosJugada, async () => {
+    await b.eventos.delete(id);
+    await b.videosJugada.delete(id);
+  });
+}
+
+/**
+ * Vídeo recortado de una jugada (lo guarda la IA al analizar, o al marcarla con el vídeo). Si la
+ * jugada se borró mientras se recortaba, no se guarda.
+ */
+export async function guardarVideoJugada(
+  id: string,
+  partidoId: string,
+  video: Blob,
+  miniatura: Blob | null,
+): Promise<void> {
+  const b = bd();
+  await b.transaction("rw", b.eventos, b.videosJugada, async () => {
+    if (!(await b.eventos.get(id))) return;
+    await b.videosJugada.put({ id, partidoId, video, miniatura });
+  });
+}
+
+export async function videoDeJugada(
+  id: string,
+): Promise<{ video: Blob; miniatura: Blob | null } | null> {
+  const r = await bd().videosJugada.get(id);
+  return r ? { video: r.video, miniatura: r.miniatura } : null;
+}
+
+/** Miniaturas de las jugadas de un partido que tienen su vídeo recortado (id → imagen o null). */
+export async function jugadasConVideo(partidoId: string): Promise<Map<string, Blob | null>> {
+  const regs = await bd().videosJugada.where("partidoId").equals(partidoId).toArray();
+  return new Map(regs.map((r) => [r.id, r.miniatura]));
 }

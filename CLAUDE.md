@@ -383,6 +383,15 @@ siempre. Portátil: V, A, P, espacio, Ctrl+Z / Ctrl+Shift+Z, rueda para zoom.
     (`nombreDeFiltro` en `core/partidos/buscar`) y al pack del partido. El vídeo de la parte debe
     estar elegido en la sesión (si no, lo pide). Las listas se recargan con
     `store/cambiosPartido` al guardar clips o análisis.
+  - **Cada jugada queda recortada** (Darío: «cuando le dé a ver me salga el vídeo, que la IA me lo
+    haya recortado»): Dexie v6 `videosJugada` (id = jugada, partidoId, MP4 copiado sin recodificar
+    de 8 s antes a 4 s después —`tramoDeJugada` en `core/clips/clip`—, miniatura). La IA los
+    recorta al terminar de mirar cada parte («Recortando los clips… n de N»,
+    `ui/partidos/recortarJugadas`); las marcadas a mano con el vídeo, al marcarlas. En la lista,
+    cada jugada con clip lleva su miniatura; «Ver» abre ese clip (se reproduce solo, con el tramo
+    entero marcado: `abrir(..., { reproducir, entero })`) y «Guardar como clip» lo copia a la
+    carpeta, sin el vídeo del partido. Se borran con la jugada, al reanalizar la parte o con el
+    partido. Ocupan espacio en el dispositivo.
   - Resumen de grupo (`core/analista/grupo.ts`): cuántas, cómo acabaron (pérdida ≤ 10 s, tiro ≤
     20 s, tiro rival ≤ 20 s) y lo mismo por etiqueta («Con «conducción»: 7; 5 acabaron en
     pérdida»). Etiquetas rápidas: central conduce, pase al portero, por dentro, por banda, balón

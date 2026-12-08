@@ -521,6 +521,11 @@ function Visor({ media }: { media: MediaAbierta }) {
               setPropio({ ancho: v.videoWidth, alto: v.videoHeight });
               setDuracion(v.duration);
               if (media.tramo) v.currentTime = media.tramo.inicio;
+              if (media.entero) {
+                setInicio(0);
+                setFin(v.duration);
+              }
+              if (media.reproducir) void v.play().catch(() => undefined);
             }}
             onTimeUpdate={(e) => setTiempo(e.currentTarget.currentTime)}
             onSeeked={(e) => setTiempo(e.currentTarget.currentTime)}

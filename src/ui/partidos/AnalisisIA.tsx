@@ -8,10 +8,12 @@ import { useVideosPartido } from "@/store/videosPartido";
 import type { EquipoVisto } from "@/core/vision/equipos";
 import type { Calidad } from "@/vision/analizarVideo";
 import { mantenerPantallaEncendida } from "@/export/guardar";
+import { useCambiosPartido } from "@/store/cambiosPartido";
 import { Boton } from "../Boton";
 import { relojMs } from "../reloj";
 import { IconoAsistente } from "../iconos";
 import { SelectorColor, Segmentos } from "./comun";
+import { esJugada, recortarJugadas } from "./recortarJugadas";
 
 interface Informe {
   readonly parte: Parte;
@@ -59,6 +61,8 @@ export function AnalisisIA({
     parte: Parte;
     f: number;
     quedanS: number | null;
+    /** Después de mirar el vídeo, la IA recorta el clip de cada jugada. */
+    recorte?: { hechos: number; total: number };
   } | null>(null);
   const [informes, setInformes] = useState<Informe[]>([]);
   const [error, setError] = useState<string | null>(null);
@@ -138,6 +142,33 @@ export function AnalisisIA({
               : {}),
         });
         setInformes([...nuevosInformes]);
+        // Recorta y guarda el clip de cada jugada: «Ver» funcionará sin volver a elegir el vídeo.
+        const jugadas = nuevos.filter(esJugada);
+        if (jugadas.length > 0) {
+          const total = jugadas.length;
+          setProgreso({ parte, f: 0, quedanS: null, recorte: { hechos: 0, total } });
+          const hechos = await recortarJugadas(
+            videos[parte]!.archivo,
+            partido.id,
+            jugadas,
+            r.duracion,
+            {
+              senal: control.signal,
+              alProgreso: (h, t) =>
+                setProgreso({ parte, f: h / t, quedanS: null, recorte: { hechos: h, total: t } }),
+            },
+          );
+          useCambiosPartido.getState().avisar();
+          const ultimo = nuevosInformes.pop()!;
+          nuevosInformes.push({
+            ...ultimo,
+            lineas: [
+              ...ultimo.lineas,
+              `He recortado ${hechos} clips de jugadas: dale a «Ver» en «Jugadas y clips».`,
+            ],
+          });
+          setInformes([...nuevosInformes]);
+        }
       }
     } catch (e) {
       setError(
@@ -206,7 +237,9 @@ export function AnalisisIA({
       ) : progreso ? (
         <div className="flex flex-col gap-1.5" role="status">
           <span className="text-[14px]">
-            Analizando la {progreso.parte}ª parte… {Math.round(progreso.f * 100)} %
+            {progreso.recorte
+              ? `Recortando los clips de las jugadas de la ${progreso.parte}ª parte… ${progreso.recorte.hechos} de ${progreso.recorte.total}`
+              : `Analizando la ${progreso.parte}ª parte… ${Math.round(progreso.f * 100)} %`}
             {progreso.quedanS !== null && ` · quedan unos ${tiempoRestante(progreso.quedanS)}`}
           </span>
           <div className="h-2 overflow-hidden rounded-full bg-white/10">
