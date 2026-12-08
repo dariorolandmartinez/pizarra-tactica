@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { duracionTotal } from "@/core/engine/animacion";
 import {
   bordeDe,
   camaraEditor,
@@ -10,6 +11,7 @@ import {
 } from "@/core/geometry/camaraEditor";
 import type { Vec2 } from "@/core/geometry/vec";
 import {
+  actualizarFicha,
   actualizarTexto,
   anadirTexto,
   borrar,
@@ -19,18 +21,31 @@ import {
   estaVacia,
   vaciar,
 } from "@/core/model/operaciones";
-import { factorTamano, type Texto } from "@/core/model/pizarra";
-import { compartir, descargar, nombreArchivo, puedeCompartir } from "@/export/guardar";
+import { factorTamano, type Pizarra, type Texto } from "@/core/model/pizarra";
+import { resolucionesPara } from "@/export/configuracion";
+import {
+  aNombreDeArchivo,
+  compartir,
+  descargar,
+  nombreArchivo,
+  puedeCompartir,
+} from "@/export/guardar";
 import { instalarBloqueoGestos } from "@/input/bloqueoGestos";
 import { accionDeTecla, empujonEnMetros } from "@/input/teclado";
 import EditorKonva from "@/render/EditorKonva";
-import { exportarImagen } from "@/render/pintarPizarra";
+import { crearPintorVideo, exportarImagen, tamanoParaVista } from "@/render/pintarPizarra";
 import { COLORES } from "@/render/pintores";
 import { cajaTexto } from "@/render/pintoresPizarra";
 import { iniciarAutoguardado } from "@/storage/autoguardado";
+import { useExportacion } from "@/store/exportacion";
 import { usePizarra, ZOOM_INICIAL } from "@/store/pizarra";
+import { Boton } from "../Boton";
+import { DialogoExportacion } from "../DialogoExportacion";
+import { navegar } from "../rutas";
 import { useTamano } from "../useTamano";
+import { BarraPasos } from "./BarraPasos";
 import { BarraSuperior } from "./BarraSuperior";
+import { DialogoFicha } from "./DialogoFicha";
 import { DialogoTexto } from "./DialogoTexto";
 import { Paleta, type Categoria } from "./Paleta";
 import { PanelSeleccion } from "./PanelSeleccion";
@@ -40,6 +55,7 @@ import { SelectorCampo } from "./SelectorCampo";
 const HOLGURA = 8;
 /** Franja reservada encima de la paleta para el panel de selección o la pista. */
 const ALTO_FILA_PANEL = 60;
+const FPS_VIDEO = 30;
 
 /** Mueve un texto nuevo lo justo para que no se salga del campo por los lados. */
 function encajarTexto(t: Texto, orientacion: OrientacionEfectiva): Texto {
@@ -55,15 +71,24 @@ function encajarTexto(t: Texto, orientacion: OrientacionEfectiva): Texto {
     : { ...t, y: lim(t.y, campo.ancho) };
 }
 
+/** Miniatura apaisada para la tarjeta de la biblioteca. */
+function crearMiniatura(doc: Pizarra): Promise<Blob> {
+  const o = orientacionEfectiva("auto", 16, 10, rectVisible(doc.campo, doc.vista));
+  return exportarImagen(doc, o, 0, 480);
+}
+
 type DialogoTextoAbierto = { modo: "nuevo"; pos: Vec2 } | { modo: "editar"; id: string } | null;
 
-export default function EditorApp() {
+export default function EditorApp({ id }: { id: string }) {
   const doc = usePizarra((s) => s.doc);
   const cargada = usePizarra((s) => s.cargada);
+  const noEncontrada = usePizarra((s) => s.noEncontrada);
   const seleccion = usePizarra((s) => s.seleccion);
   const herramienta = usePizarra((s) => s.herramienta);
+  const reproduciendo = usePizarra((s) => s.reproduciendo);
   const [categoria, setCategoria] = useState<Categoria>("jugadores");
   const [selectorCampo, setSelectorCampo] = useState(false);
+  const [ficha, setFicha] = useState(false);
   const [dialogoTexto, setDialogoTexto] = useState<DialogoTextoAbierto>(null);
   const [aviso, setAviso] = useState<{ texto: string; deshacer?: boolean } | null>(null);
 
@@ -97,27 +122,30 @@ export default function EditorApp() {
     usePizarra.getState().fijarZoom(ZOOM_INICIAL);
   }, [orientacion, ancho, alto]);
 
-  useEffect(() => iniciarAutoguardado(), []);
+  useEffect(() => iniciarAutoguardado(id, crearMiniatura), [id]);
   useEffect(() => instalarBloqueoGestos(), []);
 
   useEffect(() => {
     if (!aviso) return;
-    const t = setTimeout(() => setAviso(null), aviso.deshacer ? 5000 : 2200);
+    const t = setTimeout(() => setAviso(null), aviso.deshacer ? 5000 : 2600);
     return () => clearTimeout(t);
   }, [aviso]);
 
   const alVaciar = useCallback(() => {
     const s = usePizarra.getState();
-    if (estaVacia(s.doc)) return;
+    if (estaVacia(s.doc) && s.doc.pasos.length === 1) return;
     s.aplicar(vaciar, null);
+    s.fijarPaso(0);
     setAviso({ texto: "Pizarra vaciada", deshacer: true });
   }, []);
 
   const alExportarImagen = useCallback(async () => {
     const s = usePizarra.getState();
     try {
-      const blob = await exportarImagen(s.doc, orientacion);
-      const archivo = new File([blob], nombreArchivo(new Date(), "png", "pizarra"), {
+      const blob = await exportarImagen(s.doc, orientacion, s.pasoActual);
+      const prefijo = aNombreDeArchivo(s.doc.nombre);
+      const sufijo = s.doc.pasos.length > 1 ? `-paso${s.pasoActual + 1}` : "";
+      const archivo = new File([blob], nombreArchivo(new Date(), "png", prefijo + sufijo), {
         type: "image/png",
       });
       const tactil = window.matchMedia("(pointer: coarse)").matches;
@@ -136,15 +164,33 @@ export default function EditorApp() {
     }
   }, [orientacion]);
 
+  const alExportarVideo = useCallback(() => {
+    const s = usePizarra.getState();
+    if (s.doc.pasos.length < 2) {
+      setAviso({ texto: "Añade al menos un paso más para hacer un vídeo" });
+      return;
+    }
+    s.fijarReproduciendo(false);
+    const { aspecto } = tamanoParaVista(s.doc, orientacion, 1000);
+    void useExportacion.getState().exportar(crearPintorVideo(s.doc, orientacion), {
+      duracionS: duracionTotal(s.doc),
+      fps: FPS_VIDEO,
+      resoluciones: resolucionesPara(aspecto),
+      prefijo: aNombreDeArchivo(s.doc.nombre),
+    });
+  }, [orientacion]);
+
   // Atajos de teclado (portátil).
   useEffect(() => {
     const alTeclear = (e: KeyboardEvent) => {
       const destino = e.target as HTMLElement | null;
       if (destino && (destino.tagName === "INPUT" || destino.tagName === "TEXTAREA")) return;
+      if (document.querySelector('[role="dialog"]')) return;
       const accion = accionDeTecla(e);
       if (!accion) return;
       const s = usePizarra.getState();
       e.preventDefault();
+      if (s.reproduciendo && accion.tipo !== "reproducir" && accion.tipo !== "escape") return;
       switch (accion.tipo) {
         case "deshacer":
           return s.deshacer();
@@ -156,16 +202,20 @@ export default function EditorApp() {
         case "duplicar":
           if (s.seleccion) {
             const f = factorTamano(s.doc.campo) * 2.5;
-            const { receta, nuevos } = duplicar(s.doc, [s.seleccion], { x: f, y: f });
+            const { receta, nuevos } = duplicar(s.doc, [s.seleccion], { x: f, y: f }, s.pasoActual);
             s.aplicar(receta, nuevos[0] ?? null);
           }
           return;
         case "escape":
-          if (s.herramienta.tipo !== "mover") s.fijarHerramienta({ tipo: "mover" });
+          if (s.reproduciendo) s.fijarReproduciendo(false);
+          else if (s.herramienta.tipo !== "mover") s.fijarHerramienta({ tipo: "mover" });
           else s.seleccionar(null);
           return;
         case "mover":
           return s.fijarHerramienta({ tipo: "mover" });
+        case "reproducir":
+          if (s.doc.pasos.length > 1) s.fijarReproduciendo(!s.reproduciendo);
+          return;
         case "empujar":
           if (s.seleccion) {
             const paso = 0.5 * factorTamano(s.doc.campo);
@@ -173,6 +223,7 @@ export default function EditorApp() {
               desplazar(
                 [s.seleccion],
                 empujonEnMetros(accion.dx, accion.dy, orientacion === "vertical", paso),
+                s.pasoActual,
               ),
             );
           }
@@ -185,6 +236,19 @@ export default function EditorApp() {
 
   const textoEnEdicion =
     dialogoTexto?.modo === "editar" ? doc.textos.find((t) => t.id === dialogoTexto.id) : undefined;
+
+  if (noEncontrada) {
+    return (
+      <div className="fixed inset-0 grid place-items-center bg-[#0f2a17] p-6 text-center text-white">
+        <div className="flex flex-col items-center gap-4">
+          <p className="text-lg">Este ejercicio no está guardado en este dispositivo.</p>
+          <Boton variante="principal" onClick={() => navegar({ vista: "biblioteca" })}>
+            Ir a mis ejercicios
+          </Boton>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div
@@ -201,7 +265,7 @@ export default function EditorApp() {
           alPedirTexto={(pos) => setDialogoTexto({ modo: "nuevo", pos })}
         />
       ) : (
-        <div className="grid h-full place-items-center text-white/70">Cargando pizarra…</div>
+        <div className="grid h-full place-items-center text-white/70">Cargando ejercicio…</div>
       )}
 
       <div
@@ -211,8 +275,11 @@ export default function EditorApp() {
       >
         <div className="w-full max-w-[1100px]">
           <BarraSuperior
+            alVolver={() => navegar({ vista: "biblioteca" })}
+            alAbrirFicha={() => setFicha(true)}
             alAbrirCampo={() => setSelectorCampo(true)}
             alExportarImagen={() => void alExportarImagen()}
+            alExportarVideo={alExportarVideo}
             alVaciar={alVaciar}
           />
         </div>
@@ -222,17 +289,20 @@ export default function EditorApp() {
         className="pointer-events-none absolute inset-x-0 flex flex-col-reverse items-center gap-2 px-2"
         style={{ bottom: altoInferior + 4, minHeight: ALTO_FILA_PANEL }}
       >
-        {seleccion ? (
-          <PanelSeleccion alEditarTexto={(id) => setDialogoTexto({ modo: "editar", id })} />
-        ) : (
-          herramienta.tipo !== "mover" && <Pista />
-        )}
+        {!reproduciendo &&
+          (seleccion ? (
+            <PanelSeleccion
+              alEditarTexto={(idTexto) => setDialogoTexto({ modo: "editar", id: idTexto })}
+            />
+          ) : (
+            herramienta.tipo !== "mover" && <Pista />
+          ))}
         {aviso && (
           <div
             role="status"
             className="pointer-events-auto flex items-center gap-2 rounded-full bg-emerald-500 py-1 pr-1 pl-4 text-[14px] font-semibold text-slate-950 shadow-lg"
           >
-            {aviso.texto}
+            <span className="py-1.5">{aviso.texto}</span>
             {aviso.deshacer && (
               <button
                 type="button"
@@ -251,13 +321,38 @@ export default function EditorApp() {
 
       <div
         ref={refInferior}
-        className="pointer-events-none absolute inset-x-0 bottom-0 flex justify-center px-2"
+        className="pointer-events-none absolute inset-x-0 bottom-0 flex flex-col items-center gap-1.5 px-2"
         style={{ paddingBottom: `calc(${HOLGURA}px + env(safe-area-inset-bottom))` }}
       >
-        <Paleta categoria={categoria} alCambiarCategoria={setCategoria} />
+        <BarraPasos />
+        <div
+          className={reproduciendo ? "pointer-events-none w-full opacity-40 sm:w-auto" : "contents"}
+        >
+          <Paleta categoria={categoria} alCambiarCategoria={setCategoria} />
+        </div>
       </div>
 
       {selectorCampo && <SelectorCampo alCerrar={() => setSelectorCampo(false)} />}
+      {ficha && (
+        <DialogoFicha
+          modo="editar"
+          inicial={{
+            tipo: doc.tipo,
+            nombre: doc.nombre,
+            descripcion: doc.descripcion,
+            campo: doc.campo.tipo,
+            medidas: { largo: doc.campo.largo, ancho: doc.campo.ancho },
+          }}
+          alCerrar={() => setFicha(false)}
+          alAceptar={(d) =>
+            usePizarra
+              .getState()
+              .aplicar(
+                actualizarFicha({ nombre: d.nombre, descripcion: d.descripcion, tipo: d.tipo }),
+              )
+          }
+        />
+      )}
       {dialogoTexto && (
         <DialogoTexto
           titulo={dialogoTexto.modo === "nuevo" ? "Añadir texto" : "Editar texto"}
@@ -274,6 +369,7 @@ export default function EditorApp() {
           }}
         />
       )}
+      <DialogoExportacion />
     </div>
   );
 }

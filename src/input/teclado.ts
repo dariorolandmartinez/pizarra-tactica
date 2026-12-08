@@ -6,6 +6,7 @@ export type AccionTeclado =
   | { readonly tipo: "duplicar" }
   | { readonly tipo: "escape" }
   | { readonly tipo: "mover" }
+  | { readonly tipo: "reproducir" }
   | { readonly tipo: "empujar"; readonly dx: number; readonly dy: number };
 
 export interface Tecla {
@@ -33,6 +34,7 @@ export function accionDeTecla(e: Tecla): AccionTeclado | null {
   if (e.key === "Delete" || e.key === "Backspace") return { tipo: "borrar" };
   if (e.key === "Escape") return { tipo: "escape" };
   if (k === "v") return { tipo: "mover" };
+  if (e.key === " ") return { tipo: "reproducir" };
   const f = FLECHAS[e.key];
   if (f) {
     const paso = e.shiftKey ? 5 : 1;

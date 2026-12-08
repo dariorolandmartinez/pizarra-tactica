@@ -10,8 +10,6 @@ export const TIPOS_MEDIARECORDER = [
   "video/webm",
 ] as const;
 
-const ANCHO = 1280;
-const ALTO = 720;
 const BITRATE = 5_000_000;
 
 export function hayMediaRecorder(): boolean {
@@ -38,6 +36,8 @@ export async function exportarConMediaRecorder(
   op: OpcionesExportacion,
 ): Promise<ResultadoExportacion> {
   const inicio = performance.now();
+  const ANCHO = op.resolucionPlanB?.ancho ?? 1280;
+  const ALTO = op.resolucionPlanB?.alto ?? 720;
   const mime = TIPOS_MEDIARECORDER.find((t) => MediaRecorder.isTypeSupported(t));
   if (!mime) throw new Error("MediaRecorder no admite MP4 ni WebM en este navegador");
 

@@ -16,6 +16,15 @@ import { controlDesdeMedio, puntoMedio, type Trazo } from "@/core/geometry/flech
 import type { Vec2 } from "@/core/geometry/vec";
 import { COLOR_FLECHA, ELEMENTOS, enOrdenDeDibujo, presetPorId } from "@/core/model/elementos";
 import {
+  TIEMPOS,
+  duracionTotal,
+  estadoAnimado,
+  estadoDePaso,
+  posicionesPorPaso,
+  type EstadoAnimado,
+  type PosicionAnimada,
+} from "@/core/engine/animacion";
+import {
   actualizarElemento,
   actualizarFlecha,
   actualizarTexto,
@@ -24,6 +33,7 @@ import {
   crearElemento,
   crearFlecha,
   desplazar,
+  moverEnPaso,
   type Receta,
 } from "@/core/model/operaciones";
 import {
@@ -32,11 +42,12 @@ import {
   marcasDe,
   type Elemento,
   type Flecha,
+  type Pizarra,
   type Texto,
   type TipoFlecha,
 } from "@/core/model/pizarra";
 import { usePizarra, ZOOM_INICIAL, type Zoom } from "@/store/pizarra";
-import { compensacion } from "./pintarPizarra";
+import { compensacion, giroDeElemento, pintarContenido } from "./pintarPizarra";
 import { pintarCampo } from "./pintores";
 import {
   cajaElemento,
@@ -86,6 +97,13 @@ export default function EditorKonva({ ancho, alto, camara, alPedirTexto }: Props
   const seleccion = usePizarra((s) => s.seleccion);
   const herramienta = usePizarra((s) => s.herramienta);
   const zoom = usePizarra((s) => s.zoom);
+  const pasoActual = usePizarra((s) => s.pasoActual);
+  const reproduciendo = usePizarra((s) => s.reproduciendo);
+  const estado = useMemo(() => estadoDePaso(doc, pasoActual), [doc, pasoActual]);
+  const previo = useMemo(
+    () => (pasoActual > 0 ? estadoDePaso(doc, pasoActual - 1) : null),
+    [doc, pasoActual],
+  );
 
   const stageRef = useRef<Konva.Stage>(null);
   const capaRef = useRef<Konva.Layer>(null);
@@ -104,8 +122,15 @@ export default function EditorKonva({ ancho, alto, camara, alPedirTexto }: Props
   const minM = herramienta.tipo === "mover" ? TACTIL_PX / px : 0;
   const borde = bordeDe(doc.campo);
   const holguras = useMemo(
-    () => holgurasTactiles([...doc.elementos, ...doc.textos], minM),
-    [doc.elementos, doc.textos, minM],
+    () =>
+      holgurasTactiles(
+        [
+          ...[...estado.posiciones].map(([id, p]) => ({ id, x: p.x, y: p.y })),
+          ...estado.textos.map(({ t }) => t),
+        ],
+        minM,
+      ),
+    [estado, minM],
   );
   const dims = dimensiones(doc.campo);
   const marcas = marcasDe(doc.campo);
@@ -286,7 +311,13 @@ export default function EditorKonva({ ancho, alto, camara, alPedirTexto }: Props
     if (dibujo) {
       const d = Math.hypot(dibujo.hasta.x - dibujo.desde.x, dibujo.hasta.y - dibujo.desde.y);
       if (d >= 1.2 * factor) {
-        const f = crearFlecha(dibujo.tipo, dibujo.desde, dibujo.hasta, COLOR_FLECHA[dibujo.tipo]);
+        const f = crearFlecha(
+          dibujo.tipo,
+          dibujo.desde,
+          dibujo.hasta,
+          COLOR_FLECHA[dibujo.tipo],
+          doc.pasos[pasoActual]?.id,
+        );
         aplicar(anadirFlecha(f), f.id);
       }
       setDibujo(null);
@@ -356,9 +387,22 @@ export default function EditorKonva({ ancho, alto, camara, alPedirTexto }: Props
         </Group>
       </Layer>
 
-      <Layer ref={capaRef}>
+      {reproduciendo && (
+        <Reproductor
+          doc={doc}
+          grupoCamara={grupoCamara}
+          px={px}
+          rotCamara={camara.rotacion}
+          alTerminar={() => {
+            st().fijarReproduciendo(false);
+            st().fijarPaso(doc.pasos.length - 1);
+          }}
+        />
+      )}
+
+      <Layer ref={capaRef} visible={!reproduciendo}>
         <Group {...grupoCamara}>
-          {doc.flechas.map((f0) => {
+          {estado.flechas.map(({ f: f0 }) => {
             const f = trazoDe(f0);
             return (
               <Shape
@@ -392,10 +436,22 @@ export default function EditorKonva({ ancho, alto, camara, alPedirTexto }: Props
             );
           })}
 
+          {previo && (
+            <Fantasmas
+              doc={doc}
+              previo={previo}
+              actual={estado}
+              factor={factor}
+              px={px}
+              rotCamara={camara.rotacion}
+            />
+          )}
+
           {enOrdenDeDibujo(doc.elementos).map((el) => (
             <NodoElemento
               key={el.id}
               el={el}
+              pos={estado.posiciones.get(el.id) ?? el}
               factor={factor}
               px={px}
               minM={holguras.get(el.id) ?? 0}
@@ -404,13 +460,18 @@ export default function EditorKonva({ ancho, alto, camara, alPedirTexto }: Props
               arrastrable={editable}
               alSeleccionar={seleccionarObjeto}
               alSoltar={(pos) =>
-                aplicar(actualizarElemento(el.id, limitarAlCampo(pos, dims, borde)))
+                aplicar(moverEnPaso(el.id, limitarAlCampo(pos, dims, borde), pasoActual))
               }
-              alTransformar={(c) => aplicar(actualizarElemento(el.id, c))}
+              alTransformar={(c) =>
+                aplicar((p) => {
+                  actualizarElemento(el.id, { escala: c.escala })(p);
+                  moverEnPaso(el.id, { x: c.x, y: c.y, rotacion: c.rotacion }, pasoActual)(p);
+                })
+              }
             />
           ))}
 
-          {doc.textos.map((t) => (
+          {estado.textos.map(({ t }) => (
             <NodoTexto
               key={t.id}
               t={t}
@@ -491,11 +552,12 @@ interface PropsNodo<T> {
   arrastrable: boolean;
   alSeleccionar: (id: string) => void;
   alSoltar: (pos: Vec2) => void;
-  alTransformar: (c: Partial<T>) => void;
+  alTransformar: (c: T) => void;
 }
 
 function NodoElemento({
   el,
+  pos,
   factor,
   px,
   minM,
@@ -505,8 +567,12 @@ function NodoElemento({
   alSeleccionar,
   alSoltar,
   alTransformar,
-}: PropsNodo<Elemento> & { el: Elemento }) {
+}: PropsNodo<{ escala: number; rotacion: number; x: number; y: number }> & {
+  el: Elemento;
+  pos: { x: number; y: number; rotacion: number };
+}) {
   const def = ELEMENTOS[el.tipo];
+  const giro = giroDeElemento(el, pos.rotacion, rotCamara);
   const { ancho: w, alto: h } = cajaElemento(el, factor);
   const comp = compensacion(rotCamara, def.derecho);
   const redondo = el.tipo === "jugador" || el.tipo === "balon" || el.tipo === "aro";
@@ -514,20 +580,20 @@ function NodoElemento({
     <Shape
       id={el.id}
       name="objeto"
-      x={el.x}
-      y={el.y}
+      x={pos.x}
+      y={pos.y}
       width={w}
       height={h}
       offsetX={w / 2}
       offsetY={h / 2}
-      rotation={el.rotacion + comp}
+      rotation={giro.nodo}
       listening={escucha}
       draggable={arrastrable}
       perfectDrawEnabled={false}
       sceneFunc={(ctx) => {
         const c = ctx._context;
         c.translate(w / 2, h / 2);
-        pintarElemento(c, el, factor, px);
+        pintarElemento(c, el, factor, px, giro.perfil);
       }}
       hitFunc={(ctx, shape) => {
         ctx.beginPath();
@@ -551,7 +617,7 @@ function NodoElemento({
         n.scaleY(1);
         alTransformar({
           escala: Math.min(5, Math.max(0.3, el.escala * s)),
-          rotacion: def.girable ? normalizarAngulo(n.rotation() - comp) : el.rotacion,
+          rotacion: def.girable ? normalizarAngulo(n.rotation() - comp) : pos.rotacion,
           x: n.x(),
           y: n.y(),
         });
@@ -571,7 +637,7 @@ function NodoTexto({
   alSeleccionar,
   alSoltar,
   alTransformar,
-}: PropsNodo<Texto> & { t: Texto }) {
+}: PropsNodo<{ escala: number; rotacion: number; x: number; y: number }> & { t: Texto }) {
   const { ancho: w, alto: h } = cajaTexto(t, factor);
   const comp = compensacion(rotCamara, true);
   return (
@@ -681,5 +747,123 @@ function AsasFlecha({
       {asa("desde", f.desde)}
       {asa("hasta", f.hasta)}
     </>
+  );
+}
+
+/**
+ * Dónde estaba cada elemento en el paso anterior (semitransparente) y la trayectoria hasta su
+ * posición actual, para ver el movimiento al editar un paso.
+ */
+function Fantasmas({
+  doc,
+  previo,
+  actual,
+  factor,
+  px,
+  rotCamara,
+}: {
+  doc: Pizarra;
+  previo: EstadoAnimado;
+  actual: EstadoAnimado;
+  factor: number;
+  px: number;
+  rotCamara: number;
+}) {
+  const movidos: Array<{ el: Elemento; a: PosicionAnimada; b: PosicionAnimada }> = [];
+  for (const el of enOrdenDeDibujo(doc.elementos)) {
+    const a = previo.posiciones.get(el.id);
+    const b = actual.posiciones.get(el.id);
+    if (
+      a &&
+      b &&
+      (Math.hypot(b.x - a.x, b.y - a.y) > 0.05 || Math.abs(b.rotacion - a.rotacion) > 0.5)
+    ) {
+      movidos.push({ el, a, b });
+    }
+  }
+  if (movidos.length === 0) return null;
+  return (
+    <Shape
+      listening={false}
+      perfectDrawEnabled={false}
+      sceneFunc={(ctx) => {
+        const c = ctx._context;
+        for (const { el, a, b } of movidos) {
+          // Trayectoria.
+          c.save();
+          c.setLineDash([0.9 * factor, 0.7 * factor]);
+          c.lineWidth = Math.max(0.18 * factor, 1.5 / px);
+          c.strokeStyle = "rgba(255,255,255,0.7)";
+          c.beginPath();
+          c.moveTo(a.x, a.y);
+          c.lineTo(b.x, b.y);
+          c.stroke();
+          c.restore();
+          // Fantasma.
+          const giro = giroDeElemento(el, a.rotacion, rotCamara);
+          c.save();
+          c.globalAlpha = 0.35;
+          c.translate(a.x, a.y);
+          c.rotate((giro.nodo * Math.PI) / 180);
+          pintarElemento(c, el, factor, px, giro.perfil);
+          c.restore();
+        }
+      }}
+    />
+  );
+}
+
+/** Capa de reproducción: pinta la animación completa con el mismo motor que el vídeo. */
+function Reproductor({
+  doc,
+  grupoCamara,
+  px,
+  rotCamara,
+  alTerminar,
+}: {
+  doc: Pizarra;
+  grupoCamara: Record<string, number>;
+  px: number;
+  rotCamara: number;
+  alTerminar: () => void;
+}) {
+  const forma = useRef<Konva.Shape>(null);
+  const estadoRef = useRef<EstadoAnimado | null>(null);
+  const terminar = useRef(alTerminar);
+  useEffect(() => {
+    terminar.current = alTerminar;
+  });
+  useEffect(() => {
+    const porPaso = posicionesPorPaso(doc);
+    const total = duracionTotal(doc);
+    let raf = 0;
+    let inicio: number | null = null;
+    const paso = (ahora: number) => {
+      inicio ??= ahora;
+      const t = (ahora - inicio) / 1000;
+      estadoRef.current = estadoAnimado(doc, Math.min(t, total), TIEMPOS, porPaso);
+      forma.current?.getLayer()?.batchDraw();
+      if (t >= total) {
+        terminar.current();
+        return;
+      }
+      raf = requestAnimationFrame(paso);
+    };
+    raf = requestAnimationFrame(paso);
+    return () => cancelAnimationFrame(raf);
+  }, [doc]);
+  return (
+    <Layer listening={false}>
+      <Group {...grupoCamara}>
+        <Shape
+          ref={forma}
+          perfectDrawEnabled={false}
+          sceneFunc={(ctx) => {
+            const e = estadoRef.current ?? estadoDePaso(doc, 0);
+            pintarContenido(ctx._context, doc, e, px, rotCamara);
+          }}
+        />
+      </Group>
+    </Layer>
   );
 }

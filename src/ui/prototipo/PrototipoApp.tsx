@@ -23,7 +23,7 @@ import { useDiagnostico } from "@/store/diagnostico";
 import { useExportacion } from "@/store/exportacion";
 import { useTamano } from "../useTamano";
 import { BarraHerramientas, type OrigenPosicion } from "./BarraHerramientas";
-import { DialogoExportacion } from "./DialogoExportacion";
+import { DialogoExportacion } from "../DialogoExportacion";
 import { IndicadorFps, PanelDiagnostico } from "./PanelDiagnostico";
 
 const BORDE_M = 2.5;

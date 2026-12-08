@@ -19,35 +19,51 @@ async function tocar(page: Page, x: number, y: number, tactil: boolean) {
   else await page.mouse.click(p.x, p.y);
 }
 
+async function crearEjercicio(page: Page, nombre = "Rondo 4 contra 2") {
+  await page.getByRole("button", { name: "Nuevo entrenamiento" }).click();
+  await page.getByLabel("Nombre").fill(nombre);
+  await page.getByLabel("Descripción").fill("Posesión y salida rápida tras robo.");
+  await page.getByRole("button", { name: "Crear y empezar" }).click();
+  await page.getByTestId("editor").waitFor();
+  await page.waitForFunction(() => window.Konva?.stages.length > 0);
+}
+
 test.beforeEach(async ({ page }) => {
   await page.goto("/");
   await page.evaluate(() => indexedDB.deleteDatabase("pizarra-tactica"));
   await page.reload();
-  await page.waitForFunction(() => window.Konva?.stages.length > 0);
+  await page.getByTestId("biblioteca").waitFor();
 });
 
-test("la pizarra empieza vacía", async ({ page }) => {
+test("la biblioteca empieza vacía y un ejercicio nuevo es de fútbol 7 y vacío", async ({
+  page,
+}) => {
+  await expect(page.getByText("Aún no tienes ejercicios")).toBeVisible();
+  await crearEjercicio(page);
   expect(await objetos(page)).toBe(0);
-  await expect(page.getByTestId("boton-campo")).toContainText("Fútbol 11");
+  await expect(page.getByTestId("boton-ficha")).toContainText("Rondo 4 contra 2");
+  await page.getByRole("button", { name: "Menú" }).click();
+  await expect(page.getByRole("menuitem", { name: /Fútbol 7/ })).toBeVisible();
 });
 
 test("añadir jugadores y material, editar, deshacer y conservar tras recargar", async ({
   page,
   hasTouch,
 }) => {
+  await crearEjercicio(page);
   const paleta = page.getByTestId("paleta");
   await paleta.getByRole("button", { name: "Azul", exact: true }).click();
-  await tocar(page, 40, 30, hasTouch);
-  await tocar(page, 40, 40, hasTouch);
+  await tocar(page, 20, 15, hasTouch);
+  await tocar(page, 20, 25, hasTouch);
   await paleta.getByRole("button", { name: "Material" }).click();
   await paleta.getByRole("button", { name: "Cono", exact: true }).click();
-  for (const x of [60, 65, 70]) await tocar(page, x, 10, hasTouch);
+  for (const x of [35, 40, 45]) await tocar(page, x, 6, hasTouch);
   await paleta.getByRole("button", { name: "Escalera", exact: true }).click();
-  await tocar(page, 70, 55, hasTouch);
+  await tocar(page, 45, 32, hasTouch);
   expect(await objetos(page)).toBe(6);
 
   await paleta.getByRole("button", { name: "Mover" }).click();
-  await tocar(page, 40, 30, hasTouch);
+  await tocar(page, 20, 15, hasTouch);
   const dorsal = page.getByLabel("Dorsal");
   await expect(dorsal).toHaveValue("1");
   await dorsal.fill("9");
@@ -61,14 +77,20 @@ test("añadir jugadores y material, editar, deshacer y conservar tras recargar",
   await page.reload();
   await page.waitForFunction(() => window.Konva?.stages.length > 0);
   await expect.poll(() => objetos(page)).toBe(6);
+
+  // Vuelve a la biblioteca y el ejercicio está en la lista.
+  await page.getByRole("button", { name: "Mis ejercicios" }).click();
+  await expect(page.locator("article")).toHaveCount(1);
+  await expect(page.locator("article")).toContainText("Rondo 4 contra 2");
 });
 
 test("dibujar una flecha de pase", async ({ page, hasTouch, context }) => {
+  await crearEjercicio(page);
   const paleta = page.getByTestId("paleta");
   await paleta.getByRole("button", { name: "Dibujo" }).click();
   await paleta.getByRole("button", { name: "Pase", exact: true }).click();
-  const a = await aPantalla(page, 30, 30);
-  const b = await aPantalla(page, 50, 40);
+  const a = await aPantalla(page, 15, 15);
+  const b = await aPantalla(page, 35, 25);
   if (hasTouch) {
     const cdp = await context.newCDPSession(page);
     await cdp.send("Input.dispatchTouchEvent", {
@@ -92,11 +114,54 @@ test("dibujar una flecha de pase", async ({ page, hasTouch, context }) => {
   await expect(page.getByTestId("panel-seleccion")).toBeVisible();
 });
 
-test("cambiar a fútbol 7 y medio campo", async ({ page }) => {
-  await page.getByTestId("boton-campo").click();
-  await page.getByRole("button", { name: /Fútbol 7/ }).click();
+test("cambiar a fútbol 11 y medio campo", async ({ page }) => {
+  await crearEjercicio(page);
+  await page.getByRole("button", { name: "Menú" }).click();
+  await page.getByRole("menuitem", { name: /Campo/ }).click();
+  await page.getByRole("button", { name: /Fútbol 11/ }).click();
   await page.getByRole("button", { name: "Medio campo" }).click();
   await page.getByRole("button", { name: "Listo" }).click();
-  await expect(page.getByTestId("boton-campo")).toContainText("Fútbol 7");
-  await expect(page.getByTestId("boton-campo")).toContainText("Medio campo");
+  await page.getByRole("button", { name: "Menú" }).click();
+  await expect(page.getByRole("menuitem", { name: /Fútbol 11 · Medio campo/ })).toBeVisible();
+});
+
+test("animación por pasos: mover en el paso 2, reproducir y exportar vídeo", async ({
+  page,
+  hasTouch,
+}) => {
+  await crearEjercicio(page);
+  const paleta = page.getByTestId("paleta");
+  await paleta.getByRole("button", { name: "Azul", exact: true }).click();
+  await tocar(page, 20, 20, hasTouch);
+  await paleta.getByRole("button", { name: "Mover" }).click();
+
+  await page.getByRole("button", { name: "Añadir paso" }).click();
+  await expect(page.getByRole("tab", { name: "Paso 2" })).toHaveAttribute("aria-selected", "true");
+  const a = await aPantalla(page, 20, 20);
+  const b = await aPantalla(page, 40, 25);
+  if (hasTouch) {
+    await page.touchscreen.tap(a.x, a.y);
+  }
+  await page.mouse.move(a.x, a.y);
+  await page.mouse.down();
+  await page.mouse.move(b.x, b.y, { steps: 10 });
+  await page.mouse.up();
+
+  // En el paso 1 sigue donde estaba.
+  await page.getByRole("tab", { name: "Paso 1" }).click();
+  const x1 = await page.evaluate(() =>
+    (window.Konva.stages[0]!.find(".objeto")[0] as { x: () => number }).x(),
+  );
+  expect(x1).toBeCloseTo(20, 0);
+
+  await page.getByRole("button", { name: "Reproducir" }).click();
+  await expect(page.getByRole("button", { name: "Detener" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Reproducir" })).toBeVisible({ timeout: 10_000 });
+  await expect(page.getByRole("tab", { name: "Paso 2" })).toHaveAttribute("aria-selected", "true");
+
+  const [descarga] = await Promise.all([
+    page.waitForEvent("download"),
+    page.getByRole("button", { name: "Exportar vídeo" }).click(),
+  ]);
+  expect(descarga.suggestedFilename()).toMatch(/^rondo-4-contra-2-\d{8}-\d{6}\.(mp4|webm)$/);
 });

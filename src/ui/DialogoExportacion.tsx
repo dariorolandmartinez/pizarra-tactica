@@ -4,7 +4,7 @@ import { useState } from "react";
 import { formatearBytes, formatearSegundos } from "@/diagnostico/informe";
 import { compartir, descargar, puedeCompartir } from "@/export/guardar";
 import { useExportacion } from "@/store/exportacion";
-import { Boton } from "../Boton";
+import { Boton } from "./Boton";
 
 function Tarjeta({ children, titulo }: { children: React.ReactNode; titulo: string }) {
   return (
@@ -49,7 +49,8 @@ export function DialogoExportacion() {
     return (
       <Tarjeta titulo="Exportando vídeo…">
         <p className="text-sm text-white/70">
-          Renderizando 10 s de animación fotograma a fotograma. No cierres ni cambies de pestaña.
+          Renderizando {fase.duracionS.toFixed(1).replace(".", ",")} s de animación fotograma a
+          fotograma. No cierres ni cambies de pestaña.
         </p>
         <div
           className="h-3 overflow-hidden rounded-full bg-white/10"
@@ -124,8 +125,8 @@ export function DialogoExportacion() {
         </ul>
       )}
       <p className="text-sm text-white/70">
-        La descarga ha empezado sola. En la tablet aparece en <strong>Descargas</strong> (y en la
-        Galería).{" "}
+        La descarga ha empezado sola: búscalo en <strong>Descargas</strong> (en el móvil y la tablet
+        también aparece en la Galería).{" "}
         {sePuedeCompartir
           ? "Con «Compartir» puedes enviarlo a WhatsApp o guardarlo en otra app."
           : ""}

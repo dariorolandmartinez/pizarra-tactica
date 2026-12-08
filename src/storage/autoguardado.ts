@@ -1,33 +1,44 @@
-import { crearPizarraVacia } from "@/core/model/pizarra";
+import type { Pizarra } from "@/core/model/pizarra";
 import { usePizarra } from "@/store/pizarra";
-import { cargarUltimaPizarra, guardarPizarra, pedirAlmacenamientoPersistente } from "./db";
+import {
+  cargarEjercicio,
+  guardarEjercicio,
+  guardarMiniatura,
+  pedirAlmacenamientoPersistente,
+} from "./db";
 
 const ESPERA_MS = 600;
 
 /**
- * Carga la última pizarra al arrancar y guarda cada cambio (con un pequeño retardo, y al
- * ocultar la página). Devuelve una función que lo detiene.
+ * Abre el ejercicio `id` y guarda cada cambio (con un pequeño retardo, y al ocultar la página),
+ * junto con su miniatura para la biblioteca. Devuelve una función que lo detiene.
  */
-export function iniciarAutoguardado(): () => void {
+export function iniciarAutoguardado(
+  id: string,
+  crearMiniatura?: (doc: Pizarra) => Promise<Blob>,
+): () => void {
   let temporizador: ReturnType<typeof setTimeout> | null = null;
   let activo = true;
 
   const guardarAhora = async () => {
     if (temporizador) clearTimeout(temporizador);
     temporizador = null;
-    const { doc, guardado, fijarGuardado } = usePizarra.getState();
-    if (guardado !== "pendiente") return;
+    const { doc, guardado, fijarGuardado, cargada } = usePizarra.getState();
+    if (!cargada || guardado !== "pendiente" || doc.id !== id) return;
     try {
-      await guardarPizarra(doc);
-      // Solo marcar guardado si no ha habido cambios mientras se guardaba.
+      await guardarEjercicio(doc);
       if (usePizarra.getState().doc === doc) fijarGuardado("guardado");
+      if (crearMiniatura) {
+        const mini = await crearMiniatura(doc).catch(() => null);
+        if (mini) await guardarMiniatura(doc.id, mini);
+      }
     } catch {
       fijarGuardado("error");
     }
   };
 
   const desuscribir = usePizarra.subscribe((s, previo) => {
-    if (!activo || !s.cargada || s.doc === previo.doc) return;
+    if (!activo || !s.cargada || s.doc === previo.doc || s.guardado !== "pendiente") return;
     if (temporizador) clearTimeout(temporizador);
     temporizador = setTimeout(() => void guardarAhora(), ESPERA_MS);
   });
@@ -38,15 +49,25 @@ export function iniciarAutoguardado(): () => void {
   document.addEventListener("visibilitychange", alOcultar);
   window.addEventListener("pagehide", alOcultar);
 
+  usePizarra.getState().descargar();
   void (async () => {
-    let doc = null;
     try {
-      doc = await cargarUltimaPizarra();
+      const doc = await cargarEjercicio(id);
+      if (!activo) return;
+      if (doc) {
+        usePizarra.getState().cargar(doc);
+        // Miniatura al abrir (los ejercicios migrados o copiados pueden no tenerla).
+        if (crearMiniatura) {
+          void crearMiniatura(doc)
+            .then((mini) => guardarMiniatura(doc.id, mini))
+            .catch(() => undefined);
+        }
+      } else {
+        usePizarra.getState().marcarNoEncontrada();
+      }
     } catch {
-      usePizarra.getState().fijarGuardado("error");
+      if (activo) usePizarra.getState().marcarNoEncontrada();
     }
-    if (!activo) return;
-    usePizarra.getState().cargar(doc ?? crearPizarraVacia());
     void pedirAlmacenamientoPersistente();
   })();
 

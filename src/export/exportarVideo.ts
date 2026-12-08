@@ -1,4 +1,10 @@
-import { configuracionesAdmitidas, probarH264, type PruebaH264 } from "./configuracion";
+import {
+  configuracionesAdmitidas,
+  probarH264,
+  RESOLUCIONES_16_9,
+  type PruebaH264,
+  type Resolucion,
+} from "./configuracion";
 import { exportarConMediaRecorder, hayMediaRecorder } from "./mediarecorder";
 import {
   esCancelacion,
@@ -14,6 +20,8 @@ export interface OpcionesExportarVideo extends OpcionesExportacion {
   readonly forzarPlanB?: boolean;
   /** Resultados de isConfigSupported ya calculados (si no, se calculan aquí). */
   readonly pruebasH264?: readonly PruebaH264[];
+  /** Resoluciones a probar, de mayor a menor (16:9 por defecto). */
+  readonly resoluciones?: readonly Resolucion[];
 }
 
 const MAX_INTENTOS_WEBCODECS = 2;
@@ -30,7 +38,7 @@ export async function exportarVideo(op: OpcionesExportarVideo): Promise<Resultad
   } else if (!hayWebCodecs()) {
     avisos.push("Este navegador no tiene WebCodecs: se usa MediaRecorder.");
   } else {
-    const pruebas = op.pruebasH264 ?? (await probarH264(op.fps));
+    const pruebas = op.pruebasH264 ?? (await probarH264(op.fps, op.resoluciones));
     const admitidas = configuracionesAdmitidas(pruebas);
     if (admitidas.length === 0) {
       avisos.push("WebCodecs no admite ninguna configuración H.264: se usa MediaRecorder.");
@@ -53,6 +61,10 @@ export async function exportarVideo(op: OpcionesExportarVideo): Promise<Resultad
       [...avisos, "MediaRecorder tampoco está disponible: no se puede exportar vídeo."].join(" "),
     );
   }
-  const r = await exportarConMediaRecorder(op);
+  const planB = (op.resoluciones ?? RESOLUCIONES_16_9).at(-1);
+  const r = await exportarConMediaRecorder({
+    ...op,
+    resolucionPlanB: planB ? { ancho: planB.ancho, alto: planB.alto } : undefined,
+  });
   return { ...r, avisos: [...avisos, ...r.avisos] };
 }

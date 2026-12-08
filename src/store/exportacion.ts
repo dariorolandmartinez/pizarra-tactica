@@ -1,12 +1,13 @@
 import { create } from "zustand";
 import { mantenerPantallaEncendida, nombreArchivo, descargar } from "@/export/guardar";
 import { esCancelacion, mensajeDeError, type ResultadoExportacion } from "@/export/tipos";
+import type { Resolucion } from "@/export/configuracion";
 import type { PintorDeFotograma } from "@/render/pintorEscena";
 import { useDiagnostico } from "./diagnostico";
 
 export type FaseExportacion =
   | { readonly tipo: "inactiva" }
-  | { readonly tipo: "exportando"; readonly progreso: number }
+  | { readonly tipo: "exportando"; readonly progreso: number; readonly duracionS: number }
   | {
       readonly tipo: "lista";
       readonly resultado: ResultadoExportacion;
@@ -20,7 +21,12 @@ interface EstadoExportacion {
   fase: FaseExportacion;
   exportar: (
     pintar: PintorDeFotograma,
-    opciones: { duracionS: number; fps: number },
+    opciones: {
+      duracionS: number;
+      fps: number;
+      resoluciones?: readonly Resolucion[];
+      prefijo?: string;
+    },
   ) => Promise<void>;
   cancelar: () => void;
   cerrar: () => void;
@@ -31,10 +37,10 @@ let controlador: AbortController | null = null;
 export const useExportacion = create<EstadoExportacion>()((set, get) => ({
   fase: { tipo: "inactiva" },
 
-  exportar: async (pintar, { duracionS, fps }) => {
+  exportar: async (pintar, { duracionS, fps, resoluciones, prefijo }) => {
     if (get().fase.tipo === "exportando") return;
     controlador = new AbortController();
-    set({ fase: { tipo: "exportando", progreso: 0 } });
+    set({ fase: { tipo: "exportando", progreso: 0, duracionS } });
     const liberarPantalla = await mantenerPantallaEncendida();
     const diag = useDiagnostico.getState();
     let ultimo = 0;
@@ -47,16 +53,18 @@ export const useExportacion = create<EstadoExportacion>()((set, get) => ({
         pintar,
         signal: controlador.signal,
         forzarPlanB: diag.forzarPlanB,
-        pruebasH264: diag.pruebasH264 ?? undefined,
+        // Las pruebas guardadas son de 16:9; con otras resoluciones se prueban de nuevo.
+        pruebasH264: resoluciones ? undefined : (diag.pruebasH264 ?? undefined),
+        resoluciones,
         alProgresar: (p) => {
           // Limitar renders de React: solo cambios de 1 %.
           if (Math.abs(p - ultimo) >= 0.01 || p === 1) {
             ultimo = p;
-            set({ fase: { tipo: "exportando", progreso: p } });
+            set({ fase: { tipo: "exportando", progreso: p, duracionS } });
           }
         },
       });
-      const nombre = nombreArchivo(new Date(), resultado.extension);
+      const nombre = nombreArchivo(new Date(), resultado.extension, prefijo);
       const archivo = new File([resultado.blob], nombre, { type: resultado.mime });
       useDiagnostico.getState().registrarExportacion({
         metodo: resultado.metodo,

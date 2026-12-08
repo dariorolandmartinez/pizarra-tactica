@@ -142,3 +142,47 @@ export const IconoCheck = () => (
     <path d="M20 6 9 17l-5-5" />
   </Icono>
 );
+export const IconoPlay = () => (
+  <Icono>
+    <path d="M7 4.5v15l12-7.5z" fill="currentColor" />
+  </Icono>
+);
+export const IconoStop = () => (
+  <Icono>
+    <rect x="6" y="6" width="12" height="12" rx="1.5" fill="currentColor" />
+  </Icono>
+);
+export const IconoVolver = () => (
+  <Icono>
+    <path d="M15 18 9 12l6-6" />
+  </Icono>
+);
+export const IconoVideo = () => (
+  <Icono>
+    <rect x="2.5" y="6" width="13" height="12" rx="2" />
+    <path d="m15.5 10.5 6-3.5v10l-6-3.5" />
+  </Icono>
+);
+export const IconoReloj = () => (
+  <Icono>
+    <circle cx="12" cy="13" r="8" />
+    <path d="M12 9v4l2.5 2.5M9.5 2.5h5" />
+  </Icono>
+);
+export const IconoPerfil = () => (
+  <Icono>
+    <circle cx="10" cy="12" r="6" />
+    <path d="M16 12h6M19 9l3 3-3 3" />
+  </Icono>
+);
+export const IconoCapas = () => (
+  <Icono>
+    <path d="m12 3 9 5-9 5-9-5z" />
+    <path d="m3 13 9 5 9-5" />
+  </Icono>
+);
+export const IconoAnadir = () => (
+  <Icono>
+    <path d="M12 5v14M5 12h14" />
+  </Icono>
+);

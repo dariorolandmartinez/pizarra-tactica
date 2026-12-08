@@ -37,6 +37,10 @@ describe("atajos de teclado", () => {
     });
   });
 
+  it("Espacio reproduce la animación", () => {
+    expect(accionDeTecla(t(" "))).toEqual({ tipo: "reproducir" });
+  });
+
   it("ignora teclas sin atajo", () => {
     expect(accionDeTecla(t("q"))).toBeNull();
     expect(accionDeTecla(t("v", { ctrlKey: true }))).toBeNull();

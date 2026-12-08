@@ -1,8 +1,7 @@
 "use client";
 
-import Link from "next/link";
 import { useState, type ReactNode } from "react";
-import { CAMPOS } from "@/core/model/pizarra";
+import { CAMPOS, TIPOS_EJERCICIO } from "@/core/model/pizarra";
 import { usePizarra } from "@/store/pizarra";
 import {
   IconoCampo,
@@ -11,6 +10,8 @@ import {
   IconoImagen,
   IconoMas,
   IconoRehacer,
+  IconoVideo,
+  IconoVolver,
 } from "../iconos";
 
 function BotonIcono({
@@ -33,10 +34,10 @@ function BotonIcono({
       disabled={desactivado}
       aria-label={etiqueta}
       title={etiqueta}
-      className="inline-flex h-11 min-w-11 items-center justify-center gap-1.5 rounded-xl px-2.5 text-[14px] font-semibold text-white transition-colors hover:bg-white/10 active:bg-white/20 disabled:opacity-35"
+      className="inline-flex h-11 min-w-10 shrink-0 items-center justify-center gap-1.5 rounded-xl px-2 text-[14px] font-semibold text-white transition-colors hover:bg-white/10 active:bg-white/20 disabled:opacity-35 sm:min-w-11 sm:px-2.5"
     >
       {children}
-      {conTexto && <span className="hidden md:inline">{conTexto}</span>}
+      {conTexto && <span className="hidden lg:inline">{conTexto}</span>}
     </button>
   );
 }
@@ -48,13 +49,42 @@ const TEXTO_GUARDADO = {
   error: "No se pudo guardar",
 } as const;
 
+function ElementoMenu({
+  children,
+  onClick,
+  peligro = false,
+}: {
+  children: ReactNode;
+  onClick: () => void;
+  peligro?: boolean;
+}) {
+  return (
+    <button
+      role="menuitem"
+      type="button"
+      className={`min-h-11 rounded-xl px-3 text-left text-[15px] hover:bg-white/10 active:bg-white/20 ${
+        peligro ? "text-red-200" : "text-white"
+      }`}
+      onClick={onClick}
+    >
+      {children}
+    </button>
+  );
+}
+
 export function BarraSuperior({
+  alVolver,
+  alAbrirFicha,
   alAbrirCampo,
   alExportarImagen,
+  alExportarVideo,
   alVaciar,
 }: {
+  alVolver: () => void;
+  alAbrirFicha: () => void;
   alAbrirCampo: () => void;
   alExportarImagen: () => void;
+  alExportarVideo: () => void;
   alVaciar: () => void;
 }) {
   const doc = usePizarra((s) => s.doc);
@@ -62,6 +92,7 @@ export function BarraSuperior({
   const hayFuturo = usePizarra((s) => s.futuro.length > 0);
   const guardado = usePizarra((s) => s.guardado);
   const zoom = usePizarra((s) => s.zoom);
+  const reproduciendo = usePizarra((s) => s.reproduciendo);
   const { deshacer, rehacer, fijarZoom } = usePizarra.getState();
   const [menu, setMenu] = useState(false);
 
@@ -70,32 +101,44 @@ export function BarraSuperior({
       ? `${doc.campo.largo} × ${doc.campo.ancho} m`
       : CAMPOS[doc.campo.tipo].nombre;
   const vista = doc.vista === "medio" ? "Medio campo" : "Completo";
+  const cerrarY = (f: () => void) => () => {
+    setMenu(false);
+    f();
+  };
 
   return (
-    <header className="pointer-events-auto relative flex items-center gap-1 rounded-2xl bg-slate-950/88 p-1 shadow-xl ring-1 ring-white/10 backdrop-blur">
-      <BotonIcono etiqueta="Menú" onClick={() => setMenu((v) => !v)}>
-        <IconoMas />
+    <header className="pointer-events-auto relative flex items-center gap-0.5 rounded-2xl bg-slate-950/88 p-1 shadow-xl ring-1 ring-white/10 backdrop-blur">
+      <BotonIcono etiqueta="Mis ejercicios" onClick={alVolver}>
+        <IconoVolver />
       </BotonIcono>
+
+      <button
+        type="button"
+        onClick={alAbrirFicha}
+        data-testid="boton-ficha"
+        className="flex h-11 min-w-0 flex-1 flex-col items-start justify-center rounded-xl px-2 text-left transition-colors hover:bg-white/10 active:bg-white/20 sm:flex-none sm:px-3"
+      >
+        <span className="w-full truncate text-[15px] leading-tight font-semibold text-white">
+          {doc.nombre}
+        </span>
+        <span className="w-full truncate text-[11px] leading-tight text-white/55">
+          {TIPOS_EJERCICIO[doc.tipo].nombre}
+          {guardado !== "sin-cambios" && ` · ${TEXTO_GUARDADO[guardado]}`}
+        </span>
+      </button>
 
       <button
         type="button"
         onClick={alAbrirCampo}
         data-testid="boton-campo"
-        className="flex h-11 min-w-0 flex-1 items-center justify-center gap-2 rounded-xl px-2 text-white transition-colors hover:bg-white/10 active:bg-white/20 sm:flex-none sm:px-3"
+        className="hidden h-11 shrink-0 items-center gap-2 rounded-xl px-3 text-white transition-colors hover:bg-white/10 active:bg-white/20 md:flex"
       >
         <IconoCampo />
-        <span className="min-w-0 truncate text-[14px] font-semibold">
+        <span className="text-[14px] font-semibold">
           {campo}
           <span className="font-normal text-white/60"> · {vista}</span>
         </span>
       </button>
-
-      <span
-        className={`hidden text-[12px] lg:inline ${guardado === "error" ? "text-red-300" : "text-white/50"}`}
-        role="status"
-      >
-        {TEXTO_GUARDADO[guardado]}
-      </span>
 
       <div className="ml-auto flex items-center gap-0.5">
         {zoom.escala > 1 && (
@@ -106,14 +149,24 @@ export function BarraSuperior({
             <IconoCentrar />
           </BotonIcono>
         )}
-        <BotonIcono etiqueta="Deshacer" onClick={deshacer} desactivado={!hayPasado}>
+        <BotonIcono
+          etiqueta="Deshacer"
+          onClick={deshacer}
+          desactivado={!hayPasado || reproduciendo}
+        >
           <IconoDeshacer />
         </BotonIcono>
-        <BotonIcono etiqueta="Rehacer" onClick={rehacer} desactivado={!hayFuturo}>
+        <BotonIcono etiqueta="Rehacer" onClick={rehacer} desactivado={!hayFuturo || reproduciendo}>
           <IconoRehacer />
         </BotonIcono>
         <BotonIcono etiqueta="Guardar imagen" onClick={alExportarImagen} conTexto="Imagen">
           <IconoImagen />
+        </BotonIcono>
+        <BotonIcono etiqueta="Exportar vídeo" onClick={alExportarVideo} conTexto="Vídeo">
+          <IconoVideo />
+        </BotonIcono>
+        <BotonIcono etiqueta="Menú" onClick={() => setMenu((v) => !v)}>
+          <IconoMas />
         </BotonIcono>
       </div>
 
@@ -122,41 +175,20 @@ export function BarraSuperior({
           <div className="fixed inset-0 z-40" onPointerDown={() => setMenu(false)} />
           <div
             role="menu"
-            className="absolute top-full left-0 z-50 mt-2 flex w-64 flex-col gap-1 rounded-2xl bg-slate-900 p-2 text-white shadow-2xl ring-1 ring-white/10"
+            className="absolute top-full right-0 z-50 mt-2 flex w-64 flex-col gap-1 rounded-2xl bg-slate-900 p-2 text-white shadow-2xl ring-1 ring-white/10"
           >
-            <button
-              role="menuitem"
-              type="button"
-              className="min-h-11 rounded-xl px-3 text-left text-[15px] hover:bg-white/10 active:bg-white/20"
-              onClick={() => {
-                setMenu(false);
-                alAbrirCampo();
-              }}
-            >
-              Cambiar campo…
-            </button>
-            <button
-              role="menuitem"
-              type="button"
-              className="min-h-11 rounded-xl px-3 text-left text-[15px] text-red-200 hover:bg-white/10 active:bg-white/20"
-              onClick={() => {
-                setMenu(false);
-                alVaciar();
-              }}
-            >
+            <ElementoMenu onClick={cerrarY(alAbrirFicha)}>Nombre y descripción…</ElementoMenu>
+            <ElementoMenu onClick={cerrarY(alAbrirCampo)}>
+              Campo: {campo} · {vista}…
+            </ElementoMenu>
+            <ElementoMenu onClick={cerrarY(alVaciar)} peligro>
               Vaciar pizarra
-            </button>
-            <Link
-              role="menuitem"
-              href="/prototipo/"
-              className="flex min-h-11 items-center rounded-xl px-3 text-[15px] text-white/80 hover:bg-white/10 active:bg-white/20"
-            >
-              Prueba técnica de vídeo (Fase 0)
-            </Link>
+            </ElementoMenu>
+            <ElementoMenu onClick={cerrarY(alVolver)}>Volver a mis ejercicios</ElementoMenu>
             <p className="px-3 pt-1 pb-1 text-[12px] text-white/50">
               {guardado === "error"
                 ? "No se ha podido guardar en este dispositivo."
-                : "Se guarda sola en este dispositivo."}
+                : "Se guarda solo en este dispositivo."}
             </p>
           </div>
         </>

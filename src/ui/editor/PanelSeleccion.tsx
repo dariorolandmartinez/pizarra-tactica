@@ -10,6 +10,8 @@ import {
   buscarObjeto,
   cambiarColor,
   duplicar,
+  moverEnPaso,
+  posicionEnPaso,
 } from "@/core/model/operaciones";
 import { factorTamano, type TipoFlecha } from "@/core/model/pizarra";
 import { usePizarra } from "@/store/pizarra";
@@ -22,6 +24,8 @@ import {
   IconoRecta,
   IconoReducir,
   IconoTexto,
+  IconoCapas,
+  IconoPerfil,
 } from "../iconos";
 import { IconoFlecha } from "./IconoElemento";
 
@@ -111,6 +115,7 @@ export function PanelSeleccion({ alEditarTexto }: { alEditarTexto: (id: string) 
   const doc = usePizarra((s) => s.doc);
   const seleccion = usePizarra((s) => s.seleccion);
   const aplicar = usePizarra((s) => s.aplicar);
+  const pasoActual = usePizarra((s) => s.pasoActual);
   const [coloresAbiertos, setColoresAbiertos] = useState(false);
 
   const o = seleccion ? buscarObjeto(doc, seleccion) : null;
@@ -136,12 +141,26 @@ export function PanelSeleccion({ alEditarTexto }: { alEditarTexto: (id: string) 
   };
   const girar = (g: number) => {
     if (o.clase === "elemento") {
-      aplicar(actualizarElemento(seleccion, { rotacion: (o.obj.rotacion + g + 360) % 360 }));
+      // El giro (y el perfil del jugador) se guarda en el paso actual, así se puede animar.
+      const pos = posicionEnPaso(doc, o.obj, pasoActual);
+      aplicar(
+        moverEnPaso(
+          seleccion,
+          { x: pos.x, y: pos.y, rotacion: (pos.rotacion + g + 360) % 360 },
+          pasoActual,
+        ),
+      );
     } else if (o.clase === "texto") {
       aplicar(actualizarTexto(seleccion, { rotacion: (o.obj.rotacion + g + 360) % 360 }));
     }
   };
-  const girable = o.clase === "texto" || (o.clase === "elemento" && ELEMENTOS[o.obj.tipo].girable);
+  const esJugador = o.clase === "elemento" && o.obj.tipo === "jugador";
+  const conPerfil = o.clase === "elemento" && o.obj.perfil === true;
+  const girable =
+    o.clase === "texto" || (o.clase === "elemento" && (ELEMENTOS[o.obj.tipo].girable || conPerfil));
+  const pasoGiro = esJugador ? 45 : 15;
+  const hayPasos = doc.pasos.length > 1;
+  const idPaso = doc.pasos[pasoActual]?.id;
 
   return (
     <div
@@ -194,12 +213,21 @@ export function PanelSeleccion({ alEditarTexto }: { alEditarTexto: (id: string) 
             <CampoTexto
               etiqueta="Nombre"
               valor={o.obj.nombre ?? ""}
-              ancho="w-20 sm:w-24"
+              ancho="w-[4.5rem] sm:w-24"
               max={16}
               alConfirmar={(v) =>
                 aplicar(actualizarElemento(seleccion, { nombre: v || undefined }))
               }
             />
+            <BotonPanel
+              etiqueta={conPerfil ? "Quitar perfil" : "Mostrar perfil (hacia dónde mira)"}
+              activo={conPerfil}
+              onClick={() =>
+                aplicar(actualizarElemento(seleccion, { perfil: !conPerfil || undefined }))
+              }
+            >
+              <IconoPerfil />
+            </BotonPanel>
           </>
         )}
 
@@ -216,6 +244,17 @@ export function PanelSeleccion({ alEditarTexto }: { alEditarTexto: (id: string) 
                 <IconoFlecha tipo={t} color={o.obj.color} tam={28} />
               </BotonPanel>
             ))}
+            {hayPasos && (
+              <BotonPanel
+                etiqueta={o.obj.paso ? "Ver en todos los pasos" : "Ver solo en este paso"}
+                activo={o.obj.paso === undefined}
+                onClick={() =>
+                  aplicar(actualizarFlecha(seleccion, { paso: o.obj.paso ? undefined : idPaso }))
+                }
+              >
+                <IconoCapas />
+              </BotonPanel>
+            )}
             {o.obj.control && (
               <BotonPanel
                 etiqueta="Enderezar"
@@ -228,9 +267,22 @@ export function PanelSeleccion({ alEditarTexto }: { alEditarTexto: (id: string) 
         )}
 
         {o.clase === "texto" && (
-          <BotonPanel etiqueta="Editar texto" onClick={() => alEditarTexto(seleccion)}>
-            <IconoTexto />
-          </BotonPanel>
+          <>
+            <BotonPanel etiqueta="Editar texto" onClick={() => alEditarTexto(seleccion)}>
+              <IconoTexto />
+            </BotonPanel>
+            {hayPasos && (
+              <BotonPanel
+                etiqueta={o.obj.paso ? "Ver en todos los pasos" : "Ver solo en este paso"}
+                activo={o.obj.paso === undefined}
+                onClick={() =>
+                  aplicar(actualizarTexto(seleccion, { paso: o.obj.paso ? undefined : idPaso }))
+                }
+              >
+                <IconoCapas />
+              </BotonPanel>
+            )}
+          </>
         )}
 
         {o.clase !== "flecha" && (
@@ -246,10 +298,10 @@ export function PanelSeleccion({ alEditarTexto }: { alEditarTexto: (id: string) 
         )}
         {girable && (
           <>
-            <BotonPanel etiqueta="Girar a la izquierda" onClick={() => girar(-15)}>
+            <BotonPanel etiqueta="Girar a la izquierda" onClick={() => girar(-pasoGiro)}>
               <IconoGirarIzq />
             </BotonPanel>
-            <BotonPanel etiqueta="Girar a la derecha" onClick={() => girar(15)}>
+            <BotonPanel etiqueta="Girar a la derecha" onClick={() => girar(pasoGiro)}>
               <IconoGirarDer />
             </BotonPanel>
           </>
@@ -259,7 +311,7 @@ export function PanelSeleccion({ alEditarTexto }: { alEditarTexto: (id: string) 
         <BotonPanel
           etiqueta="Duplicar"
           onClick={() => {
-            const { receta, nuevos } = duplicar(doc, [seleccion], desplazamiento);
+            const { receta, nuevos } = duplicar(doc, [seleccion], desplazamiento, pasoActual);
             aplicar(receta, nuevos[0] ?? null);
           }}
         >

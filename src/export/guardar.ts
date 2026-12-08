@@ -2,6 +2,20 @@ function dosCifras(n: number): string {
   return String(n).padStart(2, "0");
 }
 
+/** Texto apto para un nombre de archivo: «Rondo 4×2 (fútbol 7)» → «rondo-4x2-futbol-7». */
+export function aNombreDeArchivo(texto: string, defecto = "pizarra"): string {
+  const limpio = texto
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/×/g, "x")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 40)
+    .replace(/-+$/g, "");
+  return limpio || defecto;
+}
+
 /** Nombre de archivo con fecha y hora locales, p. ej. pizarra-prototipo-20261204-183000.mp4 */
 export function nombreArchivo(
   fecha: Date,

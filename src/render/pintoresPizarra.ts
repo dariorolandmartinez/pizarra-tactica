@@ -75,12 +75,21 @@ function textoPx(
   ctx.restore();
 }
 
-/** Dibuja un elemento centrado en el origen actual del contexto. */
-export function pintarElemento(ctx: Ctx2D, e: Elemento, factor: number, pxPorMetro: number): void {
+/**
+ * Dibuja un elemento centrado en el origen actual del contexto. `perfil` (grados, en el sistema
+ * del contexto) dibuja hacia dónde mira el jugador; null = sin perfil.
+ */
+export function pintarElemento(
+  ctx: Ctx2D,
+  e: Elemento,
+  factor: number,
+  pxPorMetro: number,
+  perfil: number | null = null,
+): void {
   const { ancho: w, alto: h } = cajaElemento(e, factor);
   switch (e.tipo) {
     case "jugador":
-      return pintarJugador(ctx, e, w / 2, pxPorMetro);
+      return pintarJugador(ctx, e, w / 2, pxPorMetro, perfil);
     case "balon":
       return pintarBalon(ctx, w / 2, pxPorMetro);
     case "cono":
@@ -101,8 +110,31 @@ export function pintarElemento(ctx: Ctx2D, e: Elemento, factor: number, pxPorMet
   }
 }
 
-function pintarJugador(ctx: Ctx2D, e: Elemento, r: number, px: number): void {
+function pintarJugador(
+  ctx: Ctx2D,
+  e: Elemento,
+  r: number,
+  px: number,
+  perfil: number | null,
+): void {
   sombra(ctx, r * 0.1, r * 0.18, r, r);
+  const claroFondo = colorTextoSobre(e.color) === "#111827";
+  if (perfil !== null) {
+    // Marca de perfil: una punta que sale de la ficha hacia donde mira el jugador.
+    ctx.save();
+    ctx.rotate((perfil * Math.PI) / 180);
+    ctx.beginPath();
+    ctx.moveTo(r * 1.6, 0);
+    ctx.lineTo(r * 0.55, -r * 0.72);
+    ctx.lineTo(r * 0.55, r * 0.72);
+    ctx.closePath();
+    ctx.fillStyle = claroFondo ? "#111827" : "#ffffff";
+    ctx.fill();
+    ctx.lineWidth = grosor(r * 0.08, px, 1);
+    ctx.strokeStyle = "rgba(0,0,0,0.45)";
+    ctx.stroke();
+    ctx.restore();
+  }
   ctx.beginPath();
   ctx.arc(0, 0, r, 0, Math.PI * 2);
   ctx.fillStyle = e.color;

@@ -8,6 +8,8 @@ export interface OpcionesExportacion {
   readonly pintar: PintorDeFotograma;
   readonly alProgresar?: (fraccion: number) => void;
   readonly signal?: AbortSignal;
+  /** Tamaño del lienzo si hay que grabar con MediaRecorder (plan B). */
+  readonly resolucionPlanB?: { readonly ancho: number; readonly alto: number };
 }
 
 export interface ResultadoExportacion {

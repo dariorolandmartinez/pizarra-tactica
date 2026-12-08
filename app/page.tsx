@@ -1,5 +1,5 @@
-import { CargadorEditor } from "@/ui/editor/CargadorEditor";
+import { CargadorApp } from "@/ui/CargadorApp";
 
 export default function Inicio() {
-  return <CargadorEditor />;
+  return <CargadorApp />;
 }

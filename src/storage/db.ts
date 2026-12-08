@@ -1,11 +1,19 @@
 import Dexie, { type EntityTable } from "dexie";
 import { normalizarPizarra } from "@/core/model/normalizar";
-import type { Pizarra } from "@/core/model/pizarra";
+import type { Campo, Pizarra, TipoEjercicio } from "@/core/model/pizarra";
+import { nuevoId } from "@/core/util/id";
 
 interface RegistroPizarra {
   id: string;
   modificada: number;
+  creada: number;
+  tipo: TipoEjercicio;
   datos: Pizarra;
+}
+
+interface Miniatura {
+  id: string;
+  imagen: Blob;
 }
 
 interface Ajuste {
@@ -15,29 +23,123 @@ interface Ajuste {
 
 class BaseDatos extends Dexie {
   pizarras!: EntityTable<RegistroPizarra, "id">;
+  miniaturas!: EntityTable<Miniatura, "id">;
   ajustes!: EntityTable<Ajuste, "clave">;
 
   constructor() {
     super("pizarra-tactica");
-    // Versión 1 del esquema. Cada cambio de esquema añade una versión con su migración.
     this.version(1).stores({ pizarras: "id, modificada", ajustes: "clave" });
+    // v2: biblioteca de ejercicios (tipo, miniaturas) y documentos con pasos.
+    this.version(2)
+      .stores({ pizarras: "id, modificada, tipo", miniaturas: "id", ajustes: "clave" })
+      .upgrade(async (tx) => {
+        await tx
+          .table("pizarras")
+          .toCollection()
+          .modify((reg: RegistroPizarra) => {
+            const doc = normalizarPizarra(reg.datos);
+            if (!doc) return;
+            reg.datos = doc;
+            reg.tipo = doc.tipo;
+            reg.creada = reg.creada ?? reg.modificada;
+          });
+      });
   }
 }
 
 let instancia: BaseDatos | null = null;
-function baseDatos(): BaseDatos {
+function bd(): BaseDatos {
   instancia ??= new BaseDatos();
   return instancia;
 }
 
-/** La pizarra modificada más recientemente, o null si no hay ninguna válida. */
-export async function cargarUltimaPizarra(): Promise<Pizarra | null> {
-  const reg = await baseDatos().pizarras.orderBy("modificada").last();
-  return reg ? normalizarPizarra(reg.datos) : null;
+export interface ResumenEjercicio {
+  readonly id: string;
+  readonly nombre: string;
+  readonly tipo: TipoEjercicio;
+  readonly descripcion: string;
+  readonly campo: Campo;
+  readonly pasos: number;
+  readonly elementos: number;
+  readonly modificada: number;
 }
 
-export async function guardarPizarra(p: Pizarra): Promise<void> {
-  await baseDatos().pizarras.put({ id: p.id, modificada: Date.now(), datos: p });
+/** Todos los ejercicios, del más reciente al más antiguo. */
+export async function listarEjercicios(): Promise<ResumenEjercicio[]> {
+  const regs = await bd().pizarras.orderBy("modificada").reverse().toArray();
+  const out: ResumenEjercicio[] = [];
+  for (const r of regs) {
+    const d = normalizarPizarra(r.datos);
+    if (!d) continue;
+    out.push({
+      id: d.id,
+      nombre: d.nombre,
+      tipo: d.tipo,
+      descripcion: d.descripcion,
+      campo: d.campo,
+      pasos: d.pasos.length,
+      elementos: d.elementos.length,
+      modificada: r.modificada,
+    });
+  }
+  return out;
+}
+
+export async function cargarEjercicio(id: string): Promise<Pizarra | null> {
+  const r = await bd().pizarras.get(id);
+  return r ? normalizarPizarra(r.datos) : null;
+}
+
+export async function guardarEjercicio(p: Pizarra): Promise<void> {
+  const ahora = Date.now();
+  const previo = await bd().pizarras.get(p.id);
+  await bd().pizarras.put({
+    id: p.id,
+    modificada: ahora,
+    creada: previo?.creada ?? ahora,
+    tipo: p.tipo,
+    datos: p,
+  });
+}
+
+export async function guardarMiniatura(id: string, imagen: Blob): Promise<void> {
+  await bd().miniaturas.put({ id, imagen });
+}
+
+export async function obtenerMiniaturas(): Promise<Map<string, Blob>> {
+  const todas = await bd().miniaturas.toArray();
+  return new Map(todas.map((m) => [m.id, m.imagen]));
+}
+
+export async function borrarEjercicio(id: string): Promise<void> {
+  await bd().transaction("rw", bd().pizarras, bd().miniaturas, async () => {
+    await bd().pizarras.delete(id);
+    await bd().miniaturas.delete(id);
+  });
+}
+
+/** Copia un ejercicio con otro id y «(copia)» en el nombre. Devuelve el id nuevo. */
+export async function duplicarEjercicio(id: string): Promise<string | null> {
+  const original = await cargarEjercicio(id);
+  if (!original) return null;
+  const copia: Pizarra = { ...original, id: nuevoId(), nombre: `${original.nombre} (copia)` };
+  await guardarEjercicio(copia);
+  const mini = await bd().miniaturas.get(id);
+  if (mini) await guardarMiniatura(copia.id, mini.imagen);
+  return copia.id;
+}
+
+export async function leerAjuste<T>(clave: string, defecto: T): Promise<T> {
+  try {
+    const a = await bd().ajustes.get(clave);
+    return a ? (a.valor as T) : defecto;
+  } catch {
+    return defecto;
+  }
+}
+
+export async function guardarAjuste(clave: string, valor: unknown): Promise<void> {
+  await bd().ajustes.put({ clave, valor });
 }
 
 /** Pide al navegador que no borre los datos por falta de espacio. */

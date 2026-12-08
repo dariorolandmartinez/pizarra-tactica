@@ -3,6 +3,7 @@ import {
   candidatosH264,
   configEncoder,
   configuracionesAdmitidas,
+  resolucionesPara,
   resumirAdmitidas,
   type PruebaH264,
 } from "./configuracion";
@@ -59,5 +60,29 @@ describe("candidatos H.264", () => {
       "1920×1080 · hardware: no · cualquiera: High, Main, Baseline",
       "1280×720 · hardware: Main, Baseline · cualquiera: High, Main, Baseline",
     ]);
+  });
+});
+
+describe("resoluciones según la forma del campo", () => {
+  it("fútbol 7 horizontal: múltiplos de 16 y dentro del nivel 4.0", () => {
+    const [alta, media] = resolucionesPara(64.8 / 44.8);
+    for (const r of [alta!, media!]) {
+      expect(r.ancho % 16).toBe(0);
+      expect(r.alto % 16).toBe(0);
+    }
+    expect((alta!.ancho / 16) * (alta!.alto / 16)).toBeLessThanOrEqual(8192);
+    expect((media!.ancho / 16) * (media!.alto / 16)).toBeLessThanOrEqual(3600);
+    expect(alta!.ancho / alta!.alto).toBeCloseTo(64.8 / 44.8, 1);
+  });
+
+  it("vertical (móvil): más alto que ancho", () => {
+    const [alta] = resolucionesPara(44.8 / 64.8);
+    expect(alta!.alto).toBeGreaterThan(alta!.ancho);
+  });
+
+  it("los candidatos usan el nivel de cada resolución", () => {
+    const cands = candidatosH264(resolucionesPara(1.4));
+    expect(cands[0]!.codec).toBe("avc1.640028");
+    expect(cands.at(-1)!.codec).toBe("avc1.42E01F");
   });
 });
