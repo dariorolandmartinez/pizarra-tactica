@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { IconoCamiseta, IconoCampo, IconoClips, IconoGrafica } from "../iconos";
+import { IconoAsistente, IconoCamiseta, IconoCampo, IconoClips, IconoGrafica } from "../iconos";
 import type { ModuloSuite, Ruta } from "../rutas";
 
 export type IdModulo = "pizarra" | ModuloSuite;
@@ -44,6 +44,16 @@ export const MODULOS: readonly Modulo[] = [
     grupo: "principal",
     icono: IconoGrafica,
     ruta: { vista: "modulo", modulo: "partidos" },
+  },
+  {
+    id: "analista",
+    nombre: "Analista IA",
+    descripcion: "Pregunta lo que quieras sobre tus partidos, patrones e informe automático.",
+    incluye: [],
+    estado: "listo",
+    grupo: "principal",
+    icono: IconoAsistente,
+    ruta: { vista: "modulo", modulo: "analista" },
   },
   {
     id: "clips",

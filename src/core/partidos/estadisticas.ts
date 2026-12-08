@@ -208,7 +208,8 @@ export function alertas(partido: Partido, eventos: readonly Evento[]): string[] 
     }
   }
 
-  // 1ª frente a 2ª parte.
+  // 1ª frente a 2ª parte (solo si las dos tienen jugadas).
+  if (!eventos.some((e) => e.parte === 1) || !eventos.some((e) => e.parte === 2)) return avisos;
   const r1 = resumen(partido, eventos, 1);
   const r2 = resumen(partido, eventos, 2);
   const t1 = tiemposDeRecuperacion(eventos, 1);

@@ -23,12 +23,13 @@ import { IconoVolver } from "../iconos";
 import { Modal } from "../Modal";
 import { navegar } from "../rutas";
 import { Pestana, fechaCorta } from "./comun";
+import { AnalistaChat } from "../analista/AnalistaChat";
 import { DialogoPartido } from "./DialogoPartido";
 import { Estadisticas } from "./Estadisticas";
 import { Etiquetar, type Fuente } from "./Etiquetar";
 import { Jugadas } from "./Jugadas";
 
-type Vista = "etiquetar" | "estadisticas" | "jugadas";
+type Vista = "etiquetar" | "estadisticas" | "jugadas" | "analista";
 
 /** Un partido: etiquetar, estadísticas y jugadas. */
 export function PaginaPartido({ id }: { id: string }) {
@@ -123,6 +124,9 @@ export function PaginaPartido({ id }: { id: string }) {
           <Pestana activa={vista === "estadisticas"} onClick={() => setVista("estadisticas")}>
             Estadísticas
           </Pestana>
+          <Pestana activa={vista === "analista"} onClick={() => setVista("analista")}>
+            Analista IA
+          </Pestana>
           <Pestana activa={vista === "jugadas"} onClick={() => setVista("jugadas")}>
             Jugadas ({eventos.filter((e) => !e.tipo.startsWith("posesion")).length})
           </Pestana>
@@ -155,6 +159,14 @@ export function PaginaPartido({ id }: { id: string }) {
         )}
         {vista === "estadisticas" && <Estadisticas partido={partido} eventos={eventos} />}
         {vista === "jugadas" && <Jugadas partido={partido} eventos={eventos} alBorrar={quitar} />}
+        {vista === "analista" && (
+          <AnalistaChat
+            partidos={[partido]}
+            eventos={eventos}
+            partidoInicial={partido.id}
+            conSelector={false}
+          />
+        )}
       </div>
 
       {ficha && (

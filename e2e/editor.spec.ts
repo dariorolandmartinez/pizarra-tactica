@@ -379,3 +379,61 @@ test("partidos: etiquetar en directo con la botonera, estadísticas, buscador y 
   await page.goto("/#/partidos");
   await expect(page.getByTestId("tarjeta-partido")).toContainText("1–0");
 });
+
+test("analista IA: preguntas, informe y ejercicio recomendado en la pizarra", async ({ page }) => {
+  await page.goto("/#/partidos");
+  await page.getByRole("button", { name: "+ Nuevo partido" }).click();
+  await page.getByRole("textbox", { name: "Rival" }).fill("Maracena");
+  await page.getByLabel("7 inicial (dorsales)").fill("1 4 5 8 10 11 9");
+  await page.getByRole("button", { name: "Crear y empezar" }).click();
+  await page.getByTestId("partido").waitFor();
+  await page.getByRole("button", { name: "En directo" }).click();
+  await page.getByRole("button", { name: "Empezar la parte" }).click();
+  const ultima = page.getByTestId("ultima-jugada");
+  for (const dorsal of ["4", "4", "4", "5"]) {
+    await page.getByRole("button", { name: /^Pérdida/ }).click();
+    await ultima.getByRole("button", { name: "Campo propio" }).click();
+    await ultima
+      .getByRole("group", { name: "Dorsal" })
+      .getByRole("button", { name: dorsal, exact: true })
+      .click();
+  }
+  await page.getByRole("button", { name: /^Gol(?! rival)/ }).click();
+  await ultima
+    .getByRole("group", { name: "Dorsal" })
+    .getByRole("button", { name: "9", exact: true })
+    .click();
+
+  await page.getByRole("tab", { name: "Analista IA" }).click();
+  const analista = page.getByTestId("analista");
+  await analista.getByLabel("Pregunta al analista").fill("¿Quién pierde más balones?");
+  await analista.getByRole("button", { name: "Preguntar", exact: true }).click();
+  await expect(page.getByTestId("respuesta-analista").last()).toContainText(
+    "El que más pérdidas: #4 con 3.",
+  );
+  await analista.getByLabel("Pregunta al analista").fill("¿Cuántas pérdidas en campo propio?");
+  await analista.getByRole("button", { name: "Preguntar", exact: true }).click();
+  await expect(page.getByTestId("respuesta-analista").last()).toContainText(
+    "hay 4 pérdidas en campo propio",
+  );
+
+  await analista.getByRole("button", { name: "Hazme el informe del partido" }).first().click();
+  const informe = page.getByTestId("informe").last();
+  await expect(informe).toContainText("Victoria 1–0");
+  await expect(informe).toContainText("Salida de balón");
+  await informe.getByRole("button", { name: "Crear en la pizarra" }).first().click();
+  await page.getByTestId("editor").waitFor();
+  await page.waitForFunction(() => (window.Konva?.stages[0]?.find(".objeto").length ?? 0) > 5);
+
+  // En el menú, sobre todos los partidos.
+  await page.goto("/#/analista");
+  await page
+    .getByTestId("modulo-analista")
+    .getByLabel("Pregunta al analista")
+    .fill("¿quién es el máximo goleador?");
+  await page
+    .getByTestId("modulo-analista")
+    .getByRole("button", { name: "Preguntar", exact: true })
+    .click();
+  await expect(page.getByTestId("respuesta-analista").last()).toContainText("#9 con 1");
+});
