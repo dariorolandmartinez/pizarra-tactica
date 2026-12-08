@@ -261,11 +261,13 @@ export function AnalistaChat({
   eventos,
   partidoInicial,
   conSelector,
+  titulo = "Analista IA",
 }: {
   partidos: readonly Partido[];
   eventos: readonly Evento[];
   partidoInicial: string | null;
   conSelector: boolean;
+  titulo?: string;
 }) {
   const [alcance, setAlcance] = useState<string | null>(partidoInicial);
   const [mensajes, setMensajes] = useState<Mensaje[]>([]);
@@ -326,9 +328,9 @@ export function AnalistaChat({
           <IconoAsistente />
         </span>
         <div className="min-w-0 flex-1">
-          <p className="text-[15px] font-semibold">Analista IA</p>
+          <p className="text-[15px] font-semibold">{titulo}</p>
           <p className="text-[12px] text-white/55">
-            Responde con tus jugadas etiquetadas. Gratis, sin internet y sin inventarse datos.
+            Responde con las jugadas del partido (las que saca la IA del vídeo y las que marcas tú).
           </p>
         </div>
         {conSelector && (

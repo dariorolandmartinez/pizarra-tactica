@@ -17,6 +17,7 @@ import {
   eventosDe,
   guardarEvento,
   guardarPartido,
+  reemplazarEventosIA,
 } from "@/storage/partidos";
 import { videoDeParte } from "@/store/videosPartido";
 import { Boton } from "../Boton";
@@ -25,19 +26,20 @@ import { Modal } from "../Modal";
 import { navegar } from "../rutas";
 import { Pestana, fechaCorta } from "./comun";
 import { AnalistaChat } from "../analista/AnalistaChat";
+import { AnalisisIA } from "./AnalisisIA";
 import { AnalisisYClips } from "./AnalisisYClips";
 import { DialogoPartido } from "./DialogoPartido";
 import { Estadisticas } from "./Estadisticas";
 import { Etiquetar, type Fuente } from "./Etiquetar";
 import { Jugadas } from "./Jugadas";
 
-type Vista = "etiquetar" | "estadisticas" | "jugadas" | "analista" | "pack";
+type Vista = "video" | "estadisticas" | "jugadas";
 
 /** Un partido: etiquetar, estadísticas y jugadas. */
 export function PaginaPartido({ id }: { id: string }) {
   const [partido, setPartido] = useState<Partido | null | undefined>(undefined);
   const [eventos, setEventos] = useState<Evento[]>([]);
-  const [vista, setVista] = useState<Vista>("etiquetar");
+  const [vista, setVista] = useState<Vista>("video");
   // Si solo se ha elegido el vídeo de la 2ª parte (desde «Añadir vídeo»), se empieza por ella.
   const [parte, setParte] = useState<Parte>(() =>
     !videoDeParte(id, 1) && videoDeParte(id, 2) ? 2 : 1,
@@ -123,58 +125,78 @@ export function PaginaPartido({ id }: { id: string }) {
         </header>
 
         <div role="tablist" className="flex gap-1 overflow-x-auto rounded-2xl bg-white/6 p-1">
-          <Pestana activa={vista === "etiquetar"} onClick={() => setVista("etiquetar")}>
-            Etiquetar
+          <Pestana activa={vista === "video"} onClick={() => setVista("video")}>
+            Vídeo
           </Pestana>
           <Pestana activa={vista === "estadisticas"} onClick={() => setVista("estadisticas")}>
             Estadísticas
           </Pestana>
-          <Pestana activa={vista === "analista"} onClick={() => setVista("analista")}>
-            Analista IA
-          </Pestana>
-          <Pestana activa={vista === "pack"} onClick={() => setVista("pack")}>
-            Análisis y clips
-          </Pestana>
           <Pestana activa={vista === "jugadas"} onClick={() => setVista("jugadas")}>
-            Jugadas ({eventos.filter((e) => !e.tipo.startsWith("posesion")).length})
+            Jugadas y clips ({eventos.filter((e) => !e.tipo.startsWith("posesion")).length})
           </Pestana>
         </div>
 
-        {vista === "etiquetar" && (
-          <Etiquetar
-            partido={partido}
-            eventos={eventos}
-            parte={parte}
-            alCambiarParte={setParte}
-            fuente={fuente}
-            alCambiarFuente={setFuente}
-            crono={cronos[parte - 1]!}
-            alCambiarCrono={(c) => {
-              const nuevos: [Cronometro, Cronometro] =
-                parte === 1 ? [c, cronos[1]] : [cronos[0], c];
-              setCronos(nuevos);
-              void guardarAjuste(`crono-${id}`, nuevos);
-            }}
-            alAnadir={anadir}
-            alCambiar={cambiar}
-            alBorrar={quitar}
-            alDuracion={(p, s) => {
-              const d: [number | null, number | null] = [...partido.duracionParte];
-              d[p - 1] = Math.round(s * 10) / 10;
-              actualizarPartido({ ...partido, duracionParte: d });
-            }}
-          />
+        {vista === "video" && (
+          <>
+            <AnalisisIA
+              partido={partido}
+              eventos={eventos}
+              alActualizarPartido={actualizarPartido}
+              alVerResultados={setVista}
+              alResultado={(p, nuevos, duracion) => {
+                setEventos((xs) => [
+                  ...xs.filter((e) => !(e.fuente === "ia" && e.parte === p)),
+                  ...nuevos,
+                ]);
+                void reemplazarEventosIA(partido.id, p, nuevos);
+                const d: [number | null, number | null] = [...partido.duracionParte];
+                d[p - 1] = Math.round(duracion * 10) / 10;
+                actualizarPartido({ ...partido, duracionParte: d });
+              }}
+            />
+            <Etiquetar
+              partido={partido}
+              eventos={eventos}
+              parte={parte}
+              alCambiarParte={setParte}
+              fuente={fuente}
+              alCambiarFuente={setFuente}
+              crono={cronos[parte - 1]!}
+              alCambiarCrono={(c) => {
+                const nuevos: [Cronometro, Cronometro] =
+                  parte === 1 ? [c, cronos[1]] : [cronos[0], c];
+                setCronos(nuevos);
+                void guardarAjuste(`crono-${id}`, nuevos);
+              }}
+              alAnadir={anadir}
+              alCambiar={cambiar}
+              alBorrar={quitar}
+              alDuracion={(p, s) => {
+                const d: [number | null, number | null] = [...partido.duracionParte];
+                d[p - 1] = Math.round(s * 10) / 10;
+                actualizarPartido({ ...partido, duracionParte: d });
+              }}
+            />
+          </>
         )}
-        {vista === "estadisticas" && <Estadisticas partido={partido} eventos={eventos} />}
-        {vista === "jugadas" && <Jugadas partido={partido} eventos={eventos} alBorrar={quitar} />}
-        {vista === "pack" && <AnalisisYClips partido={partido} />}
-        {vista === "analista" && (
-          <AnalistaChat
-            partidos={[partido]}
-            eventos={eventos}
-            partidoInicial={partido.id}
-            conSelector={false}
-          />
+        {vista === "estadisticas" && (
+          <>
+            <Estadisticas partido={partido} eventos={eventos} />
+            <AnalistaChat
+              partidos={[partido]}
+              eventos={eventos}
+              partidoInicial={partido.id}
+              conSelector={false}
+              titulo="Pregunta sobre este partido"
+            />
+            <AnalisisYClips partido={partido} mostrar="analisis" />
+          </>
+        )}
+        {vista === "jugadas" && (
+          <>
+            <Jugadas partido={partido} eventos={eventos} alBorrar={quitar} alCambiar={cambiar} />
+            <AnalisisYClips partido={partido} mostrar="clips" />
+          </>
         )}
       </div>
 

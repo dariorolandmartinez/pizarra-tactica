@@ -16,6 +16,7 @@ export type TipoEvento =
   | "perdida"
   | "recuperacion"
   | "balonLargo"
+  | "salidaBalon"
   | "golRival"
   | "parada"
   | "tiroRivalFuera"
@@ -74,6 +75,16 @@ export const EVENTOS: Record<TipoEvento, DefinicionEvento> = {
     true,
   ),
   balonLargo: d("balonLargo", "Balón largo", "balones largos", "nosotros", "L", null, true, true),
+  salidaBalon: d(
+    "salidaBalon",
+    "Salida de balón",
+    "salidas de balón",
+    "nosotros",
+    "B",
+    "nosotros",
+    false,
+    true,
+  ),
   golRival: d("golRival", "Gol rival", "goles en contra", "rival", "1", "nosotros", false, false),
   parada: d("parada", "Parada", "paradas", "rival", "2", "nosotros", false, true),
   tiroRivalFuera: d(
@@ -150,6 +161,7 @@ export const BOTONERA_NOSOTROS: readonly TipoEvento[] = [
   "perdida",
   "recuperacion",
   "balonLargo",
+  "salidaBalon",
 ];
 export const BOTONERA_RIVAL: readonly TipoEvento[] = [
   "golRival",
@@ -173,6 +185,8 @@ export interface Partido {
   readonly campo: "f7" | "f11";
   readonly colorPropio: string;
   readonly colorRival: string;
+  /** Color de la camiseta de nuestro portero (para que la IA del vídeo lo distinga). */
+  readonly colorPortero?: string;
   readonly convocatoria: readonly Convocado[];
   /** Duración de cada parte en segundos, si se conoce (vídeo o cronómetro). */
   readonly duracionParte: readonly [number | null, number | null];
@@ -187,6 +201,10 @@ export interface Evento {
   readonly tipo: TipoEvento;
   readonly zona?: Zona;
   readonly dorsal?: number;
+  /** «ia» si la ha detectado la IA mirando el vídeo (si no, la marcó Darío). */
+  readonly fuente?: "ia";
+  /** Etiquetas libres («conducción», «central conduce», «robo antes de 3 s»…). */
+  readonly etiquetas?: readonly string[];
 }
 
 export function crearPartido(

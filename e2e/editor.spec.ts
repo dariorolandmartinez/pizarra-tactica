@@ -404,7 +404,7 @@ test("analista IA: preguntas, informe y ejercicio recomendado en la pizarra", as
     .getByRole("button", { name: "9", exact: true })
     .click();
 
-  await page.getByRole("tab", { name: "Analista IA" }).click();
+  await page.getByRole("tab", { name: "Estadísticas" }).click();
   const analista = page.getByTestId("analista");
   await analista.getByLabel("Pregunta al analista").fill("¿Quién pierde más balones?");
   await analista.getByRole("button", { name: "Preguntar", exact: true }).click();
@@ -425,15 +425,7 @@ test("analista IA: preguntas, informe y ejercicio recomendado en la pizarra", as
   await page.getByTestId("editor").waitFor();
   await page.waitForFunction(() => (window.Konva?.stages[0]?.find(".objeto").length ?? 0) > 5);
 
-  // En el menú, sobre todos los partidos.
-  await page.goto("/#/analista");
-  await page
-    .getByTestId("modulo-analista")
-    .getByLabel("Pregunta al analista")
-    .fill("¿quién es el máximo goleador?");
-  await page
-    .getByTestId("modulo-analista")
-    .getByRole("button", { name: "Preguntar", exact: true })
-    .click();
-  await expect(page.getByTestId("respuesta-analista").last()).toContainText("#9 con 1");
+  // Ya no hay sección «Analista IA» en el menú: va dentro de cada partido.
+  await page.goto("/#/partidos");
+  await expect(page.getByRole("link", { name: /Analista IA/ })).toHaveCount(0);
 });

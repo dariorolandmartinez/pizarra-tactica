@@ -9,6 +9,7 @@ import {
 import { EVENTOS, type Evento, type Partido, type TipoEvento } from "../partidos/partido";
 import { entenderPregunta, type Consulta, type Minutos } from "./entender";
 import { crearInforme, type Informe } from "./informe";
+import { resumenDeGrupo } from "./grupo";
 import { balonesLargos, buscarPatrones, precedidasDe, type Patron } from "./patrones";
 
 export interface Tabla {
@@ -80,6 +81,8 @@ function enMinutos(e: Evento, minutos: Minutos | undefined, ctx: Contexto): bool
 function detalle(c: Consulta): string {
   const partes: string[] = [];
   if (c.trasCorner) partes.push("tras córner");
+  if (c.filtro.rapidoS !== undefined) partes.push(`antes de ${c.filtro.rapidoS} s de su posesión`);
+  if (c.filtro.etiqueta) partes.push(`con ${c.filtro.etiqueta}`);
   if (c.filtro.zona) partes.push(c.filtro.zona === "propio" ? "en campo propio" : "en campo rival");
   if (c.filtro.dorsal !== undefined) partes.push(`del #${c.filtro.dorsal}`);
   if (c.filtro.parte) partes.push(`en la ${c.filtro.parte}ª parte`);
@@ -381,6 +384,7 @@ export function responder(pregunta: string, ctx: Contexto): Respuesta {
           elegidas.length
             ? `He encontrado ${elegidas.length} ${elegidas.length === 1 ? "jugada" : "jugadas"}${c.filtro.tipos ? ` (${nombre})` : ""}${detalle(c)}.`
             : `No hay ${nombre}${detalle(c)} en ${ambito}.`,
+          ...resumenDeGrupo(elegidas, todos),
         ],
         jugadas: elegidas,
       };

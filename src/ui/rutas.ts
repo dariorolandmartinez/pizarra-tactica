@@ -3,9 +3,9 @@
 import { useSyncExternalStore } from "react";
 
 /** Secciones de la suite además de la pizarra. */
-export type ModuloSuite = "partidos" | "analista" | "clips" | "jugadores";
+export type ModuloSuite = "partidos" | "clips" | "jugadores";
 
-export const MODULOS_SUITE: readonly ModuloSuite[] = ["partidos", "analista", "clips", "jugadores"];
+export const MODULOS_SUITE: readonly ModuloSuite[] = ["partidos", "clips", "jugadores"];
 
 /**
  * Navegación por el hash: funciona en hosting estático y con «Atrás». `#/` (o `#/pizarra`) es la

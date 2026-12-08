@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { IconoAsistente, IconoCamiseta, IconoCampo, IconoClips, IconoGrafica } from "../iconos";
+import { IconoCamiseta, IconoCampo, IconoClips, IconoGrafica } from "../iconos";
 import type { ModuloSuite, Ruta } from "../rutas";
 
 export type IdModulo = "pizarra" | ModuloSuite;
@@ -32,7 +32,7 @@ export const MODULOS: readonly Modulo[] = [
   {
     id: "partidos",
     nombre: "Partidos y estadísticas",
-    descripcion: "Analiza cada partido por partes y compara la 1ª con la 2ª.",
+    descripcion: "Añade el vídeo, analízalo con IA y saca estadísticas, jugadas y clips.",
     incluye: [
       "Ficha del partido: rival, colores, 7 inicial, suplentes y hacia dónde se ataca en cada parte",
       "Vídeo de la 1ª y de la 2ª parte",
@@ -44,16 +44,6 @@ export const MODULOS: readonly Modulo[] = [
     grupo: "principal",
     icono: IconoGrafica,
     ruta: { vista: "modulo", modulo: "partidos" },
-  },
-  {
-    id: "analista",
-    nombre: "Analista IA",
-    descripcion: "Pregunta lo que quieras sobre tus partidos, patrones e informe automático.",
-    incluye: [],
-    estado: "listo",
-    grupo: "principal",
-    icono: IconoAsistente,
-    ruta: { vista: "modulo", modulo: "analista" },
   },
   {
     id: "clips",

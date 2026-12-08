@@ -36,6 +36,23 @@ export async function guardarEvento(e: Evento): Promise<void> {
   await bd().eventos.put(e);
 }
 
+/** Sustituye las jugadas que sacó la IA en esa parte por las nuevas. */
+export async function reemplazarEventosIA(
+  partidoId: string,
+  parte: 1 | 2,
+  nuevos: readonly Evento[],
+): Promise<void> {
+  const b = bd();
+  await b.transaction("rw", b.eventos, async () => {
+    await b.eventos
+      .where("partidoId")
+      .equals(partidoId)
+      .filter((e) => e.parte === parte && e.fuente === "ia")
+      .delete();
+    await b.eventos.bulkPut([...nuevos]);
+  });
+}
+
 export async function borrarEvento(id: string): Promise<void> {
   await bd().eventos.delete(id);
 }

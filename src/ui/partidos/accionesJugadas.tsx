@@ -132,16 +132,97 @@ export function useAccionesJugadas(partido: Partido) {
   return { ver, guardarComoClips, ocupado: progreso !== null, estado };
 }
 
-/** Lista de jugadas con «Ver» y «Guardar clip» (y opcionalmente borrar). */
+const ETIQUETAS_RAPIDAS = [
+  "central conduce",
+  "pase al portero",
+  "por dentro",
+  "por banda",
+  "balón largo",
+  "presión alta",
+];
+
+/** Etiquetas de una jugada: las que tiene y botones para añadir o quitar. */
+function Etiquetas({ e, alCambiar }: { e: Evento; alCambiar: (e: Evento) => void }) {
+  const [abierto, setAbierto] = useState(false);
+  const [texto, setTexto] = useState("");
+  const actuales = e.etiquetas ?? [];
+  const poner = (et: string) => {
+    const limpia = et.trim().toLowerCase();
+    if (!limpia) return;
+    const nuevas = actuales.includes(limpia)
+      ? actuales.filter((x) => x !== limpia)
+      : [...actuales, limpia];
+    const { etiquetas: _e, ...resto } = e;
+    void _e;
+    alCambiar(nuevas.length ? { ...resto, etiquetas: nuevas } : resto);
+  };
+  return (
+    <div className="flex w-full flex-wrap items-center gap-1">
+      {actuales.map((et) => (
+        <button
+          key={et}
+          type="button"
+          onClick={() => poner(et)}
+          title="Quitar etiqueta"
+          className="rounded-full bg-sky-500/20 px-2 py-0.5 text-[12px] text-sky-100 ring-1 ring-sky-400/30"
+        >
+          {et} ×
+        </button>
+      ))}
+      <button
+        type="button"
+        onClick={() => setAbierto((v) => !v)}
+        aria-label={`Etiquetar ${describirEvento(e)}`}
+        className="rounded-full bg-white/8 px-2 py-0.5 text-[12px] text-white/70 hover:bg-white/14"
+      >
+        + etiqueta
+      </button>
+      {abierto && (
+        <div className="flex w-full flex-wrap items-center gap-1 pt-1">
+          {ETIQUETAS_RAPIDAS.filter((x) => !actuales.includes(x)).map((et) => (
+            <button
+              key={et}
+              type="button"
+              onClick={() => poner(et)}
+              className="rounded-full bg-white/8 px-2 py-1 text-[12px] hover:bg-white/14"
+            >
+              {et}
+            </button>
+          ))}
+          <form
+            className="flex gap-1"
+            onSubmit={(ev) => {
+              ev.preventDefault();
+              poner(texto);
+              setTexto("");
+            }}
+          >
+            <input
+              value={texto}
+              onChange={(ev) => setTexto(ev.target.value)}
+              placeholder="Otra…"
+              aria-label="Nueva etiqueta"
+              className="h-8 w-32 rounded-lg bg-white/10 px-2 text-[13px] text-white"
+            />
+          </form>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** Lista de jugadas con «Ver» y «Guardar clip» (y opcionalmente borrar y etiquetar). */
 export function ListaJugadas({
   partido,
   jugadas,
   alBorrar,
+  alCambiar,
   maximo,
 }: {
   partido: Partido;
   jugadas: readonly Evento[];
   alBorrar?: (id: string) => void;
+  alCambiar?: (e: Evento) => void;
   maximo?: number;
 }) {
   const { ver, guardarComoClips, ocupado, estado } = useAccionesJugadas(partido);
@@ -165,7 +246,14 @@ export function ListaJugadas({
             key={e.id}
             className="flex flex-wrap items-center gap-2 rounded-xl bg-white/5 px-3 py-2"
           >
-            <span className="min-w-0 flex-1 text-[15px]">{describirEvento(e)}</span>
+            <span className="min-w-0 flex-1 text-[15px]">
+              {e.fuente === "ia" && (
+                <span className="mr-1.5 rounded-md bg-amber-400/20 px-1.5 py-0.5 text-[11px] font-semibold text-amber-200">
+                  IA
+                </span>
+              )}
+              {describirEvento(e)}
+            </span>
             <Boton variante="normal" onClick={() => ver(e)}>
               Ver
             </Boton>
@@ -186,6 +274,7 @@ export function ListaJugadas({
                 ×
               </button>
             )}
+            {alCambiar && <Etiquetas e={e} alCambiar={alCambiar} />}
           </li>
         ))}
       </ul>

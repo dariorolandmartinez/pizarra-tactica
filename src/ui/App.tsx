@@ -3,7 +3,6 @@
 import { VisorMedia } from "./analisis/VisorMedia";
 import Biblioteca from "./biblioteca/Biblioteca";
 import EditorApp from "./editor/EditorApp";
-import { ModuloAnalista } from "./analista/ModuloAnalista";
 import { ModuloClips } from "./clips/ModuloClips";
 import { ModuloJugadores } from "./partidos/ModuloJugadores";
 import { ModuloPartidos } from "./partidos/ModuloPartidos";
@@ -33,8 +32,6 @@ export default function App() {
             <ModuloClips />
           ) : ruta.modulo === "partidos" ? (
             <ModuloPartidos />
-          ) : ruta.modulo === "analista" ? (
-            <ModuloAnalista />
           ) : ruta.modulo === "jugadores" ? (
             <ModuloJugadores />
           ) : (

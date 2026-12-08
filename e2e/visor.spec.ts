@@ -219,22 +219,19 @@ test("partidos con vídeo: etiquetar en el vídeo y guardar la jugada como clip 
   await expect(page.getByRole("tab", { name: /vs Atarfe/ })).toBeVisible();
 });
 
-test("analista IA: añadir un vídeo, marcar jugadas y preguntar", async ({ page }) => {
-  await page.goto("/#/analista");
-  const modulo = page.getByTestId("modulo-analista");
-  // Sin partidos ya se le puede escribir.
-  await modulo.getByLabel("Pregunta al analista").fill("¿cuántas pérdidas?");
-  await modulo.getByRole("button", { name: "Preguntar", exact: true }).click();
-  await expect(page.getByTestId("respuesta-analista").last()).toContainText("Añadir vídeo");
-
+test("partido con vídeo: marcar jugadas, preguntar, guardar el análisis y los clips en el partido", async ({
+  page,
+}) => {
+  await page.goto("/#/partidos");
+  await page.getByRole("button", { name: "+ Nuevo partido" }).click();
+  await page.getByRole("textbox", { name: "Rival" }).fill("Maracena");
+  await page.getByRole("button", { name: "Crear y empezar" }).click();
+  await page.getByTestId("partido").waitFor();
   const [selector] = await Promise.all([
     page.waitForEvent("filechooser"),
-    modulo.getByText("Añadir vídeo", { exact: true }).click(),
+    page.getByText("Elegir vídeo de la 1ª parte").click(),
   ]);
   await selector.setFiles(path.join(MEDIOS, "clip.mp4"));
-  await page.getByLabel("Rival o nombre del vídeo").fill("Maracena");
-  await page.getByRole("button", { name: "Empezar a analizar" }).click();
-  await page.getByTestId("partido").waitFor();
   const video = page.getByTestId("partido").locator("video");
   await expect.poll(() => video.evaluate((v: HTMLVideoElement) => v.duration)).toBeGreaterThan(1);
   await irA(video, 0.8);
@@ -242,25 +239,39 @@ test("analista IA: añadir un vídeo, marcar jugadas y preguntar", async ({ page
   await irA(video, 1.4);
   await page.keyboard.press("r");
 
-  await page.getByRole("tab", { name: "Analista IA" }).click();
+  await page.getByRole("tab", { name: "Estadísticas" }).click();
   const analista = page.getByTestId("analista");
   await analista.getByLabel("Pregunta al analista").fill("¿Cuántas pérdidas hemos tenido?");
   await analista.getByRole("button", { name: "Preguntar", exact: true }).click();
   await expect(page.getByTestId("respuesta-analista").last()).toContainText("hay 1 pérdidas");
-
-  // Se guarda en el «pack» del partido junto con los clips de sus jugadas.
   await page.getByRole("button", { name: "Guardar en el partido" }).last().click();
   await expect(page.getByRole("button", { name: "Guardado en el partido ✓" })).toBeVisible();
-  await page.getByRole("tab", { name: /Jugadas/ }).click();
+
+  await page.getByRole("tab", { name: /Jugadas y clips/ }).click();
   await page.getByRole("button", { name: "Guardar las 2 como clips" }).click();
   await expect(page.getByRole("status").filter({ hasText: "clips guardados" })).toBeVisible();
-  await page.getByRole("tab", { name: "Análisis y clips" }).click();
-  const pack = page.getByTestId("analisis-y-clips");
-  await expect(pack.getByTestId("analisis-guardado")).toHaveCount(1);
-  await expect(pack.getByTestId("analisis-guardado")).toContainText(
-    "¿Cuántas pérdidas hemos tenido?",
-  );
-  await expect(pack.getByTestId("clip-partido")).toHaveCount(2);
+  await expect(page.getByTestId("clip-partido")).toHaveCount(2);
+  await page.getByRole("tab", { name: "Estadísticas" }).click();
+  await expect(page.getByTestId("analisis-guardado")).toHaveCount(1);
   await page.goto("/#/partidos");
   await expect(page.getByTestId("tarjeta-partido")).toContainText("1 análisis guardados · 2 clips");
+});
+
+test("analizar con IA: carga el modelo, mira el vídeo y da su informe", async ({ page }) => {
+  test.setTimeout(240000);
+  await page.goto("/#/partidos");
+  await page.getByRole("button", { name: "+ Nuevo partido" }).click();
+  await page.getByRole("textbox", { name: "Rival" }).fill("Prueba IA");
+  await page.getByRole("button", { name: "Crear y empezar" }).click();
+  const [selector] = await Promise.all([
+    page.waitForEvent("filechooser"),
+    page.getByText("Elegir vídeo de la 1ª parte").click(),
+  ]);
+  await selector.setFiles(path.join(MEDIOS, "clip.mp4"));
+  await page.getByRole("button", { name: /Analizar la 1ª parte con IA/ }).click();
+  const informe = page.getByTestId("informe-ia");
+  await expect(informe).toBeVisible({ timeout: 200000 });
+  // El vídeo de prueba son barras de colores: no hay jugadores y lo avisa.
+  await expect(informe).toContainText("Fotogramas analizados");
+  await expect(informe).toContainText("poco");
 });

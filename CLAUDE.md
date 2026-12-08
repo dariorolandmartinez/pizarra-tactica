@@ -331,10 +331,7 @@ siempre. Portátil: V, A, P, espacio, Ctrl+Z / Ctrl+Shift+Z, rueda para zoom.
   - `informe.ts`: resultado, resumen, lo que funcionó, a mejorar, jugadores, patrones y
     ejercicios recomendados con una frase del asistente de la pizarra; «Crear en la pizarra»
     crea y abre el ejercicio (`ui/analista/crearEjercicio`). Copiar/descargar el informe (.txt).
-  - UI: pestaña «Analista IA» en cada partido y sección «Analista IA» en el menú (todos los
-    partidos o uno). En el menú, **«Añadir vídeo»** (clip, partido o una parte): pide el nombre o
-    rival y crea el partido con ese vídeo, abierto en Etiquetar; el chat se ve siempre, aunque no
-    haya partidos. El analista no «ve» el vídeo: trabaja con las jugadas marcadas (Darío pidió
+  - UI (actualizado): el chat está en la pestaña Estadísticas de cada partido. El analista no «ve» el vídeo: trabaja con las jugadas marcadas (Darío pidió
     darle un vídeo; se le explicó que verlo solo requeriría IA de pago o visión artificial
     pesada y poco fiable con la XbotGo). Entiende «tras córner» (jugadas en los 20 s siguientes). Chat con voz (mismo dictado que el asistente) y sugerencias. Las jugadas de
     una respuesta se ven en el visor o se guardan como clips (`ui/partidos/accionesJugadas`).
@@ -343,13 +340,34 @@ siempre. Portátil: V, A, P, espacio, Ctrl+Z / Ctrl+Shift+Z, rueda para zoom.
     y los clips del partido (`Clip.partidoId`, índice en `clips`). Los clips guardados desde las
     jugadas o desde el visor abierto con «Ver» van a la carpeta del partido y a su pack. La lista
     de partidos muestra cuántos análisis y clips tiene cada uno.
-  - **Visión artificial («que la IA vea el vídeo»), pendiente de su OK:** Darío insiste en que la
-    IA vea el vídeo (como las apps que cuentan flexiones). Propuesta: módulo experimental gratuito
-    con MediaPipe Object Detector (EfficientDet-Lite, Apache 2.0, ~7 MB, descargable desde
-    storage.googleapis.com) en el navegador: detectar jugadores y balón, separar equipos por color
-    de camiseta y **proponer** cambios de posesión (posibles pérdidas/recuperaciones) y posesión
-    estimada para que él las confirme; tiros, pases y zonas no son fiables con cámara que se mueve.
-    Hace falta un vídeo real de la XbotGo para ajustarlo.
+  - **«Analizar con IA» — la IA mira el vídeo (Darío lo aprobó, 9-dic-2026):** gratis y en el
+    dispositivo. `vision/analizarVideo.ts`: MediaPipe Object Detector (`@mediapipe/tasks-vision`,
+    Apache 2.0; wasm de 15 MB copiado a `public/mediapipe/` por `scripts/copiar-mediapipe.mjs`
+    en `prebuild`/`predev`, no se sube al repo; modelo EfficientDet-Lite0 «Rápida» a 3 fps o
+    Lite2 «Precisa» a 5 fps, descargado de storage.googleapis.com la primera vez). Por fotograma
+    (Mediabunny `CanvasSink`, 960 px): imagen entera + cuadrícula 3 × 2 de trozos, une
+    repetidas, quita a los de más de 2,5× la altura mediana (entrenador, banquillo), color del
+    pecho sin césped. Equipos: k-medias (4) de todos los colores; los 2 grupos mayores =
+    equipos (emparejados con los colores elegidos), el parecido al color del portero = portero.
+  - Posesión (`core/vision/posesion.ts`): poseedor = jugador más cercano al balón; **si no se ve
+    el balón (casi siempre en plano abierto), mayoría de los 3 más cercanos al foco de la cámara**
+    (centro de la imagen: la XbotGo sigue el balón). Huecos ≤ 3 s, mayoría de 5, tramos ≥ 0,75 s.
+    Jugadas (fuente «ia»): posesión nuestra/suya, pérdidas, recuperaciones («robo antes de 3 s»,
+    «recuperación tras pérdida (≤ 6 s)»), salidas de balón (nuestro portero con el balón al
+    empezar; etiqueta «conducción») y «tras conducción». Al reanalizar una parte se sustituyen
+    sus jugadas de la IA (`reemplazarEventosIA`).
+  - Prueba con el vídeo de Darío (lateral, desde una esquina, 1918×1078): el modelo ve 20–38
+    personas por imagen (con trozos) pero el balón casi nunca (1 de 16) → de ahí el foco de la
+    cámara. Con su cámara en el centro del campo se verá más cerca.
+  - **Pantalla del partido (Darío pidió no sobrecargar):** pestañas Vídeo (Analizar con IA +
+    marcar a mano), Estadísticas (panel + «Pregunta sobre este partido» + análisis guardados) y
+    Jugadas y clips (buscador «salidas de balón», «robos antes de 3 segundos», «con conducción»;
+    resumen del grupo «lo que se repite»; etiquetas por jugada; clips del partido). **Se quitó
+    la sección y la pestaña «Analista IA».**
+  - Resumen de grupo (`core/analista/grupo.ts`): cuántas, cómo acabaron (pérdida ≤ 10 s, tiro ≤
+    20 s, tiro rival ≤ 20 s) y lo mismo por etiqueta («Con «conducción»: 7; 5 acabaron en
+    pérdida»). Etiquetas rápidas: central conduce, pase al portero, por dentro, por banda, balón
+    largo, presión alta, u otra.
   - **Opción pendiente de que Darío la apruebe:** un modelo de lenguaje gratuito que se descarga
     una vez (1–2 GB, WebGPU, PC/portátil) para entender preguntas libres; los números seguirían
     saliendo de este motor. Dependencia pesada (regla 6) y no se puede probar en el entorno de

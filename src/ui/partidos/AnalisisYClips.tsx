@@ -13,8 +13,14 @@ import { descargarClip } from "../clips/descargarClip";
 import { haceCuanto } from "../fechas";
 import { navegar } from "../rutas";
 
-/** «Pack» del partido: análisis guardados del Analista IA y clips del partido. */
-export function AnalisisYClips({ partido }: { partido: Partido }) {
+/** Análisis guardados y clips del partido; `mostrar` elige qué parte se enseña. */
+export function AnalisisYClips({
+  partido,
+  mostrar = "todo",
+}: {
+  partido: Partido;
+  mostrar?: "todo" | "analisis" | "clips";
+}) {
   const media = useMedia((s) => s.media);
   const abrirClip = useMedia((s) => s.abrirClip);
   const [analisis, setAnalisis] = useState<AnalisisGuardado[]>([]);
@@ -66,100 +72,114 @@ export function AnalisisYClips({ partido }: { partido: Partido }) {
 
   return (
     <div className="flex flex-col gap-5" data-testid="analisis-y-clips">
-      <section className="flex flex-col gap-2">
-        <h3 className="text-[15px] font-semibold">Análisis guardados ({analisis.length})</h3>
-        {analisis.length === 0 ? (
-          <p className="rounded-2xl bg-white/5 p-4 text-[14px] text-white/60">
-            En «Analista IA», pulsa «Guardar en el partido» debajo de una respuesta o del informe y
-            aparecerá aquí.
-          </p>
-        ) : (
-          analisis.map((a) => (
-            <article
-              key={a.id}
-              className="flex flex-col gap-2.5 rounded-2xl bg-slate-900 p-3.5 ring-1 ring-white/10"
-              data-testid="analisis-guardado"
-            >
-              <div className="flex items-start gap-2">
-                <div className="min-w-0 flex-1">
-                  <p className="text-[15px] font-semibold text-amber-200">{a.pregunta}</p>
-                  <p className="text-[12px] text-white/45">{haceCuanto(a.creado)}</p>
-                </div>
-                <button
-                  type="button"
-                  aria-label={`Borrar el análisis «${a.pregunta}»`}
-                  onClick={async () => {
-                    await borrarAnalisis(a.id);
-                    await recargar();
-                  }}
-                  className="grid h-10 w-10 place-items-center rounded-lg text-white/60 hover:bg-white/10"
-                >
-                  ×
-                </button>
-              </div>
-              <VistaRespuesta respuesta={a.respuesta} partidos={[partido]} campo={partido.campo} />
-            </article>
-          ))
-        )}
-      </section>
-
-      <section className="flex flex-col gap-2">
-        <div className="flex items-center gap-2">
-          <h3 className="mr-auto text-[15px] font-semibold">Clips del partido ({clips.length})</h3>
-          {clips.length > 0 && (
-            <Boton
-              variante="fantasma"
-              onClick={() => navegar({ vista: "modulo", modulo: "clips" })}
-            >
-              Ver en Clips
-            </Boton>
-          )}
-        </div>
-        {estado && (
-          <p role="status" className="text-[14px] text-emerald-300">
-            {estado}
-          </p>
-        )}
-        {clips.length === 0 ? (
-          <p className="rounded-2xl bg-white/5 p-4 text-[14px] text-white/60">
-            Los clips que guardes desde las jugadas de este partido (o desde el visor al pulsar
-            «Ver») aparecerán aquí.
-          </p>
-        ) : (
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {clips.map((c) => (
+      {mostrar !== "clips" && (
+        <section className="flex flex-col gap-2">
+          <h3 className="text-[15px] font-semibold">Análisis guardados ({analisis.length})</h3>
+          {analisis.length === 0 ? (
+            <p className="rounded-2xl bg-white/5 p-4 text-[14px] text-white/60">
+              Pregunta arriba y pulsa «Guardar en el partido» debajo de una respuesta o del informe:
+              se queda aquí.
+            </p>
+          ) : (
+            analisis.map((a) => (
               <article
-                key={c.id}
-                className="flex flex-col overflow-hidden rounded-2xl bg-white/6 ring-1 ring-white/10"
-                data-testid="clip-partido"
+                key={a.id}
+                className="flex flex-col gap-2.5 rounded-2xl bg-slate-900 p-3.5 ring-1 ring-white/10"
+                data-testid="analisis-guardado"
               >
-                <button
-                  type="button"
-                  onClick={() => void ver(c)}
-                  aria-label={`Ver ${c.nombre}`}
-                  className="relative aspect-video w-full bg-black"
-                >
-                  {miniaturas.get(c.id) && (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img src={miniaturas.get(c.id)} alt="" className="h-full w-full object-cover" />
-                  )}
-                  <span className="absolute right-2 bottom-2 rounded-md bg-black/70 px-1.5 py-0.5 text-[12px] font-semibold tabular-nums">
-                    {textoDuracion(c.duracion)}
-                  </span>
-                </button>
-                <div className="flex items-center gap-1 p-2.5">
-                  <span className="min-w-0 flex-1 truncate text-[14px] font-semibold">
-                    {c.nombre}
-                  </span>
-                  <Boton variante="fantasma" onClick={() => void bajar(c)}>
-                    Descargar
-                  </Boton>
+                <div className="flex items-start gap-2">
+                  <div className="min-w-0 flex-1">
+                    <p className="text-[15px] font-semibold text-amber-200">{a.pregunta}</p>
+                    <p className="text-[12px] text-white/45">{haceCuanto(a.creado)}</p>
+                  </div>
+                  <button
+                    type="button"
+                    aria-label={`Borrar el análisis «${a.pregunta}»`}
+                    onClick={async () => {
+                      await borrarAnalisis(a.id);
+                      await recargar();
+                    }}
+                    className="grid h-10 w-10 place-items-center rounded-lg text-white/60 hover:bg-white/10"
+                  >
+                    ×
+                  </button>
                 </div>
+                <VistaRespuesta
+                  respuesta={a.respuesta}
+                  partidos={[partido]}
+                  campo={partido.campo}
+                />
               </article>
-            ))}
+            ))
+          )}
+        </section>
+      )}
+
+      {mostrar !== "analisis" && (
+        <section className="flex flex-col gap-2">
+          <div className="flex items-center gap-2">
+            <h3 className="mr-auto text-[15px] font-semibold">
+              Clips del partido ({clips.length})
+            </h3>
+            {clips.length > 0 && (
+              <Boton
+                variante="fantasma"
+                onClick={() => navegar({ vista: "modulo", modulo: "clips" })}
+              >
+                Ver en Clips
+              </Boton>
+            )}
           </div>
-        )}
-      </section>
+          {estado && (
+            <p role="status" className="text-[14px] text-emerald-300">
+              {estado}
+            </p>
+          )}
+          {clips.length === 0 ? (
+            <p className="rounded-2xl bg-white/5 p-4 text-[14px] text-white/60">
+              Los clips que guardes desde las jugadas de este partido (o desde el visor al pulsar
+              «Ver») aparecerán aquí.
+            </p>
+          ) : (
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              {clips.map((c) => (
+                <article
+                  key={c.id}
+                  className="flex flex-col overflow-hidden rounded-2xl bg-white/6 ring-1 ring-white/10"
+                  data-testid="clip-partido"
+                >
+                  <button
+                    type="button"
+                    onClick={() => void ver(c)}
+                    aria-label={`Ver ${c.nombre}`}
+                    className="relative aspect-video w-full bg-black"
+                  >
+                    {miniaturas.get(c.id) && (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img
+                        src={miniaturas.get(c.id)}
+                        alt=""
+                        className="h-full w-full object-cover"
+                      />
+                    )}
+                    <span className="absolute right-2 bottom-2 rounded-md bg-black/70 px-1.5 py-0.5 text-[12px] font-semibold tabular-nums">
+                      {textoDuracion(c.duracion)}
+                    </span>
+                  </button>
+                  <div className="flex items-center gap-1 p-2.5">
+                    <span className="min-w-0 flex-1 truncate text-[14px] font-semibold">
+                      {c.nombre}
+                    </span>
+                    <Boton variante="fantasma" onClick={() => void bajar(c)}>
+                      Descargar
+                    </Boton>
+                  </div>
+                </article>
+              ))}
+            </div>
+          )}
+        </section>
+      )}
     </div>
   );
 }
