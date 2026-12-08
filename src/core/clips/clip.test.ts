@@ -4,6 +4,7 @@ import {
   anotacionesEn,
   fijarAnotaciones,
   nombrePorDefecto,
+  paradaDeFotograma,
   paradaCruzada,
   paradasDelTramo,
   textoDuracion,
@@ -49,6 +50,17 @@ describe("clips", () => {
   it("al guardar, las paradas del tramo pasan a contar desde el inicio del clip", () => {
     const p = fijarAnotaciones(fijarAnotaciones([], 5, [flecha("a")]), 14, [flecha("b")]);
     expect(paradasDelTramo(p, 10, 20).map((x) => x.t)).toEqual([4]);
+  });
+
+  it("al exportar, cada parada congela un solo fotograma", () => {
+    const p = fijarAnotaciones(fijarAnotaciones([], 1, [flecha("a")]), 2.5, [flecha("b")]);
+    const usadas = new Set<(typeof p)[number]>();
+    expect(paradaDeFotograma(p, 0.9, 0.933, usadas)).toBeUndefined();
+    const primera = paradaDeFotograma(p, 0.98, 1.013, usadas);
+    expect(primera?.t).toBe(1);
+    usadas.add(primera!);
+    expect(paradaDeFotograma(p, 1.013, 1.046, usadas)).toBeUndefined();
+    expect(paradaDeFotograma(p, 2.48, 2.513, usadas)?.t).toBe(2.5);
   });
 
   it("nombres y duraciones", () => {

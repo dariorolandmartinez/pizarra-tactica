@@ -83,6 +83,7 @@ function TarjetaClip({
   miniatura,
   alAbrir,
   alDescargar,
+  alDescargarSinDibujos,
   alRenombrar,
   alMover,
   alBorrar,
@@ -92,6 +93,7 @@ function TarjetaClip({
   miniatura: string | undefined;
   alAbrir: () => void;
   alDescargar: () => void;
+  alDescargarSinDibujos: () => void;
   alRenombrar: () => void;
   alMover: () => void;
   alBorrar: () => void;
@@ -135,7 +137,7 @@ function TarjetaClip({
         <button
           type="button"
           aria-label={`Descargar ${clip.nombre}`}
-          title="Descargar"
+          title={clip.paradas.length > 0 ? "Descargar con los dibujos" : "Descargar"}
           onClick={alDescargar}
           className="grid h-10 w-10 shrink-0 place-items-center rounded-xl hover:bg-white/10 active:bg-white/20"
         >
@@ -159,6 +161,9 @@ function TarjetaClip({
           >
             {(
               [
+                ...(clip.paradas.length > 0
+                  ? ([["Descargar sin dibujos", alDescargarSinDibujos]] as const)
+                  : []),
                 ["Renombrar", alRenombrar],
                 ["Mover a carpeta", alMover],
                 ["Borrar", alBorrar],
@@ -194,6 +199,7 @@ export function ModuloClips() {
   const [dialogo, setDialogo] = useState<Dialogo>(null);
   const [error, setError] = useState<string | null>(null);
   const [aviso, setAviso] = useState<string | null>(null);
+  const [preparando, setPreparando] = useState<{ nombre: string; progreso: number } | null>(null);
 
   const recargar = useCallback(async () => {
     const [cs, cl, mi] = await Promise.all([listarCarpetas(), listarClips(), miniaturasDeClips()]);
@@ -237,9 +243,24 @@ export function ModuloClips() {
     abrirClip(clip, video);
   };
 
-  const bajar = async (clip: Clip) => {
-    const video = await videoDeClip(clip.id);
+  const bajar = async (clip: Clip, conDibujos: boolean) => {
+    if (preparando) return;
+    let video = await videoDeClip(clip.id);
     if (!video) return;
+    if (conDibujos && clip.paradas.length > 0) {
+      setPreparando({ nombre: clip.nombre, progreso: 0 });
+      try {
+        const { exportarClipConDibujos } = await import("@/export/clipConDibujos");
+        video = await exportarClipConDibujos(video, clip.paradas, (f) =>
+          setPreparando({ nombre: clip.nombre, progreso: f }),
+        );
+      } catch (e) {
+        setError(e instanceof Error ? e.message : "No se pudo crear el vídeo con los dibujos");
+        return;
+      } finally {
+        setPreparando(null);
+      }
+    }
     const archivo = new File([video], `${aNombreDeArchivo(clip.nombre, "clip")}.mp4`, {
       type: "video/mp4",
     });
@@ -346,7 +367,8 @@ export function ModuloClips() {
                 carpeta={c.carpetaId ? (nombreCarpeta.get(c.carpetaId) ?? null) : null}
                 miniatura={miniaturas.get(c.id)}
                 alAbrir={() => void abrir(c)}
-                alDescargar={() => void bajar(c)}
+                alDescargar={() => void bajar(c, true)}
+                alDescargarSinDibujos={() => void bajar(c, false)}
                 alRenombrar={() => setDialogo({ tipo: "renombrarClip", clip: c })}
                 alMover={() => setDialogo({ tipo: "moverClip", clip: c })}
                 alBorrar={() => setDialogo({ tipo: "borrarClip", clip: c })}
@@ -359,6 +381,22 @@ export function ModuloClips() {
         </p>
       </div>
 
+      {preparando && (
+        <div
+          role="status"
+          className="fixed bottom-6 left-1/2 z-40 flex w-[min(360px,90vw)] -translate-x-1/2 flex-col gap-1.5 rounded-2xl bg-slate-900 px-4 py-3 shadow-2xl ring-1 ring-white/10"
+        >
+          <span className="text-[14px] font-semibold">
+            Creando vídeo con dibujos… {Math.round(preparando.progreso * 100)} %
+          </span>
+          <div className="h-2 overflow-hidden rounded-full bg-white/10">
+            <div
+              className="h-full bg-amber-400"
+              style={{ width: `${Math.round(preparando.progreso * 100)}%` }}
+            />
+          </div>
+        </div>
+      )}
       {aviso && (
         <div
           role="status"

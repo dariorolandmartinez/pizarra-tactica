@@ -1,3 +1,4 @@
+import fs from "node:fs";
 import path from "node:path";
 import { expect, test, type Locator, type Page } from "@playwright/test";
 
@@ -165,4 +166,20 @@ test("clips: marcar inicio y fin, dibujar, guardar en una carpeta nueva, abrir y
     page.getByRole("button", { name: "Descargar Salida por dentro" }).click(),
   ]);
   expect(descarga.suggestedFilename()).toMatch(/\.mp4$/);
+  // Con dibujos: la imagen se congela 3 s en el dibujo, así que dura 3 s más que el clip.
+  const ruta = test.info().outputPath("con-dibujos.mp4");
+  await descarga.saveAs(ruta);
+  const base64 = fs.readFileSync(ruta).toString("base64");
+  const durExportado = await page.evaluate(async (b64: string) => {
+    const bytes = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
+    const v = document.createElement("video");
+    v.src = URL.createObjectURL(new Blob([bytes], { type: "video/mp4" }));
+    await new Promise((res, rej) => {
+      v.onloadedmetadata = res;
+      v.onerror = rej;
+    });
+    return v.duration;
+  }, base64);
+  expect(durExportado).toBeGreaterThan(duracion + 2.5);
+  expect(durExportado).toBeLessThan(duracion + 3.6);
 });

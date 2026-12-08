@@ -12,7 +12,6 @@ import {
   tocaAnotacion,
   type Anotacion,
   type HerramientaAnotacion,
-  type Rect,
 } from "@/core/geometry/anotaciones";
 import type { Vec2 } from "@/core/geometry/vec";
 import {
@@ -28,8 +27,7 @@ import {
 import { compartir, descargar, nombreArchivo, puedeCompartir } from "@/export/guardar";
 import { actualizarClip, crearCarpeta, guardarClip } from "@/storage/clips";
 import { guardarAjuste } from "@/storage/db";
-import type { Ctx2D } from "@/render/pintores";
-import { pintarDibujo, pintarFlecha, pintarZona } from "@/render/pintoresPizarra";
+import { pintarAnotacion } from "@/render/pintarAnotaciones";
 import { useMedia, type MediaAbierta } from "@/store/media";
 import {
   IconoAdelante5,
@@ -61,46 +59,6 @@ const VELOCIDADES = [1, 0.5, 0.25] as const;
 const FOTOGRAMA_S = 1 / 30;
 
 type Herramienta = HerramientaAnotacion | "goma";
-
-/** Dibuja una anotación en píxeles de pantalla (o de la captura). */
-function pintarAnotacion(ctx: Ctx2D, a: Anotacion, r: Rect, factor: number): void {
-  if (a.tipo === "lapiz") {
-    pintarDibujo(
-      ctx,
-      { puntos: a.puntos.map((p) => aPixeles(r, p)), color: a.color, grosor: 1.2 },
-      factor,
-      1,
-    );
-    return;
-  }
-  const d = aPixeles(r, a.desde);
-  const h = aPixeles(r, a.hasta);
-  if (a.tipo === "flecha" || a.tipo === "flechaDiscontinua") {
-    pintarFlecha(
-      ctx,
-      { tipo: a.tipo === "flecha" ? "pase" : "desmarque", desde: d, hasta: h, color: a.color },
-      factor,
-      1,
-    );
-    return;
-  }
-  ctx.save();
-  ctx.translate((d.x + h.x) / 2, (d.y + h.y) / 2);
-  pintarZona(
-    ctx,
-    {
-      forma: a.tipo === "circulo" ? "elipse" : "rect",
-      ancho: Math.abs(h.x - d.x),
-      alto: Math.abs(h.y - d.y),
-      color: a.color,
-      discontinua: false,
-      relleno: false,
-    },
-    factor,
-    1,
-  );
-  ctx.restore();
-}
 
 function BotonVisor({
   etiqueta,

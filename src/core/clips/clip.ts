@@ -107,3 +107,18 @@ export function textoDuracion(segundos: number): string {
 export function crearClip(datos: Omit<Clip, "id" | "creado">, ahora: number = Date.now()): Clip {
   return { ...datos, id: nuevoId(), creado: ahora };
 }
+
+/**
+ * Parada que cae en el fotograma [inicio, fin) y aún no se ha usado (al exportar un clip con
+ * dibujos, ahí se congela la imagen). Tiene en cuenta la tolerancia de una parada.
+ */
+export function paradaDeFotograma(
+  paradas: readonly Parada[],
+  inicio: number,
+  fin: number,
+  usadas: ReadonlySet<Parada>,
+): Parada | undefined {
+  return paradas.find(
+    (p) => !usadas.has(p) && p.t >= inicio - TOLERANCIA_PARADA && p.t < fin + TOLERANCIA_PARADA,
+  );
+}
