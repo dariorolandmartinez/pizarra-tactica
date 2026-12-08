@@ -27,11 +27,18 @@ nada** y lee también `AGENTS.md` (Next.js 16.5 tiene cambios respecto a lo que 
 Pizarra táctica de fútbol de nivel profesional, gratis y sin conexión, para diseñar situaciones de
 juego, estructuras posicionales y mecanismos de presión, animarlas por fases y exportarlas a MP4.
 
-- **Dispositivo principal:** tablet Lenovo Android con Chrome, con el dedo (y lápiz si lo tiene).
-- **Secundario:** portátil con Chrome o Edge, ratón y teclado.
+- **Dispositivos (actualizado por Darío el 8-dic-2026):** tablet Lenovo Android con Chrome,
+  **móvil** y portátil (Chrome o Edge, ratón y teclado). Tiene que ser cómoda en los tres: el móvil
+  en vertical pone el campo en vertical.
 - Se instala como **PWA** a pantalla completa. Safari en iPad: compatible si se puede, no bloquea.
 - Un solo usuario y un dispositivo a la vez; tablet ↔ portátil se sincroniza con un archivo.
-- Fútbol 11 por defecto (105 × 68 m), tamaño de campo configurable.
+- Fútbol 11 (105 × 68 m), **fútbol 7** (Darío juega F7 con su equipo) y espacio libre con medidas.
+
+**Petición expresa de Darío (8-dic-2026): la pizarra empieza VACÍA.** Él elige el campo (F11, F7,
+espacio libre; completo o medio campo) y añade a mano lo que quiera: jugadores, porteros, balón,
+conos, picas, **escaleras**, porterías, mini porterías, vallas, aros, muñecos, flechas (pase,
+desmarque, conducción), líneas y texto. Nunca cargar 11 contra 11 por defecto; las formaciones
+serán solo una opción que él elige. Referencia de estilo de uso: TacticalPad / KlippDraw.
 
 **Seis apuestas diferenciales:** (1) dibujos anclados a jugadores por id que se recalculan en cada
 fotograma; (2) animación con trayectorias curvas, retardo y duración por jugador; (3) capas
@@ -144,20 +151,22 @@ npm run e2e          # humo Playwright (compila y sirve out/ automáticamente)
 
 ## Estado de las fases
 
-| Fase | Contenido                         | Estado                                                                   |
-| ---- | --------------------------------- | ------------------------------------------------------------------------ |
-| 0    | Prototipo de riesgos              | **Implementada en `fase-0-prototipo`, pendiente de validación de Darío** |
-| 1    | Esqueleto PWA instalable          | Pendiente                                                                |
-| 2    | Campo y vistas                    | Pendiente                                                                |
-| 3    | Fichas y edición                  | Pendiente                                                                |
-| 4    | Guardado local y plantillas       | Pendiente                                                                |
-| 5    | Telestración básica y deshacer    | Pendiente                                                                |
-| 6    | Polígonos dinámicos y capas       | Pendiente                                                                |
-| 7    | Motor de pasos (keyframes)        | Pendiente                                                                |
-| 8    | Control de la animación           | Pendiente                                                                |
-| 9    | Exportación a vídeo completa      | Pendiente                                                                |
-| 10   | Pulido, presentación y biblioteca | Pendiente                                                                |
-| 11   | Asistente IA opcional             | Pendiente                                                                |
+Orden cambiado a petición de Darío (8-dic-2026): primero la pizarra editable, después la PWA.
+
+| Fase | Contenido                                                                                           | Estado                                                                                                                                                                                                                                                                              |
+| ---- | --------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 0    | Prototipo de riesgos                                                                                | Implementada (`fase-0-prototipo`, sigue en `/prototipo`). **Sin probar en la tablet**: Darío prefirió pasar a la pizarra editable; los criterios de vídeo se comprobarán más adelante                                                                                               |
+| 1    | **Pizarra editable** (nueva)                                                                        | En curso en `fase-1-pizarra-editable`: campo a elegir (F11/F7/libre, completo/medio, horizontal/vertical), empezar vacía, paleta de jugadores y material, editar, flechas y texto, deshacer/rehacer, autoguardado, exportar imagen. Recoge partes de las antiguas fases 2, 3, 4 y 5 |
+| 2    | Esqueleto PWA instalable (antigua 1)                                                                | Pendiente                                                                                                                                                                                                                                                                           |
+| 3    | Resto de campo, vistas y fichas (antiguas 2 y 3: perspectiva, capas de carriles, lazo, menú radial) | Pendiente                                                                                                                                                                                                                                                                           |
+| 4    | Guardado local y plantillas                                                                         | Pendiente (la Fase 1 ya autoguarda la pizarra actual)                                                                                                                                                                                                                               |
+| 5    | Telestración avanzada (anclaje a jugadores, dibujo inteligente, zonas)                              | Pendiente                                                                                                                                                                                                                                                                           |
+| 6    | Polígonos dinámicos y capas                                                                         | Pendiente                                                                                                                                                                                                                                                                           |
+| 7    | Motor de pasos (keyframes)                                                                          | Pendiente                                                                                                                                                                                                                                                                           |
+| 8    | Control de la animación                                                                             | Pendiente                                                                                                                                                                                                                                                                           |
+| 9    | Exportación a vídeo completa                                                                        | Pendiente                                                                                                                                                                                                                                                                           |
+| 10   | Pulido, presentación y biblioteca                                                                   | Pendiente                                                                                                                                                                                                                                                                           |
+| 11   | Asistente IA opcional                                                                               | Pendiente                                                                                                                                                                                                                                                                           |
 
 ### Fase 0 · criterios de aceptación (los comprueba Darío)
 
