@@ -23,6 +23,11 @@ export default defineConfig({
       use: { ...devices["Pixel 7"] },
     },
     {
+      name: "visor-portatil",
+      testMatch: /visor\.spec\.ts/,
+      use: { ...devices["Desktop Chrome"], viewport: { width: 1440, height: 900 } },
+    },
+    {
       name: "editor-portatil",
       testMatch: /editor\.spec\.ts/,
       use: { ...devices["Desktop Chrome"], viewport: { width: 1440, height: 900 } },

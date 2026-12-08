@@ -21,7 +21,8 @@ import {
 import { Boton } from "../Boton";
 import { DialogoFicha, type DatosFicha } from "../editor/DialogoFicha";
 import { haceCuanto } from "../fechas";
-import { IconoDuplicar, IconoBorrar, IconoMas } from "../iconos";
+import { SelectorMedia } from "../analisis/SelectorMedia";
+import { IconoDuplicar, IconoBorrar, IconoMas, IconoMedia } from "../iconos";
 import { Modal } from "../Modal";
 import { navegar } from "../rutas";
 
@@ -209,6 +210,14 @@ export default function Biblioteca() {
           <h1 className="mr-auto text-[28px] leading-tight font-bold tracking-tight">
             Mis ejercicios
           </h1>
+          <SelectorMedia alError={setError}>
+            {(abrir) => (
+              <Boton onClick={abrir} aria-label="Abrir vídeo o imagen para explicar">
+                <IconoMedia />
+                <span className="hidden sm:inline">Vídeo o imagen</span>
+              </Boton>
+            )}
+          </SelectorMedia>
           <Boton
             variante="principal"
             onClick={() => setNuevo(filtro === "tactica" ? "tactica" : "entrenamiento")}

@@ -54,6 +54,17 @@ async function arrastrarEnCampo(
   }
 }
 
+/** En pantallas pequeñas Imagen y Vídeo están dentro del botón «Exportar». */
+async function exportar(page: Page, que: "Guardar imagen" | "Exportar vídeo") {
+  const directo = page.getByRole("button", { name: que });
+  if (await directo.isVisible()) {
+    await directo.click();
+  } else {
+    await page.getByRole("button", { name: "Exportar", exact: true }).click();
+    await page.getByRole("menuitem", { name: que }).click();
+  }
+}
+
 async function crearEjercicio(page: Page, nombre = "Rondo 4 contra 2") {
   await page.getByRole("button", { name: "Nuevo entrenamiento" }).click();
   await page.getByLabel("Nombre").fill(nombre);
@@ -196,7 +207,7 @@ test("animación por pasos: mover en el paso 2, reproducir y exportar vídeo", a
 
   const [descarga] = await Promise.all([
     page.waitForEvent("download"),
-    page.getByRole("button", { name: "Exportar vídeo" }).click(),
+    exportar(page, "Exportar vídeo"),
   ]);
   expect(descarga.suggestedFilename()).toMatch(/^rondo-4-contra-2-\d{8}-\d{6}\.(mp4|webm)$/);
 });
@@ -239,7 +250,7 @@ test("zonas y lápiz: se dibujan, se seleccionan por el borde y salen en la imag
 
   const [imagen] = await Promise.all([
     page.waitForEvent("download"),
-    page.getByRole("button", { name: "Guardar imagen" }).click(),
+    exportar(page, "Guardar imagen"),
   ]);
   expect(imagen.suggestedFilename()).toMatch(/\.png$/);
 });

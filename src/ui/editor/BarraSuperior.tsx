@@ -3,8 +3,11 @@
 import { useState, type ReactNode } from "react";
 import { CAMPOS, TIPOS_EJERCICIO } from "@/core/model/pizarra";
 import { usePizarra } from "@/store/pizarra";
+import { SelectorMedia } from "../analisis/SelectorMedia";
 import {
   IconoCampo,
+  IconoExportar,
+  IconoMedia,
   IconoCentrar,
   IconoDeshacer,
   IconoImagen,
@@ -95,6 +98,11 @@ export function BarraSuperior({
   const reproduciendo = usePizarra((s) => s.reproduciendo);
   const { deshacer, rehacer, fijarZoom } = usePizarra.getState();
   const [menu, setMenu] = useState(false);
+  const [exportar, setExportar] = useState(false);
+  const cerrarExportarY = (f: () => void) => () => {
+    setExportar(false);
+    f();
+  };
 
   const campo =
     doc.campo.tipo === "libre"
@@ -159,12 +167,42 @@ export function BarraSuperior({
         <BotonIcono etiqueta="Rehacer" onClick={rehacer} desactivado={!hayFuturo || reproduciendo}>
           <IconoRehacer />
         </BotonIcono>
-        <BotonIcono etiqueta="Guardar imagen" onClick={alExportarImagen} conTexto="Imagen">
-          <IconoImagen />
-        </BotonIcono>
-        <BotonIcono etiqueta="Exportar vídeo" onClick={alExportarVideo} conTexto="Vídeo">
-          <IconoVideo />
-        </BotonIcono>
+        <SelectorMedia>
+          {(abrir) => (
+            <BotonIcono etiqueta="Abrir vídeo o imagen para explicar" onClick={abrir}>
+              <IconoMedia />
+            </BotonIcono>
+          )}
+        </SelectorMedia>
+        <span className="hidden items-center gap-0.5 sm:flex">
+          <BotonIcono etiqueta="Guardar imagen" onClick={alExportarImagen} conTexto="Imagen">
+            <IconoImagen />
+          </BotonIcono>
+          <BotonIcono etiqueta="Exportar vídeo" onClick={alExportarVideo} conTexto="Vídeo">
+            <IconoVideo />
+          </BotonIcono>
+        </span>
+        <span className="relative sm:hidden">
+          <BotonIcono etiqueta="Exportar" onClick={() => setExportar((v) => !v)}>
+            <IconoExportar />
+          </BotonIcono>
+          {exportar && (
+            <>
+              <div className="fixed inset-0 z-40" onPointerDown={() => setExportar(false)} />
+              <div
+                role="menu"
+                className="absolute top-full right-0 z-50 mt-2 flex w-56 flex-col gap-1 rounded-2xl bg-slate-900 p-2 text-white shadow-2xl ring-1 ring-white/10"
+              >
+                <ElementoMenu onClick={cerrarExportarY(alExportarImagen)}>
+                  Guardar imagen
+                </ElementoMenu>
+                <ElementoMenu onClick={cerrarExportarY(alExportarVideo)}>
+                  Exportar vídeo
+                </ElementoMenu>
+              </div>
+            </>
+          )}
+        </span>
         <BotonIcono etiqueta="Menú" onClick={() => setMenu((v) => !v)}>
           <IconoMas />
         </BotonIcono>

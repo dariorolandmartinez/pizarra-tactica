@@ -199,6 +199,18 @@ siempre. Portátil: V, A, P, espacio, Ctrl+Z / Ctrl+Shift+Z, rueda para zoom.
   - Vídeo: tamaño con la forma de la vista y la orientación actual (vertical en el móvil),
     múltiplos de 16 dentro de los límites de H.264 nivel 4.0 (p. ej. 1728×1184 en F7 horizontal,
     1184×1712 en vertical) y 3.1 como alternativa. Nombre del archivo a partir del nombre del ejercicio.
+- **Visor de vídeo/imagen (pedido por Darío para explicar en directo):** botón «añadir vídeo o
+  imagen» arriba en el editor y en «Mis ejercicios». Abre el selector del sistema (`accept=
+"video/*,image/*"`: galería/archivos/cámara en Android, archivos en el portátil). El archivo se
+  abre a pantalla completa en un visor (`ui/analisis/VisorMedia`) con reproducir/pausa, ±5 s,
+  fotograma a fotograma (1/30 s), barra de posición, velocidad 1×/0,5×/0,25× y pantalla completa.
+  Encima se dibuja con lápiz, flecha, flecha discontinua, círculo y rectángulo en 5 colores; goma
+  (toca un dibujo), deshacer, borrar todo y captura PNG del fotograma con los dibujos. Dibujar con
+  el vídeo en marcha lo pausa. Coordenadas normalizadas al rectángulo del vídeo
+  (`core/geometry/anotaciones`). Todo en memoria: ni el vídeo ni los dibujos se guardan (el guion
+  dice no guardar vídeos en IndexedDB); si se quiere, más adelante con OPFS. Teclado: Espacio,
+  ←/→ fotograma, Mayús+←/→ 5 s, Ctrl+Z, Esc cierra.
+- En móvil (< 640 px) «Imagen» y «Vídeo» de la barra del editor van dentro de un botón «Exportar».
 - `@playwright/test` fijado en 1.63.0 para coincidir con el Chromium preinstalado del entorno de
   Claude Code en la nube. En otra máquina: `npx playwright install chromium`.
 
@@ -252,6 +264,7 @@ Orden cambiado a petición de Darío (8-dic-2026): primero la pizarra editable, 
 - [ ] Lo que tenía guardado antes sigue apareciendo.
 - [ ] Encuentro las flechas (pase, desmarque, conducción) y puedo hacer doble flecha y curvarlas.
 - [ ] Marco zonas con rectángulos y círculos (discontinuos o continuos, con o sin relleno) y dibujo a mano alzada; salen en la imagen y en el vídeo.
+- [ ] Desde arriba abro un vídeo del partido (o una imagen) de la galería o de archivos, lo pauso, avanzo, dibujo encima, borro y hago captura.
 
 ### Fase 1 · criterios de aceptación (los comprueba Darío)
 

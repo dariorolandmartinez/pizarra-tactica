@@ -250,3 +250,87 @@ export const IconoGrosor = () => (
     <path d="M4 17.5h16" strokeWidth={3.8} />
   </Icono>
 );
+export const IconoMedia = () => (
+  <Icono>
+    <path d="M14 4H4.5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h15a2 2 0 0 0 2-2v-5" />
+    <path d="m9 9.5 4.5 2.5L9 14.5z" fill="currentColor" />
+    <path d="M19 2.5v6M16 5.5h6" />
+  </Icono>
+);
+export const IconoPausa = () => (
+  <Icono>
+    <rect x="6" y="5" width="4" height="14" rx="1" fill="currentColor" />
+    <rect x="14" y="5" width="4" height="14" rx="1" fill="currentColor" />
+  </Icono>
+);
+export const IconoAtras5 = () => (
+  <Icono>
+    <path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
+    <path d="M3 3v5h5" />
+    <text
+      x="12"
+      y="15.5"
+      textAnchor="middle"
+      fontSize="8"
+      fill="currentColor"
+      stroke="none"
+      fontWeight="700"
+    >
+      5
+    </text>
+  </Icono>
+);
+export const IconoAdelante5 = () => (
+  <Icono>
+    <path d="M21 12a9 9 0 1 1-3-6.7L21 8" />
+    <path d="M21 3v5h-5" />
+    <text
+      x="12"
+      y="15.5"
+      textAnchor="middle"
+      fontSize="8"
+      fill="currentColor"
+      stroke="none"
+      fontWeight="700"
+    >
+      5
+    </text>
+  </Icono>
+);
+export const IconoFotogramaAtras = () => (
+  <Icono>
+    <path d="M6 5v14" />
+    <path d="M18 5 9 12l9 7z" fill="currentColor" />
+  </Icono>
+);
+export const IconoFotogramaAdelante = () => (
+  <Icono>
+    <path d="M18 5v14" />
+    <path d="M6 5l9 7-9 7z" fill="currentColor" />
+  </Icono>
+);
+export const IconoGoma = () => (
+  <Icono>
+    <path d="m7 21-4-4L14 6l6 6-9 9z" />
+    <path d="M7 21h13" />
+    <path d="m10 10 6 6" />
+  </Icono>
+);
+export const IconoFlechaDiscontinua = () => (
+  <Icono>
+    <path d="M4 20 18 6" strokeDasharray="3 3" />
+    <path d="M11 6h7v7" />
+  </Icono>
+);
+export const IconoCaptura = () => (
+  <Icono>
+    <path d="M4 8h3l2-3h6l2 3h3v11H4z" />
+    <circle cx="12" cy="13" r="3.5" />
+  </Icono>
+);
+export const IconoExportar = () => (
+  <Icono>
+    <path d="M12 3v12M7 10l5 5 5-5" />
+    <path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" />
+  </Icono>
+);
