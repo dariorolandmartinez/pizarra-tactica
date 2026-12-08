@@ -13,7 +13,8 @@ import {
   moverEnPaso,
   posicionEnPaso,
 } from "@/core/model/operaciones";
-import { factorTamano, type TipoFlecha } from "@/core/model/pizarra";
+import { factorTamano, puntasPorDefecto, type Puntas, type TipoFlecha } from "@/core/model/pizarra";
+import { controlCurvaPorDefecto } from "@/core/geometry/flechas";
 import { usePizarra } from "@/store/pizarra";
 import {
   IconoAgrandar,
@@ -25,7 +26,11 @@ import {
   IconoReducir,
   IconoTexto,
   IconoCapas,
+  IconoCurvar,
   IconoPerfil,
+  IconoPuntaAmbas,
+  IconoPuntaFinal,
+  IconoSinPunta,
 } from "../iconos";
 import { IconoFlecha } from "./IconoElemento";
 
@@ -34,6 +39,18 @@ const NOMBRE_FLECHA: Record<TipoFlecha, string> = {
   desmarque: "Desmarque",
   conduccion: "Conducción",
   linea: "Línea",
+  lineaDiscontinua: "Línea discontinua",
+};
+
+const SIGUIENTES_PUNTAS: Record<Puntas, Puntas> = {
+  final: "ambas",
+  ambas: "ninguna",
+  ninguna: "final",
+};
+const NOMBRE_PUNTAS: Record<Puntas, string> = {
+  final: "Punta al final",
+  ambas: "Doble flecha",
+  ninguna: "Sin punta",
 };
 
 function BotonPanel({
@@ -117,6 +134,7 @@ export function PanelSeleccion({ alEditarTexto }: { alEditarTexto: (id: string) 
   const aplicar = usePizarra((s) => s.aplicar);
   const pasoActual = usePizarra((s) => s.pasoActual);
   const [coloresAbiertos, setColoresAbiertos] = useState(false);
+  const [tiposAbiertos, setTiposAbiertos] = useState(false);
 
   const o = seleccion ? buscarObjeto(doc, seleccion) : null;
   if (!o || !seleccion) return null;
@@ -161,12 +179,36 @@ export function PanelSeleccion({ alEditarTexto }: { alEditarTexto: (id: string) 
   const pasoGiro = esJugador ? 45 : 15;
   const hayPasos = doc.pasos.length > 1;
   const idPaso = doc.pasos[pasoActual]?.id;
+  const puntas: Puntas =
+    o.clase === "flecha" ? (o.obj.puntas ?? puntasPorDefecto(o.obj.tipo)) : "final";
 
   return (
     <div
       data-testid="panel-seleccion"
       className="pointer-events-auto flex max-w-full flex-col gap-1.5 rounded-2xl bg-slate-950/92 p-1.5 shadow-2xl ring-1 ring-white/10 backdrop-blur"
     >
+      {tiposAbiertos && o.clase === "flecha" && (
+        <div className="flex touch-pan-x gap-1 overflow-x-auto px-1 py-0.5 [scrollbar-width:none]">
+          {(Object.keys(NOMBRE_FLECHA) as TipoFlecha[]).map((t) => (
+            <button
+              key={t}
+              type="button"
+              aria-label={NOMBRE_FLECHA[t]}
+              aria-pressed={o.obj.tipo === t}
+              onClick={() => {
+                aplicar(actualizarFlecha(seleccion, { tipo: t }));
+                setTiposAbiertos(false);
+              }}
+              className={`flex shrink-0 flex-col items-center gap-0.5 rounded-xl px-1.5 py-1 text-[11px] text-white/85 ${
+                o.obj.tipo === t ? "bg-white/20 ring-2 ring-amber-400" : "hover:bg-white/10"
+              }`}
+            >
+              <IconoFlecha tipo={t} color={o.obj.color} tam={30} />
+              <span className="max-w-[64px] truncate">{NOMBRE_FLECHA[t]}</span>
+            </button>
+          ))}
+        </div>
+      )}
       {coloresAbiertos && (
         <div className="flex touch-pan-x gap-1.5 overflow-x-auto px-1 py-1 [scrollbar-width:none]">
           {PALETA.map((c) => (
@@ -193,7 +235,10 @@ export function PanelSeleccion({ alEditarTexto }: { alEditarTexto: (id: string) 
         <BotonPanel
           etiqueta="Color"
           activo={coloresAbiertos}
-          onClick={() => setColoresAbiertos((v) => !v)}
+          onClick={() => {
+            setColoresAbiertos((v) => !v);
+            setTiposAbiertos(false);
+          }}
         >
           <span
             className="block h-6 w-6 rounded-full ring-2 ring-white/70"
@@ -234,16 +279,16 @@ export function PanelSeleccion({ alEditarTexto }: { alEditarTexto: (id: string) 
         {o.clase === "flecha" && (
           <>
             <Separador />
-            {(Object.keys(NOMBRE_FLECHA) as TipoFlecha[]).map((t) => (
-              <BotonPanel
-                key={t}
-                etiqueta={NOMBRE_FLECHA[t]}
-                activo={o.obj.tipo === t}
-                onClick={() => aplicar(actualizarFlecha(seleccion, { tipo: t }))}
-              >
-                <IconoFlecha tipo={t} color={o.obj.color} tam={28} />
-              </BotonPanel>
-            ))}
+            <BotonPanel
+              etiqueta={`Tipo: ${NOMBRE_FLECHA[o.obj.tipo]} (tocar para cambiar)`}
+              activo={tiposAbiertos}
+              onClick={() => {
+                setTiposAbiertos((v) => !v);
+                setColoresAbiertos(false);
+              }}
+            >
+              <IconoFlecha tipo={o.obj.tipo} color={o.obj.color} tam={28} />
+            </BotonPanel>
             {hayPasos && (
               <BotonPanel
                 etiqueta={o.obj.paso ? "Ver en todos los pasos" : "Ver solo en este paso"}
@@ -255,12 +300,39 @@ export function PanelSeleccion({ alEditarTexto }: { alEditarTexto: (id: string) 
                 <IconoCapas />
               </BotonPanel>
             )}
-            {o.obj.control && (
+            <BotonPanel
+              etiqueta={`Puntas: ${NOMBRE_PUNTAS[puntas]} (tocar para cambiar)`}
+              onClick={() =>
+                aplicar(actualizarFlecha(seleccion, { puntas: SIGUIENTES_PUNTAS[puntas] }))
+              }
+            >
+              {puntas === "final" ? (
+                <IconoPuntaFinal />
+              ) : puntas === "ambas" ? (
+                <IconoPuntaAmbas />
+              ) : (
+                <IconoSinPunta />
+              )}
+            </BotonPanel>
+            {o.obj.control ? (
               <BotonPanel
                 etiqueta="Enderezar"
                 onClick={() => aplicar(actualizarFlecha(seleccion, { control: undefined }))}
               >
                 <IconoRecta />
+              </BotonPanel>
+            ) : (
+              <BotonPanel
+                etiqueta="Curvar (luego ajusta con el punto naranja)"
+                onClick={() =>
+                  aplicar(
+                    actualizarFlecha(seleccion, {
+                      control: controlCurvaPorDefecto(o.obj.desde, o.obj.hasta),
+                    }),
+                  )
+                }
+              >
+                <IconoCurvar />
               </BotonPanel>
             )}
           </>

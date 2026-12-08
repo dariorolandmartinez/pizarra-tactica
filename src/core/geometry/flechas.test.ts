@@ -1,13 +1,16 @@
 import { describe, expect, it } from "vitest";
 import {
+  controlCurvaPorDefecto,
   controlDesdeMedio,
   direccionFinal,
+  direccionInicial,
   longitud,
   muestrear,
   ondular,
   puntoMedio,
   punta,
   recortarFinal,
+  recortarInicio,
 } from "./flechas";
 
 describe("flechas", () => {
@@ -48,5 +51,23 @@ describe("flechas", () => {
     expect(pts.at(-1)).toEqual(recta.hasta);
     expect(Math.max(...pts.map((p) => Math.abs(p.y)))).toBeGreaterThan(0.3);
     expect(Math.max(...pts.map((p) => Math.abs(p.y)))).toBeLessThanOrEqual(0.5 + 1e-9);
+  });
+
+  it("recortar el inicio deja el final intacto", () => {
+    const pts = muestrear({ ...recta, control: { x: 5, y: 5 } }, 64);
+    const r = recortarInicio(pts, 1);
+    expect(longitud(r)).toBeCloseTo(longitud(pts) - 1, 6);
+    expect(r.at(-1)).toEqual(pts.at(-1));
+  });
+
+  it("la punta inicial apunta hacia fuera", () => {
+    expect(direccionInicial(recta)).toEqual({ x: -1, y: 0 });
+  });
+
+  it("curvar por defecto aparta el medio un 20 % del largo", () => {
+    const control = controlCurvaPorDefecto(recta.desde, recta.hasta);
+    const m = puntoMedio({ ...recta, control });
+    expect(m.x).toBeCloseTo(5, 9);
+    expect(Math.abs(m.y)).toBeCloseTo(2, 9);
   });
 });

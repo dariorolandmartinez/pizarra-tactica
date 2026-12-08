@@ -87,7 +87,7 @@ test("añadir jugadores y material, editar, deshacer y conservar tras recargar",
 test("dibujar una flecha de pase", async ({ page, hasTouch, context }) => {
   await crearEjercicio(page);
   const paleta = page.getByTestId("paleta");
-  await paleta.getByRole("button", { name: "Dibujo" }).click();
+  await paleta.getByRole("button", { name: "Flechas" }).click();
   await paleta.getByRole("button", { name: "Pase", exact: true }).click();
   const a = await aPantalla(page, 15, 15);
   const b = await aPantalla(page, 35, 25);

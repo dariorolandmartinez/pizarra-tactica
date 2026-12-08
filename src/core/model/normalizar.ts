@@ -35,7 +35,14 @@ function vec(v: unknown): Vec2 | null {
   return Number.isFinite(x) && Number.isFinite(y) ? { x, y } : null;
 }
 
-const TIPOS_FLECHA: readonly TipoFlecha[] = ["pase", "desmarque", "conduccion", "linea"];
+const TIPOS_FLECHA: readonly TipoFlecha[] = [
+  "pase",
+  "desmarque",
+  "conduccion",
+  "linea",
+  "lineaDiscontinua",
+];
+const PUNTAS = ["final", "ambas", "ninguna"] as const;
 
 function elemento(v: unknown): Elemento | null {
   if (!esObj(v) || typeof v.id !== "string") return null;
@@ -75,6 +82,9 @@ function flecha(v: unknown): Flecha | null {
     hasta,
     ...(control ? { control } : {}),
     color: color(v.color, "#ffffff"),
+    ...(PUNTAS.includes(v.puntas as (typeof PUNTAS)[number])
+      ? { puntas: v.puntas as (typeof PUNTAS)[number] }
+      : {}),
     ...(typeof v.paso === "string" ? { paso: v.paso } : {}),
   };
 }

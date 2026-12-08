@@ -108,7 +108,9 @@ tipo entrenamiento|tactica, descripcion, pasos[] (≥ 1), campo {tipo f11|f7|lib
 largo, ancho}, vista completo|medio, orientacion auto|horizontal|vertical, elementos[], flechas[],
 textos[] }. `Elemento` = { id, tipo (jugador, balon, cono, pica, escalera, porteria, miniPorteria,
 valla, aro, muneco), x, y, rotacion (grados), escala, color, dorsal?, nombre? }. `Flecha` = { id,
-tipo pase|desmarque|conduccion|linea, desde, hasta, control? (Bézier cuadrática), color, paso? }.
+tipo pase|desmarque|conduccion|linea|lineaDiscontinua, desde, hasta, control? (Bézier
+cuadrática), color, puntas? (final|ambas|ninguna; por defecto final en flechas y ninguna en
+líneas), paso? }.
 `Paso` = { id, duracion (s de la transición desde el anterior), posiciones {idElemento: {x, y,
 rotacion?}} }: el primer paso es la colocación base (x, y de los elementos) y cada paso siguiente
 guarda solo lo que se mueve (acumulativo). Flechas y textos con `paso` solo se ven en ese paso;
@@ -168,7 +170,12 @@ siempre. Portátil: V, A, P, espacio, Ctrl+Z / Ctrl+Shift+Z, rueda para zoom.
   - Exportar imagen PNG (lado largo 2400 px) con los mismos pintores. En pantallas táctiles con
     Web Share se abre «Compartir» (WhatsApp, Galería); si no, se descarga.
   - Zoom: dos dedos y rueda (1× a 6×); arrastrar el césped desplaza cuando hay zoom; botón «Ver todo».
-  - Atajos: Ctrl/Cmd+Z, Ctrl+Shift+Z o Ctrl+Y, Supr, Ctrl+D, Esc, V y flechas para empujar.
+  - Atajos: Ctrl/Cmd+Z, Ctrl+Shift+Z o Ctrl+Y, Supr, Ctrl+D, Esc, V, flechas para empujar y
+    Espacio para reproducir.
+  - Categoría «Flechas» (antes «Dibujo», Darío no encontraba las flechas): pase (continua),
+    desmarque (discontinua, amarilla), conducción (ondulada), línea, línea discontinua y texto.
+    Panel de flecha: tipo (desplegable), puntas (final → doble → sin punta), Curvar/Enderezar,
+    ver en todos los pasos, duplicar y borrar.
 - **Biblioteca y animación (Fase 2):**
   - La página principal es «Mis ejercicios». Cada ejercicio se guarda en IndexedDB con su miniatura
     (PNG de 480 px, se rehace en cada guardado y al abrir). Navegación por hash para que «Atrás»

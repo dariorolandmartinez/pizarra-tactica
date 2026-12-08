@@ -12,7 +12,7 @@ import {
 } from "@/core/geometry/camaraEditor";
 import { limitarAlCampo } from "@/core/geometry/campo";
 import { holgurasTactiles } from "@/core/geometry/tactil";
-import { controlDesdeMedio, puntoMedio, type Trazo } from "@/core/geometry/flechas";
+import { controlDesdeMedio, muestrear, puntoMedio, type Trazo } from "@/core/geometry/flechas";
 import type { Vec2 } from "@/core/geometry/vec";
 import { COLOR_FLECHA, ELEMENTOS, enOrdenDeDibujo, presetPorId } from "@/core/model/elementos";
 import {
@@ -55,7 +55,6 @@ import {
   pintarElemento,
   pintarFlecha,
   pintarTexto,
-  puntosFlecha,
 } from "./pintoresPizarra";
 
 Konva.pixelRatio = typeof window === "undefined" ? 1 : Math.min(window.devicePixelRatio || 1, 2);
@@ -417,11 +416,10 @@ export default function EditorKonva({ ancho, alto, camara, alPedirTexto }: Props
                 fillEnabled={false}
                 sceneFunc={(ctx) => pintarFlecha(ctx._context, f, factor, px)}
                 hitFunc={(ctx, shape) => {
-                  const pts = puntosFlecha(f, factor);
+                  const pts = muestrear(f, 24);
                   ctx.beginPath();
                   ctx.moveTo(pts[0]!.x, pts[0]!.y);
                   for (const q of pts.slice(1)) ctx.lineTo(q.x, q.y);
-                  ctx.lineTo(f.hasta.x, f.hasta.y);
                   ctx.strokeShape(shape);
                 }}
                 onPointerDown={() => seleccionarObjeto(f.id)}

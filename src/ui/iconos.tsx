@@ -186,3 +186,23 @@ export const IconoAnadir = () => (
     <path d="M12 5v14M5 12h14" />
   </Icono>
 );
+export const IconoPuntaFinal = () => (
+  <Icono>
+    <path d="M3 12h17M15 7l5 5-5 5" />
+  </Icono>
+);
+export const IconoPuntaAmbas = () => (
+  <Icono>
+    <path d="M3.5 12h17M8.5 7l-5 5 5 5M15.5 7l5 5-5 5" />
+  </Icono>
+);
+export const IconoSinPunta = () => (
+  <Icono>
+    <path d="M3 12h18" />
+  </Icono>
+);
+export const IconoCurvar = () => (
+  <Icono>
+    <path d="M4 18C6 8 18 8 20 18" />
+  </Icono>
+);

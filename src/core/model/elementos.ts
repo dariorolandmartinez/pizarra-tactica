@@ -204,4 +204,5 @@ export const COLOR_FLECHA: Record<TipoFlecha, string> = {
   desmarque: "#facc15",
   conduccion: "#ffffff",
   linea: "#ffffff",
+  lineaDiscontinua: "#ffffff",
 };

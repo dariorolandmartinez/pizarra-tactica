@@ -9,6 +9,7 @@ const FLECHAS = {
   desmarque: "un desmarque",
   conduccion: "una conducción",
   linea: "una línea",
+  lineaDiscontinua: "una línea discontinua",
 } as const;
 
 /** Indica qué hace la herramienta activa y cómo volver a «Mover». */

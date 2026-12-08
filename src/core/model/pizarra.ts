@@ -77,7 +77,15 @@ export const TIPOS_EJERCICIO: Record<TipoEjercicio, { nombre: string; plural: st
 
 export const DURACION_PASO_S = 1.5;
 
-export type TipoFlecha = "pase" | "desmarque" | "conduccion" | "linea";
+export type TipoFlecha = "pase" | "desmarque" | "conduccion" | "linea" | "lineaDiscontinua";
+
+/** Dónde lleva punta una flecha o línea. */
+export type Puntas = "final" | "ambas" | "ninguna";
+
+/** Puntas por defecto: las flechas al final, las líneas sin punta. */
+export function puntasPorDefecto(tipo: TipoFlecha): Puntas {
+  return tipo === "linea" || tipo === "lineaDiscontinua" ? "ninguna" : "final";
+}
 
 export interface Flecha {
   readonly id: string;
@@ -87,6 +95,8 @@ export interface Flecha {
   /** Punto de control de una curva cuadrática; sin él la flecha es recta. */
   readonly control?: Vec2;
   readonly color: string;
+  /** Puntas elegidas a mano; sin esto, las del tipo. */
+  readonly puntas?: Puntas;
   /** Paso (id) en el que se ve; sin él se ve en todos. */
   readonly paso?: string;
 }

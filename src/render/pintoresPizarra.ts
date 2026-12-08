@@ -1,13 +1,22 @@
 import {
   direccionFinal,
+  direccionInicial,
   muestrear,
   ondular,
   punta,
   recortarFinal,
+  recortarInicio,
   type Trazo,
 } from "@/core/geometry/flechas";
+import type { Vec2 } from "@/core/geometry/vec";
 import { ELEMENTOS, colorTextoSobre } from "@/core/model/elementos";
-import type { Elemento, Flecha, Texto } from "@/core/model/pizarra";
+import {
+  puntasPorDefecto,
+  type Elemento,
+  type Flecha,
+  type Puntas,
+  type Texto,
+} from "@/core/model/pizarra";
 import type { Ctx2D } from "./pintores";
 
 /**
@@ -367,18 +376,42 @@ export function estiloFlecha(factor: number) {
   };
 }
 
-/** Polilínea que se traza para una flecha (sin la punta). Sirve también para la zona táctil. */
-export function puntosFlecha(f: Trazo & { tipo: Flecha["tipo"] }, factor: number) {
+type DatosFlecha = Trazo & { tipo: Flecha["tipo"]; puntas?: Puntas };
+
+/** Si la flecha lleva punta al inicio y/o al final. */
+export function puntasDe(f: DatosFlecha): { inicio: boolean; fin: boolean } {
+  const p = f.puntas ?? puntasPorDefecto(f.tipo);
+  return { inicio: p === "ambas", fin: p !== "ninguna" };
+}
+
+/** Polilínea que se traza para una flecha (sin las puntas). Sirve también para la zona táctil. */
+export function puntosFlecha(f: DatosFlecha, factor: number) {
   const est = estiloFlecha(factor);
+  const { inicio, fin } = puntasDe(f);
   let pts = muestrear(f, 40);
-  if (f.tipo !== "linea") pts = recortarFinal(pts, est.largoPunta * 0.75);
+  if (fin) pts = recortarFinal(pts, est.largoPunta * 0.75);
+  if (inicio) pts = recortarInicio(pts, est.largoPunta * 0.75);
   if (f.tipo === "conduccion") pts = ondular(pts, est.amplitud, est.onda);
   return pts;
 }
 
+function pintarPunta(ctx: Ctx2D, vertice: [Vec2, Vec2, Vec2], color: string, lw: number): void {
+  const [v, a, b] = vertice;
+  ctx.beginPath();
+  ctx.moveTo(v.x, v.y);
+  ctx.lineTo(a.x, a.y);
+  ctx.lineTo(b.x, b.y);
+  ctx.closePath();
+  ctx.fillStyle = color;
+  ctx.strokeStyle = "rgba(0,0,0,0.28)";
+  ctx.lineWidth = lw * 0.5;
+  ctx.stroke();
+  ctx.fill();
+}
+
 export function pintarFlecha(
   ctx: Ctx2D,
-  f: Trazo & { tipo: Flecha["tipo"]; color: string },
+  f: DatosFlecha & { color: string },
   factor: number,
   pxPorMetro: number,
 ): void {
@@ -386,6 +419,7 @@ export function pintarFlecha(
   const pts = puntosFlecha(f, factor);
   if (pts.length < 2) return;
   const lw = grosor(est.grosor, pxPorMetro, 2);
+  const discontinua = f.tipo === "desmarque" || f.tipo === "lineaDiscontinua";
   const trazar = () => {
     ctx.beginPath();
     ctx.moveTo(pts[0]!.x, pts[0]!.y);
@@ -393,9 +427,9 @@ export function pintarFlecha(
     ctx.stroke();
   };
   ctx.save();
-  ctx.lineCap = f.tipo === "desmarque" ? "butt" : "round";
+  ctx.lineCap = discontinua ? "butt" : "round";
   ctx.lineJoin = "round";
-  if (f.tipo === "desmarque") ctx.setLineDash(est.guion);
+  if (discontinua) ctx.setLineDash(est.guion);
   ctx.strokeStyle = "rgba(0,0,0,0.28)";
   ctx.lineWidth = lw * 1.9;
   trazar();
@@ -403,18 +437,21 @@ export function pintarFlecha(
   ctx.lineWidth = lw;
   trazar();
   ctx.setLineDash([]);
-  if (f.tipo !== "linea") {
-    const [v, a, b] = punta(f.hasta, direccionFinal(f), est.largoPunta, est.anchoPunta);
-    ctx.beginPath();
-    ctx.moveTo(v.x, v.y);
-    ctx.lineTo(a.x, a.y);
-    ctx.lineTo(b.x, b.y);
-    ctx.closePath();
-    ctx.fillStyle = f.color;
-    ctx.strokeStyle = "rgba(0,0,0,0.28)";
-    ctx.lineWidth = lw * 0.5;
-    ctx.stroke();
-    ctx.fill();
+  const { inicio, fin } = puntasDe(f);
+  if (fin)
+    pintarPunta(
+      ctx,
+      punta(f.hasta, direccionFinal(f), est.largoPunta, est.anchoPunta),
+      f.color,
+      lw,
+    );
+  if (inicio) {
+    pintarPunta(
+      ctx,
+      punta(f.desde, direccionInicial(f), est.largoPunta, est.anchoPunta),
+      f.color,
+      lw,
+    );
   }
   ctx.restore();
 }

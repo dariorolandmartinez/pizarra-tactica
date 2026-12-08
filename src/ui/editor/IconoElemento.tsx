@@ -64,8 +64,9 @@ export function IconoFlecha({
     ctx.scale(s, s);
     pintarFlecha(
       ctx,
-      { tipo, color, desde: { x: 1.6, y: 9.5 }, hasta: { x: 10.4, y: 2.5 } },
-      0.62,
+      { tipo, color, desde: { x: 1.8, y: 9.8 }, hasta: { x: 10.3, y: 2.3 } },
+      // Más grueso que en el campo para que en el icono se vea bien la punta.
+      0.95,
       s,
     );
   };

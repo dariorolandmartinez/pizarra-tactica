@@ -62,6 +62,28 @@ export function recortarFinal(puntos: readonly Vec2[], recorte: number): Vec2[] 
   return out;
 }
 
+/** Recorta la polilínea para que empiece `recorte` metros después (sitio para una punta inicial). */
+export function recortarInicio(puntos: readonly Vec2[], recorte: number): Vec2[] {
+  return recortarFinal([...puntos].reverse(), recorte).reverse();
+}
+
+/** Dirección (unitaria) hacia fuera en el inicio de la curva. */
+export function direccionInicial(f: Trazo): Vec2 {
+  const a = f.control ?? f.hasta;
+  const dx = f.desde.x - a.x;
+  const dy = f.desde.y - a.y;
+  const l = Math.hypot(dx, dy) || 1;
+  return { x: dx / l, y: dy / l };
+}
+
+/** Punto de control para curvar una flecha recta hacia un lado (un 20 % de su largo). */
+export function controlCurvaPorDefecto(desde: Vec2, hasta: Vec2): Vec2 {
+  const dx = hasta.x - desde.x;
+  const dy = hasta.y - desde.y;
+  const medio = { x: (desde.x + hasta.x) / 2 - dy * 0.2, y: (desde.y + hasta.y) / 2 + dx * 0.2 };
+  return controlDesdeMedio(desde, hasta, medio);
+}
+
 /** Dirección (unitaria) al final de la curva. */
 export function direccionFinal(f: Trazo): Vec2 {
   const a = f.control ?? f.desde;

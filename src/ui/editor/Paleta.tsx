@@ -12,13 +12,14 @@ import { usePizarra, type Herramienta } from "@/store/pizarra";
 import { IconoDibujo, IconoJugadores, IconoMaterial, IconoMover, IconoTexto } from "../iconos";
 import { IconoElemento, IconoFlecha } from "./IconoElemento";
 
-export type Categoria = "jugadores" | "material" | "dibujo";
+export type Categoria = "jugadores" | "material" | "flechas";
 
 const FLECHAS: ReadonlyArray<{ tipo: TipoFlecha; etiqueta: string }> = [
   { tipo: "pase", etiqueta: "Pase" },
   { tipo: "desmarque", etiqueta: "Desmarque" },
   { tipo: "conduccion", etiqueta: "Conducción" },
   { tipo: "linea", etiqueta: "Línea" },
+  { tipo: "lineaDiscontinua", etiqueta: "Discontinua" },
 ];
 
 function iguales(a: Herramienta, b: Herramienta): boolean {
@@ -181,10 +182,10 @@ export function Paleta({
           onClick={() => alCambiarCategoria("material")}
         />
         <BotonCategoria
-          activo={categoria === "dibujo"}
-          etiqueta="Dibujo"
+          activo={categoria === "flechas"}
+          etiqueta="Flechas"
           icono={<IconoDibujo />}
-          onClick={() => alCambiarCategoria("dibujo")}
+          onClick={() => alCambiarCategoria("flechas")}
         />
       </div>
       <div className="mx-1 hidden h-10 w-px bg-white/15 sm:block" />
