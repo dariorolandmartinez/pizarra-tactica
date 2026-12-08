@@ -1,4 +1,9 @@
-import { lineasDelCampo, type DimensionesCampo } from "@/core/geometry/campo";
+import {
+  lineasDelCampo,
+  MEDIDAS,
+  type DimensionesCampo,
+  type MedidasCampo,
+} from "@/core/geometry/campo";
 import type { Ficha, FichaJugador } from "@/core/model/prototipo";
 
 /**
@@ -40,13 +45,23 @@ const EQUIPOS: Record<FichaJugador["equipo"], { campo: ColoresFicha; portero: Co
 
 const NUM_FRANJAS = 18;
 
+export interface OpcionesCampo {
+  /** Medidas de las marcas (F11 por defecto). */
+  readonly medidas?: MedidasCampo;
+  /** false = solo el contorno (espacio libre). */
+  readonly marcas?: boolean;
+}
+
 /** Fondo, franjas de césped, líneas y porterías. */
 export function pintarCampo(
   ctx: Ctx2D,
   dims: DimensionesCampo,
   pxPorMetro: number,
   bordeM: number,
+  opciones: OpcionesCampo = {},
 ): void {
+  const medidas = opciones.medidas ?? MEDIDAS;
+  const marcas = opciones.marcas ?? true;
   const { largo: L, ancho: W } = dims;
   ctx.fillStyle = COLORES.exterior;
   ctx.fillRect(-bordeM, -bordeM, L + 2 * bordeM, W + 2 * bordeM);
@@ -54,19 +69,24 @@ export function pintarCampo(
   ctx.fillStyle = COLORES.cesped;
   ctx.fillRect(0, 0, L, W);
   ctx.fillStyle = COLORES.franja;
-  const anchoFranja = L / NUM_FRANJAS;
-  for (let i = 1; i < NUM_FRANJAS; i += 2) {
+  // Franjas de unos 5-6 m, en número par para que ambos lados queden iguales.
+  const numFranjas = Math.max(2, 2 * Math.round(L / (2 * (105 / NUM_FRANJAS))));
+  const anchoFranja = L / numFranjas;
+  for (let i = 1; i < numFranjas; i += 2) {
     ctx.fillRect(i * anchoFranja, 0, anchoFranja, W);
   }
 
-  // Grosor real 12 cm, pero nunca por debajo de 1,5 px para que se vea nítido.
-  const grosor = Math.max(0.12, 1.5 / pxPorMetro);
+  // Grosor real (10-12 cm), pero nunca por debajo de 1,5 px para que se vea nítido.
+  const grosor = Math.max(medidas.grosorLinea, 1.5 / pxPorMetro);
   ctx.strokeStyle = COLORES.linea;
   ctx.fillStyle = COLORES.linea;
   ctx.lineWidth = grosor;
   ctx.lineJoin = "miter";
 
-  for (const p of lineasDelCampo(dims)) {
+  const primitivas = marcas
+    ? lineasDelCampo(dims, medidas)
+    : lineasDelCampo(dims, medidas).slice(0, 1); // solo el rectángulo exterior
+  for (const p of primitivas) {
     ctx.beginPath();
     switch (p.tipo) {
       case "rect":

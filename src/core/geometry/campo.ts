@@ -8,8 +8,22 @@ export interface DimensionesCampo {
 
 export const CAMPO_F11: DimensionesCampo = { largo: 105, ancho: 68 };
 
-/** Medidas reglamentarias (metros). */
-export const MEDIDAS = {
+/** Medidas de las marcas del campo (metros). */
+export interface MedidasCampo {
+  readonly radioCirculoCentral: number;
+  readonly areaGrandeFondo: number;
+  readonly areaGrandeAncho: number;
+  readonly areaPequenaFondo: number;
+  readonly areaPequenaAncho: number;
+  readonly distanciaPenalti: number;
+  readonly radioCorner: number;
+  readonly porteriaAncho: number;
+  readonly porteriaFondo: number;
+  readonly grosorLinea: number;
+}
+
+/** Fútbol 11 (medidas reglamentarias). */
+export const MEDIDAS: MedidasCampo = {
   radioCirculoCentral: 9.15,
   areaGrandeFondo: 16.5,
   areaGrandeAncho: 40.32,
@@ -20,7 +34,21 @@ export const MEDIDAS = {
   porteriaAncho: 7.32,
   porteriaFondo: 2,
   grosorLinea: 0.12,
-} as const;
+};
+
+/** Fútbol 7 (medidas habituales en España; varían según la federación). */
+export const MEDIDAS_F7: MedidasCampo = {
+  radioCirculoCentral: 6,
+  areaGrandeFondo: 12,
+  areaGrandeAncho: 26,
+  areaPequenaFondo: 5,
+  areaPequenaAncho: 12,
+  distanciaPenalti: 9,
+  radioCorner: 0.8,
+  porteriaAncho: 6,
+  porteriaFondo: 1.5,
+  grosorLinea: 0.1,
+};
 
 export type PrimitivaCampo =
   | {
@@ -60,9 +88,8 @@ export type PrimitivaCampo =
  * Marcas del campo como primitivas geométricas en metros. No sabe nada de píxeles:
  * el mismo resultado sirve para pantalla y para exportar vídeo.
  */
-export function lineasDelCampo(d: DimensionesCampo): PrimitivaCampo[] {
+export function lineasDelCampo(d: DimensionesCampo, m: MedidasCampo = MEDIDAS): PrimitivaCampo[] {
   const { largo: L, ancho: W } = d;
-  const m = MEDIDAS;
   const cy = W / 2;
   const prims: PrimitivaCampo[] = [];
 
