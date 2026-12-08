@@ -89,6 +89,15 @@ describe("responder", () => {
     expect(texto("¿Cuántas paradas ha hecho nuestro portero?")).toContain("hay 2 paradas");
   });
 
+  it("goles tras córner", () => {
+    const conCorner = [...eventos, ev(2, 1300, "cornerRival"), ev(2, 1310, "golRival")];
+    const r = responder("¿Cuántos goles hemos encajado tras córner?", {
+      ...ctx,
+      eventos: conCorner,
+    });
+    expect(r.texto[0]).toContain("hay 1 goles en contra tras córner");
+  });
+
   it("cuenta con desglose por partes y zonas", () => {
     expect(texto("cuántas pérdidas")).toBe(
       "En este partido hay 4 pérdidas (3 en la 1ª parte y 1 en la 2ª; 3 en campo propio y 1 en campo rival).",

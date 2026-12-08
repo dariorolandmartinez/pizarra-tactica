@@ -39,6 +39,27 @@ export function seguidasDe(
   return res;
 }
 
+/** Jugadas de tipo `destino` que llegan menos de `segundos` después de una de tipo `origen`. */
+export function precedidasDe(
+  eventos: readonly Evento[],
+  destino: readonly TipoEvento[],
+  origen: readonly TipoEvento[],
+  segundos: number,
+): Evento[] {
+  return eventos.filter(
+    (e) =>
+      destino.includes(e.tipo) &&
+      eventos.some(
+        (o) =>
+          origen.includes(o.tipo) &&
+          o.partidoId === e.partidoId &&
+          o.parte === e.parte &&
+          o.t <= e.t &&
+          e.t - o.t <= segundos,
+      ),
+  );
+}
+
 /**
  * Balones largos ganados o perdidos (estimado): se cuenta como perdido si la siguiente jugada,
  * en menos de 6 s, es una pérdida nuestra o un «balón suyo».

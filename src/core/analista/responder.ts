@@ -9,7 +9,7 @@ import {
 import { EVENTOS, type Evento, type Partido, type TipoEvento } from "../partidos/partido";
 import { entenderPregunta, type Consulta, type Minutos } from "./entender";
 import { crearInforme, type Informe } from "./informe";
-import { balonesLargos, buscarPatrones, type Patron } from "./patrones";
+import { balonesLargos, buscarPatrones, precedidasDe, type Patron } from "./patrones";
 
 export interface Tabla {
   readonly columnas: readonly string[];
@@ -79,6 +79,7 @@ function enMinutos(e: Evento, minutos: Minutos | undefined, ctx: Contexto): bool
 
 function detalle(c: Consulta): string {
   const partes: string[] = [];
+  if (c.trasCorner) partes.push("tras córner");
   if (c.filtro.zona) partes.push(c.filtro.zona === "propio" ? "en campo propio" : "en campo rival");
   if (c.filtro.dorsal !== undefined) partes.push(`del #${c.filtro.dorsal}`);
   if (c.filtro.parte) partes.push(`en la ${c.filtro.parte}ª parte`);
@@ -118,14 +119,21 @@ export function responder(pregunta: string, ctx: Contexto): Respuesta {
       texto: [
         ctx.partidoId
           ? "Este partido aún no tiene jugadas etiquetadas. Etiquétalas con la botonera y vuelve a preguntarme."
-          : "Aún no hay jugadas etiquetadas en ningún partido.",
+          : "Aún no hay jugadas. Pulsa «Añadir vídeo», marca las jugadas con la botonera mientras lo ves y vuelve a preguntarme.",
       ],
     };
   }
 
-  const elegidas = filtrarJugadas(todos, c.filtro).filter(
+  let elegidas = filtrarJugadas(todos, c.filtro).filter(
     (e) => !e.tipo.startsWith("posesion") && enMinutos(e, c.minutos, ctx),
   );
+  if (c.trasCorner) {
+    const validas = new Set([
+      ...precedidasDe(todos, ["golRival", "parada", "tiroRivalFuera"], ["cornerRival"], 20),
+      ...precedidasDe(todos, ["gol", "tiroPuerta", "tiroFuera"], ["corner"], 20),
+    ]);
+    elegidas = elegidas.filter((e) => validas.has(e));
+  }
   const nombre = nombreDe(c.filtro.tipos);
 
   switch (c.intencion) {

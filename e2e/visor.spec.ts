@@ -218,3 +218,33 @@ test("partidos con vídeo: etiquetar en el vídeo y guardar la jugada como clip 
   await expect(page.getByTestId("tarjeta-clip")).toHaveCount(1);
   await expect(page.getByRole("tab", { name: /vs Atarfe/ })).toBeVisible();
 });
+
+test("analista IA: añadir un vídeo, marcar jugadas y preguntar", async ({ page }) => {
+  await page.goto("/#/analista");
+  const modulo = page.getByTestId("modulo-analista");
+  // Sin partidos ya se le puede escribir.
+  await modulo.getByLabel("Pregunta al analista").fill("¿cuántas pérdidas?");
+  await modulo.getByRole("button", { name: "Preguntar", exact: true }).click();
+  await expect(page.getByTestId("respuesta-analista").last()).toContainText("Añadir vídeo");
+
+  const [selector] = await Promise.all([
+    page.waitForEvent("filechooser"),
+    modulo.getByText("Añadir vídeo", { exact: true }).click(),
+  ]);
+  await selector.setFiles(path.join(MEDIOS, "clip.mp4"));
+  await page.getByLabel("Rival o nombre del vídeo").fill("Maracena");
+  await page.getByRole("button", { name: "Empezar a analizar" }).click();
+  await page.getByTestId("partido").waitFor();
+  const video = page.getByTestId("partido").locator("video");
+  await expect.poll(() => video.evaluate((v: HTMLVideoElement) => v.duration)).toBeGreaterThan(1);
+  await irA(video, 0.8);
+  await page.keyboard.press("p");
+  await irA(video, 1.4);
+  await page.keyboard.press("r");
+
+  await page.getByRole("tab", { name: "Analista IA" }).click();
+  const analista = page.getByTestId("analista");
+  await analista.getByLabel("Pregunta al analista").fill("¿Cuántas pérdidas hemos tenido?");
+  await analista.getByRole("button", { name: "Preguntar", exact: true }).click();
+  await expect(page.getByTestId("respuesta-analista").last()).toContainText("hay 1 pérdidas");
+});

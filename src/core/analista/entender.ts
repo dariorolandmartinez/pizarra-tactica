@@ -29,6 +29,8 @@ export interface Consulta {
   readonly intencion: Intencion;
   readonly filtro: FiltroJugadas;
   readonly minutos?: Minutos;
+  /** «Goles tras córner»: solo las jugadas que llegan en los 20 s siguientes a un córner. */
+  readonly trasCorner?: boolean;
 }
 
 export function normalizarPregunta(texto: string): string {
@@ -81,10 +83,17 @@ export function entenderPregunta(texto: string): Consulta {
     if (verbos.length) filtro = { ...filtro, tipos: [...new Set(verbos)] };
   }
   const minutos = leerMinutos(t);
+  const trasCorner =
+    /\b(tras|despues de|de|a la salida de) (un |los )?corner/.test(t) && !!filtro.tipos;
+  if (trasCorner && filtro.tipos) {
+    const sinCorner = filtro.tipos.filter((x) => x !== "corner" && x !== "cornerRival");
+    if (sinCorner.length) filtro = { ...filtro, tipos: sinCorner };
+  }
   const con = (intencion: Intencion): Consulta => ({
     intencion,
     filtro,
     ...(minutos ? { minutos } : {}),
+    ...(trasCorner ? { trasCorner } : {}),
   });
 
   if (!t || /\b(ayuda|que puedes|que sabes|como funcionas|que te puedo preguntar)\b/.test(t)) {

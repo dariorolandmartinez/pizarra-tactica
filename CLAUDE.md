@@ -332,7 +332,11 @@ siempre. Portátil: V, A, P, espacio, Ctrl+Z / Ctrl+Shift+Z, rueda para zoom.
     ejercicios recomendados con una frase del asistente de la pizarra; «Crear en la pizarra»
     crea y abre el ejercicio (`ui/analista/crearEjercicio`). Copiar/descargar el informe (.txt).
   - UI: pestaña «Analista IA» en cada partido y sección «Analista IA» en el menú (todos los
-    partidos o uno). Chat con voz (mismo dictado que el asistente) y sugerencias. Las jugadas de
+    partidos o uno). En el menú, **«Añadir vídeo»** (clip, partido o una parte): pide el nombre o
+    rival y crea el partido con ese vídeo, abierto en Etiquetar; el chat se ve siempre, aunque no
+    haya partidos. El analista no «ve» el vídeo: trabaja con las jugadas marcadas (Darío pidió
+    darle un vídeo; se le explicó que verlo solo requeriría IA de pago o visión artificial
+    pesada y poco fiable con la XbotGo). Entiende «tras córner» (jugadas en los 20 s siguientes). Chat con voz (mismo dictado que el asistente) y sugerencias. Las jugadas de
     una respuesta se ven en el visor o se guardan como clips (`ui/partidos/accionesJugadas`).
   - **Opción pendiente de que Darío la apruebe:** un modelo de lenguaje gratuito que se descarga
     una vez (1–2 GB, WebGPU, PC/portátil) para entender preguntas libres; los números seguirían

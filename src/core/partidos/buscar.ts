@@ -15,7 +15,10 @@ const quitarTildes = (t: string) => t.toLowerCase().normalize("NFD").replace(/[Ì
 
 export function interpretarBusqueda(texto: string): FiltroJugadas {
   const t = quitarTildes(texto);
-  const rival = /\b(en contra|del rival|rival|rivales|encajad[oa]s|suyos?|ellos)\b/.test(t);
+  const rival =
+    /\b(en contra|del rival|rival|rivales|encajad[oa]s?|encajamos|nos (?:han )?(?:marcado|metido)|suyos?|ellos)\b/.test(
+      t,
+    );
   const tipos: TipoEvento[] = [];
   if (/\bperdid/.test(t)) tipos.push("perdida");
   if (/\b(recuperac|robos?\b|robad)/.test(t)) tipos.push("recuperacion");

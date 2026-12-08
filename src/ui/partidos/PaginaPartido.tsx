@@ -18,6 +18,7 @@ import {
   guardarEvento,
   guardarPartido,
 } from "@/storage/partidos";
+import { videoDeParte } from "@/store/videosPartido";
 import { Boton } from "../Boton";
 import { IconoVolver } from "../iconos";
 import { Modal } from "../Modal";
@@ -36,7 +37,10 @@ export function PaginaPartido({ id }: { id: string }) {
   const [partido, setPartido] = useState<Partido | null | undefined>(undefined);
   const [eventos, setEventos] = useState<Evento[]>([]);
   const [vista, setVista] = useState<Vista>("etiquetar");
-  const [parte, setParte] = useState<Parte>(1);
+  // Si solo se ha elegido el vídeo de la 2ª parte (desde «Añadir vídeo»), se empieza por ella.
+  const [parte, setParte] = useState<Parte>(() =>
+    !videoDeParte(id, 1) && videoDeParte(id, 2) ? 2 : 1,
+  );
   const [fuente, setFuente] = useState<Fuente>("video");
   const [cronos, setCronos] = useState<[Cronometro, Cronometro]>([CRONO_PARADO, CRONO_PARADO]);
   const [ficha, setFicha] = useState(false);
