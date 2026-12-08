@@ -146,9 +146,11 @@ export const borrar =
   (ids: readonly string[]): Receta =>
   (p) => {
     const set = new Set(ids);
-    p.elementos = p.elementos.filter((x) => !set.has(x.id));
-    p.flechas = p.flechas.filter((x) => !set.has(x.id));
-    p.textos = p.textos.filter((x) => !set.has(x.id));
+    // Solo se reasigna la lista si cambia, para no crear pasos vacíos en el historial.
+    if (p.elementos.some((x) => set.has(x.id)))
+      p.elementos = p.elementos.filter((x) => !set.has(x.id));
+    if (p.flechas.some((x) => set.has(x.id))) p.flechas = p.flechas.filter((x) => !set.has(x.id));
+    if (p.textos.some((x) => set.has(x.id))) p.textos = p.textos.filter((x) => !set.has(x.id));
   };
 
 /**
@@ -235,9 +237,9 @@ export const cambiarOrientacion =
 
 /** Quita todo lo colocado (se puede deshacer). Conserva campo, vista y orientación. */
 export const vaciar: Receta = (p) => {
-  p.elementos = [];
-  p.flechas = [];
-  p.textos = [];
+  if (p.elementos.length) p.elementos = [];
+  if (p.flechas.length) p.flechas = [];
+  if (p.textos.length) p.textos = [];
 };
 
 export function estaVacia(p: Pizarra): boolean {
