@@ -6,7 +6,7 @@ import { nuevoId } from "../util/id";
  * Documento de la pizarra (formato abierto y versionado). Todo en metros, con el origen en una
  * esquina del campo: x a lo largo (de portería a portería), y a lo ancho. Nunca píxeles.
  */
-export const SCHEMA_VERSION = 1;
+export const SCHEMA_VERSION = 2;
 
 export type TipoCampo = "f11" | "f7" | "libre";
 /** Qué parte del campo se ve. Cambiar de vista no mueve nada. */
@@ -46,7 +46,36 @@ export interface Elemento {
   readonly dorsal?: string;
   /** Solo jugadores: nombre o demarcación que se ve debajo. */
   readonly nombre?: string;
+  /** Solo jugadores: mostrar el perfil (hacia dónde mira, según `rotacion`). */
+  readonly perfil?: boolean;
 }
+
+/** Posición (y giro) de un elemento en un paso concreto de la animación. */
+export interface PosicionPaso {
+  readonly x: number;
+  readonly y: number;
+  readonly rotacion?: number;
+}
+
+/**
+ * Un paso (fotograma clave) de la animación. El primero es la colocación base de los elementos;
+ * cada paso siguiente guarda solo lo que cambia respecto al anterior.
+ */
+export interface Paso {
+  readonly id: string;
+  /** Segundos de la transición desde el paso anterior hasta este. */
+  readonly duracion: number;
+  readonly posiciones: Readonly<Record<string, PosicionPaso>>;
+}
+
+export type TipoEjercicio = "entrenamiento" | "tactica";
+
+export const TIPOS_EJERCICIO: Record<TipoEjercicio, { nombre: string; plural: string }> = {
+  entrenamiento: { nombre: "Entrenamiento", plural: "Entrenamientos" },
+  tactica: { nombre: "Táctica", plural: "Tácticas" },
+};
+
+export const DURACION_PASO_S = 1.5;
 
 export type TipoFlecha = "pase" | "desmarque" | "conduccion" | "linea";
 
@@ -58,6 +87,8 @@ export interface Flecha {
   /** Punto de control de una curva cuadrática; sin él la flecha es recta. */
   readonly control?: Vec2;
   readonly color: string;
+  /** Paso (id) en el que se ve; sin él se ve en todos. */
+  readonly paso?: string;
 }
 
 export interface Texto {
@@ -68,18 +99,24 @@ export interface Texto {
   readonly rotacion: number;
   readonly escala: number;
   readonly color: string;
+  /** Paso (id) en el que se ve; sin él se ve en todos. */
+  readonly paso?: string;
 }
 
 export interface Pizarra {
   readonly schemaVersion: typeof SCHEMA_VERSION;
   readonly id: string;
   readonly nombre: string;
+  readonly tipo: TipoEjercicio;
+  readonly descripcion: string;
   readonly campo: Campo;
   readonly vista: Vista;
   readonly orientacion: Orientacion;
   readonly elementos: readonly Elemento[];
   readonly flechas: readonly Flecha[];
   readonly textos: readonly Texto[];
+  /** Siempre al menos uno. */
+  readonly pasos: readonly Paso[];
 }
 
 export const CAMPOS: Record<TipoCampo, { nombre: string; largo: number; ancho: number }> = {
@@ -121,16 +158,31 @@ export function factorTamano(campo: Campo): number {
   return Math.min(1.2, Math.max(0.35, f));
 }
 
-export function crearPizarraVacia(tipo: TipoCampo = "f11", nombre = "Pizarra"): Pizarra {
+export function crearPaso(duracion = DURACION_PASO_S): Paso {
+  return { id: nuevoId(), duracion, posiciones: {} };
+}
+
+export function crearPizarraVacia(
+  tipoCampo: TipoCampo = "f7",
+  datos: {
+    nombre?: string;
+    tipo?: TipoEjercicio;
+    descripcion?: string;
+    medidas?: { largo: number; ancho: number };
+  } = {},
+): Pizarra {
   return {
     schemaVersion: SCHEMA_VERSION,
     id: nuevoId(),
-    nombre,
-    campo: crearCampo(tipo),
+    nombre: datos.nombre?.trim() || "Sin título",
+    tipo: datos.tipo ?? "entrenamiento",
+    descripcion: datos.descripcion ?? "",
+    campo: crearCampo(tipoCampo, datos.medidas),
     vista: "completo",
     orientacion: "auto",
     elementos: [],
     flechas: [],
     textos: [],
+    pasos: [crearPaso()],
   };
 }

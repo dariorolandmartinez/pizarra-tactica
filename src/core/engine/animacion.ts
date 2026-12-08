@@ -1,0 +1,163 @@
+import { lerp } from "../geometry/vec";
+import { posicionEnPaso } from "../model/operaciones";
+import type { Flecha, Pizarra, Texto } from "../model/pizarra";
+
+/**
+ * Motor de la animación por pasos. Función pura: la usan la reproducción en pantalla y la
+ * exportación a vídeo, así que lo que se ve es lo que se exporta.
+ *
+ * Línea de tiempo: espera inicial en el paso 1 → transición al paso 2 → espera → … → espera final.
+ * Las flechas y textos de un paso se ven mientras se muestra ese paso y se desvanecen durante la
+ * transición al siguiente; los del paso siguiente aparecen al final de la transición.
+ */
+export interface Tiempos {
+  readonly esperaInicial: number;
+  readonly espera: number;
+  readonly esperaFinal: number;
+}
+
+export const TIEMPOS: Tiempos = { esperaInicial: 1, espera: 0.8, esperaFinal: 1.5 };
+
+export interface Tramo {
+  readonly tipo: "espera" | "transicion";
+  readonly inicio: number;
+  readonly fin: number;
+  /** En una espera, el paso mostrado; en una transición, el paso de destino. */
+  readonly paso: number;
+}
+
+export function lineaDeTiempo(p: Pick<Pizarra, "pasos">, tiempos: Tiempos = TIEMPOS): Tramo[] {
+  const tramos: Tramo[] = [];
+  let t = 0;
+  const n = p.pasos.length;
+  const empujar = (tipo: Tramo["tipo"], dur: number, paso: number) => {
+    tramos.push({ tipo, inicio: t, fin: t + dur, paso });
+    t += dur;
+  };
+  empujar("espera", n === 1 ? tiempos.esperaFinal : tiempos.esperaInicial, 0);
+  for (let k = 1; k < n; k++) {
+    empujar("transicion", p.pasos[k]!.duracion, k);
+    empujar("espera", k === n - 1 ? tiempos.esperaFinal : tiempos.espera, k);
+  }
+  return tramos;
+}
+
+export function duracionTotal(p: Pick<Pizarra, "pasos">, tiempos: Tiempos = TIEMPOS): number {
+  return lineaDeTiempo(p, tiempos).at(-1)?.fin ?? 0;
+}
+
+/** Instante en que empieza a mostrarse el paso `k` (fin de su transición). */
+export function inicioDePaso(
+  p: Pick<Pizarra, "pasos">,
+  k: number,
+  tiempos: Tiempos = TIEMPOS,
+): number {
+  const tramo = lineaDeTiempo(p, tiempos).find((x) => x.tipo === "espera" && x.paso === k);
+  return tramo?.inicio ?? 0;
+}
+
+/** Aceleración y frenada suaves (como un jugador que arranca y se detiene). */
+export function suavizar(u: number): number {
+  const v = Math.min(1, Math.max(0, u));
+  return v < 0.5 ? 2 * v * v : 1 - (-2 * v + 2) ** 2 / 2;
+}
+
+/** Interpolación de ángulos (grados) por el camino más corto. */
+export function lerpAngulo(a: number, b: number, u: number): number {
+  const d = ((((b - a) % 360) + 540) % 360) - 180;
+  return a + d * u;
+}
+
+export interface PosicionAnimada {
+  readonly x: number;
+  readonly y: number;
+  readonly rotacion: number;
+}
+
+export interface EstadoAnimado {
+  readonly posiciones: ReadonlyMap<string, PosicionAnimada>;
+  readonly flechas: ReadonlyArray<{ readonly f: Flecha; readonly alfa: number }>;
+  readonly textos: ReadonlyArray<{ readonly t: Texto; readonly alfa: number }>;
+  /** Paso que se está mostrando o al que se va. */
+  readonly paso: number;
+}
+
+/** Posiciones de todos los elementos en cada paso (se calcula una vez por documento). */
+export function posicionesPorPaso(p: Pizarra): Array<Map<string, PosicionAnimada>> {
+  return p.pasos.map((_, k) => {
+    const m = new Map<string, PosicionAnimada>();
+    for (const e of p.elementos) m.set(e.id, posicionEnPaso(p, e, k));
+    return m;
+  });
+}
+
+function alfaDe(
+  paso: string | undefined,
+  ids: readonly string[],
+  k: number,
+  u: number,
+  transicion: boolean,
+): number {
+  if (paso === undefined) return 1;
+  if (!transicion) return paso === ids[k] ? 1 : 0;
+  // Transición hacia k: las del paso anterior se van en la primera mitad; las de k llegan al final.
+  if (paso === ids[k - 1]) return Math.max(0, 1 - u * 2);
+  if (paso === ids[k]) return Math.max(0, (u - 0.8) / 0.2);
+  return 0;
+}
+
+/** Estado completo de la escena en el instante `t` (segundos). */
+export function estadoAnimado(
+  p: Pizarra,
+  t: number,
+  tiempos: Tiempos = TIEMPOS,
+  porPaso: Array<Map<string, PosicionAnimada>> = posicionesPorPaso(p),
+): EstadoAnimado {
+  const tramos = lineaDeTiempo(p, tiempos);
+  const tramo = tramos.find((x) => t < x.fin) ?? tramos.at(-1)!;
+  const transicion = tramo.tipo === "transicion" && t < tramo.fin;
+  const k = tramo.paso;
+  const u = transicion ? (t - tramo.inicio) / (tramo.fin - tramo.inicio) : 1;
+  const s = suavizar(u);
+
+  const posiciones = new Map<string, PosicionAnimada>();
+  const destino = porPaso[k]!;
+  const origen = transicion ? porPaso[k - 1]! : destino;
+  for (const e of p.elementos) {
+    const a = origen.get(e.id)!;
+    const b = destino.get(e.id)!;
+    posiciones.set(
+      e.id,
+      transicion
+        ? {
+            x: lerp(a.x, b.x, s),
+            y: lerp(a.y, b.y, s),
+            rotacion: lerpAngulo(a.rotacion, b.rotacion, s),
+          }
+        : b,
+    );
+  }
+  const ids = p.pasos.map((x) => x.id);
+  const flechas = p.flechas
+    .map((f) => ({ f, alfa: alfaDe(f.paso, ids, k, u, transicion) }))
+    .filter((x) => x.alfa > 0);
+  const textos = p.textos
+    .map((t2) => ({ t: t2, alfa: alfaDe(t2.paso, ids, k, u, transicion) }))
+    .filter((x) => x.alfa > 0);
+  return { posiciones, flechas, textos, paso: k };
+}
+
+/** Estado estático de un paso (lo que se ve al editar ese paso o al exportarlo como imagen). */
+export function estadoDePaso(p: Pizarra, k: number): EstadoAnimado {
+  const idx = Math.min(Math.max(0, k), p.pasos.length - 1);
+  const posiciones = new Map<string, PosicionAnimada>();
+  for (const e of p.elementos) posiciones.set(e.id, posicionEnPaso(p, e, idx));
+  const id = p.pasos[idx]!.id;
+  const visible = (o: { paso?: string }) => o.paso === undefined || o.paso === id;
+  return {
+    posiciones,
+    flechas: p.flechas.filter(visible).map((f) => ({ f, alfa: 1 })),
+    textos: p.textos.filter(visible).map((t) => ({ t, alfa: 1 })),
+    paso: idx,
+  };
+}

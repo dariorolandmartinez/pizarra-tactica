@@ -2,11 +2,15 @@ import type { Vec2 } from "../geometry/vec";
 import { ELEMENTOS } from "./elementos";
 import {
   CAMPOS,
+  DURACION_PASO_S,
   SCHEMA_VERSION,
   crearCampo,
+  crearPaso,
   type Elemento,
   type Flecha,
+  type Paso,
   type Pizarra,
+  type PosicionPaso,
   type Texto,
   type TipoCampo,
   type TipoElemento,
@@ -52,6 +56,7 @@ function elemento(v: unknown): Elemento | null {
     ...e,
     ...(typeof v.dorsal === "string" ? { dorsal: v.dorsal.slice(0, 3) } : {}),
     ...(typeof v.nombre === "string" ? { nombre: v.nombre.slice(0, 24) } : {}),
+    ...(v.perfil === true ? { perfil: true } : {}),
   };
 }
 
@@ -70,6 +75,7 @@ function flecha(v: unknown): Flecha | null {
     hasta,
     ...(control ? { control } : {}),
     color: color(v.color, "#ffffff"),
+    ...(typeof v.paso === "string" ? { paso: v.paso } : {}),
   };
 }
 
@@ -85,31 +91,69 @@ function texto(v: unknown): Texto | null {
     rotacion: num(v.rotacion, 0),
     escala: Math.min(5, Math.max(0.2, num(v.escala, 1))),
     color: color(v.color, "#ffffff"),
+    ...(typeof v.paso === "string" ? { paso: v.paso } : {}),
   };
+}
+
+function paso(v: unknown, ids: ReadonlySet<string>): Paso | null {
+  if (!esObj(v) || typeof v.id !== "string") return null;
+  const posiciones: Record<string, PosicionPaso> = {};
+  if (esObj(v.posiciones)) {
+    for (const [id, p] of Object.entries(v.posiciones)) {
+      const pos = vec(p);
+      if (!pos || !ids.has(id)) continue;
+      const rot = esObj(p) ? num(p.rotacion, NaN) : NaN;
+      posiciones[id] = Number.isFinite(rot) ? { ...pos, rotacion: rot } : pos;
+    }
+  }
+  const duracion = Math.min(10, Math.max(0.2, num(v.duracion, DURACION_PASO_S)));
+  return { id: v.id, duracion, posiciones };
 }
 
 function lista<T>(v: unknown, f: (x: unknown) => T | null): T[] {
   return Array.isArray(v) ? v.map(f).filter((x): x is T => x !== null) : [];
 }
 
+/** Versiones de documento que se saben leer (las antiguas se migran al vuelo). */
+const VERSIONES = [1, SCHEMA_VERSION];
+
 export function normalizarPizarra(datos: unknown): Pizarra | null {
   if (!esObj(datos) || typeof datos.id !== "string") return null;
-  if (num(datos.schemaVersion, 0) !== SCHEMA_VERSION) return null;
+  if (!VERSIONES.includes(num(datos.schemaVersion, 0))) return null;
   const c = esObj(datos.campo) ? datos.campo : {};
   const tipo = (c.tipo as TipoCampo) in CAMPOS ? (c.tipo as TipoCampo) : "f11";
   const campo = crearCampo(tipo, { largo: num(c.largo, 40), ancho: num(c.ancho, 30) });
+  const elementos = lista(datos.elementos, elemento);
+  const ids = new Set(elementos.map((e) => e.id));
+  // v1 no tenía pasos: se crea el paso inicial.
+  const pasos = Array.isArray(datos.pasos)
+    ? datos.pasos.map((p) => paso(p, ids)).filter((p): p is Paso => p !== null)
+    : [];
+  if (pasos.length === 0) pasos.push(crearPaso());
+  // El primer paso es la colocación base: no guarda posiciones propias.
+  pasos[0] = { ...pasos[0]!, posiciones: {} };
+  const idsPasos = new Set(pasos.map((p) => p.id));
+  const delPaso = <T extends { paso?: string }>(o: T): T => {
+    if (o.paso === undefined || idsPasos.has(o.paso)) return o;
+    const { paso: _, ...resto } = o;
+    void _;
+    return resto as T;
+  };
   return {
     schemaVersion: SCHEMA_VERSION,
     id: datos.id,
-    nombre: str(datos.nombre, "Pizarra").slice(0, 80),
+    nombre: str(datos.nombre, "Sin título").slice(0, 80),
+    tipo: datos.tipo === "tactica" ? "tactica" : "entrenamiento",
+    descripcion: str(datos.descripcion, "").slice(0, 2000),
     campo,
     vista: datos.vista === "medio" ? "medio" : "completo",
     orientacion:
       datos.orientacion === "horizontal" || datos.orientacion === "vertical"
         ? datos.orientacion
         : "auto",
-    elementos: lista(datos.elementos, elemento),
-    flechas: lista(datos.flechas, flecha),
-    textos: lista(datos.textos, texto),
+    elementos,
+    flechas: lista(datos.flechas, flecha).map(delPaso),
+    textos: lista(datos.textos, texto).map(delPaso),
+    pasos,
   };
 }

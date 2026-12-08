@@ -1,15 +1,19 @@
 import type { Vec2 } from "../geometry/vec";
 import { nuevoId } from "../util/id";
 import { siguienteDorsal, type Preset } from "./elementos";
-import type {
-  Campo,
-  Elemento,
-  Flecha,
-  Orientacion,
-  Pizarra,
-  Texto,
-  TipoFlecha,
-  Vista,
+import {
+  DURACION_PASO_S,
+  crearPaso,
+  type Campo,
+  type Elemento,
+  type Flecha,
+  type Orientacion,
+  type Pizarra,
+  type PosicionPaso,
+  type Texto,
+  type TipoEjercicio,
+  type TipoFlecha,
+  type Vista,
 } from "./pizarra";
 
 /**
@@ -45,6 +49,49 @@ export function buscarObjeto(
   return null;
 }
 
+/** Posición y giro de un elemento en el paso `indice` (acumulando los pasos anteriores). */
+export function posicionEnPaso(
+  p: Pick<Pizarra, "pasos">,
+  e: Pick<Elemento, "id" | "x" | "y" | "rotacion">,
+  indice: number,
+): { x: number; y: number; rotacion: number } {
+  let x = e.x;
+  let y = e.y;
+  let rotacion = e.rotacion;
+  const fin = Math.min(indice, p.pasos.length - 1);
+  for (let k = 1; k <= fin; k++) {
+    const o = p.pasos[k]!.posiciones[e.id];
+    if (!o) continue;
+    x = o.x;
+    y = o.y;
+    if (o.rotacion !== undefined) rotacion = o.rotacion;
+  }
+  return { x, y, rotacion };
+}
+
+/**
+ * Coloca un elemento en el paso `indice`. En el primer paso cambia la colocación base; en los
+ * demás guarda la posición solo para ese paso (y los siguientes que no lo muevan).
+ */
+export const moverEnPaso =
+  (id: string, pos: { x: number; y: number; rotacion?: number }, indice: number): Receta =>
+  (p) => {
+    const e = p.elementos.find((x) => x.id === id);
+    if (!e) return;
+    if (indice <= 0 || indice >= p.pasos.length) {
+      e.x = pos.x;
+      e.y = pos.y;
+      if (pos.rotacion !== undefined) e.rotacion = pos.rotacion;
+      return;
+    }
+    const paso = p.pasos[indice]!;
+    const previa = paso.posiciones[id];
+    const rotacion = pos.rotacion ?? previa?.rotacion;
+    const nueva: PosicionPaso =
+      rotacion === undefined ? { x: pos.x, y: pos.y } : { x: pos.x, y: pos.y, rotacion };
+    paso.posiciones[id] = nueva;
+  };
+
 /** Elemento nuevo a partir de un preset de la paleta (los jugadores reciben el dorsal libre). */
 export function crearElemento(p: Pizarra, preset: Preset, pos: Vec2): Elemento {
   // Las porterías se colocan con la boca mirando hacia el centro del campo.
@@ -64,8 +111,14 @@ export function crearElemento(p: Pizarra, preset: Preset, pos: Vec2): Elemento {
     : base;
 }
 
-export function crearFlecha(tipo: TipoFlecha, desde: Vec2, hasta: Vec2, color = "#ffffff"): Flecha {
-  return { id: nuevoId(), tipo, desde, hasta, color };
+export function crearFlecha(
+  tipo: TipoFlecha,
+  desde: Vec2,
+  hasta: Vec2,
+  color = "#ffffff",
+  paso?: string,
+): Flecha {
+  return { id: nuevoId(), tipo, desde, hasta, color, ...(paso ? { paso } : {}) };
 }
 
 export function crearTexto(texto: string, pos: Vec2, color = "#ffffff"): Texto {
@@ -129,13 +182,16 @@ export const cambiarColor =
     }
   };
 
-/** Desplaza objetos (elementos, textos y flechas completas) en metros. */
+/** Desplaza objetos en metros. Los elementos se mueven en el paso `indice`. */
 export const desplazar =
-  (ids: readonly string[], d: Vec2): Receta =>
+  (ids: readonly string[], d: Vec2, indice = 0): Receta =>
   (p) => {
     const set = new Set(ids);
-    for (const e of p.elementos)
-      if (set.has(e.id)) Object.assign(e, { x: e.x + d.x, y: e.y + d.y });
+    for (const e of p.elementos) {
+      if (!set.has(e.id)) continue;
+      const actual = posicionEnPaso(p, e, indice);
+      moverEnPaso(e.id, { x: actual.x + d.x, y: actual.y + d.y }, indice)(p);
+    }
     for (const t of p.textos) if (set.has(t.id)) Object.assign(t, { x: t.x + d.x, y: t.y + d.y });
     for (const f of p.flechas) {
       if (!set.has(f.id)) continue;
@@ -154,6 +210,9 @@ export const borrar =
       p.elementos = p.elementos.filter((x) => !set.has(x.id));
     if (p.flechas.some((x) => set.has(x.id))) p.flechas = p.flechas.filter((x) => !set.has(x.id));
     if (p.textos.some((x) => set.has(x.id))) p.textos = p.textos.filter((x) => !set.has(x.id));
+    for (const paso of p.pasos) {
+      for (const id of Object.keys(paso.posiciones)) if (set.has(id)) delete paso.posiciones[id];
+    }
   };
 
 /**
@@ -164,6 +223,7 @@ export function duplicar(
   p: Pizarra,
   ids: readonly string[],
   d: Vec2,
+  indice = 0,
 ): { receta: Receta; nuevos: string[] } {
   const nuevos: string[] = [];
   const elementos: Elemento[] = [];
@@ -176,7 +236,15 @@ export function duplicar(
     const nuevoIdObj = nuevoId();
     nuevos.push(nuevoIdObj);
     if (o.clase === "elemento") {
-      const copia: Elemento = { ...o.obj, id: nuevoIdObj, x: o.obj.x + d.x, y: o.obj.y + d.y };
+      // La copia aparece donde está el original en el paso actual, en todos los pasos.
+      const actual = posicionEnPaso(p, o.obj, indice);
+      const copia: Elemento = {
+        ...o.obj,
+        id: nuevoIdObj,
+        x: actual.x + d.x,
+        y: actual.y + d.y,
+        rotacion: actual.rotacion,
+      };
       const final =
         copia.tipo === "jugador"
           ? { ...copia, dorsal: siguienteDorsal(todos, copia.color) }
@@ -223,6 +291,9 @@ export const cambiarCampo =
       f.hasta = esc(f.hasta);
       if (f.control) f.control = esc(f.control);
     }
+    for (const paso of p.pasos) {
+      for (const o of Object.values(paso.posiciones)) Object.assign(o, esc(o));
+    }
     p.campo = { ...nuevo };
   };
 
@@ -243,8 +314,65 @@ export const vaciar: Receta = (p) => {
   if (p.elementos.length) p.elementos = [];
   if (p.flechas.length) p.flechas = [];
   if (p.textos.length) p.textos = [];
+  if (p.pasos.length > 1) p.pasos = [p.pasos[0]!];
+  p.pasos[0]!.posiciones = {};
 };
 
 export function estaVacia(p: Pizarra): boolean {
   return p.elementos.length === 0 && p.flechas.length === 0 && p.textos.length === 0;
+}
+
+/** Datos de la ficha del ejercicio. */
+export const actualizarFicha =
+  (datos: { nombre?: string; descripcion?: string; tipo?: TipoEjercicio }): Receta =>
+  (p) => {
+    if (datos.nombre !== undefined) p.nombre = datos.nombre.trim() || "Sin título";
+    if (datos.descripcion !== undefined) p.descripcion = datos.descripcion;
+    if (datos.tipo !== undefined) p.tipo = datos.tipo;
+  };
+
+/** Añade un paso nuevo justo después de `despuesDe`, igual que él (para mover lo que cambie). */
+export function anadirPaso(p: Pizarra, despuesDe: number): { receta: Receta; indice: number } {
+  const indice = Math.min(Math.max(despuesDe, 0), p.pasos.length - 1) + 1;
+  const nuevo = crearPaso(DURACION_PASO_S);
+  return {
+    indice,
+    receta: (borrador) => {
+      borrador.pasos.splice(indice, 0, { ...nuevo, posiciones: {} });
+    },
+  };
+}
+
+/** Borra un paso con sus movimientos y sus flechas y textos propios. Siempre queda al menos uno. */
+export const borrarPaso =
+  (indice: number): Receta =>
+  (p) => {
+    if (p.pasos.length <= 1 || indice < 0 || indice >= p.pasos.length) return;
+    const id = p.pasos[indice]!.id;
+    if (indice === 0) {
+      // El siguiente paso pasa a ser la colocación base.
+      for (const [eid, o] of Object.entries(p.pasos[1]!.posiciones)) {
+        const e = p.elementos.find((x) => x.id === eid);
+        if (!e) continue;
+        e.x = o.x;
+        e.y = o.y;
+        if (o.rotacion !== undefined) e.rotacion = o.rotacion;
+      }
+      p.pasos[1]!.posiciones = {};
+    }
+    p.pasos.splice(indice, 1);
+    if (p.flechas.some((f) => f.paso === id)) p.flechas = p.flechas.filter((f) => f.paso !== id);
+    if (p.textos.some((t) => t.paso === id)) p.textos = p.textos.filter((t) => t.paso !== id);
+  };
+
+export const cambiarDuracionPaso =
+  (indice: number, segundos: number): Receta =>
+  (p) => {
+    const paso = p.pasos[indice];
+    if (paso) paso.duracion = Math.min(10, Math.max(0.2, segundos));
+  };
+
+/** ¿Se ve este objeto (flecha o texto) en el paso dado? */
+export function visibleEnPaso(o: { paso?: string }, p: Pizarra, indice: number): boolean {
+  return o.paso === undefined || o.paso === p.pasos[indice]?.id;
 }
