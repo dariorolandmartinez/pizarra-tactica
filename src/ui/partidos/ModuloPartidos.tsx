@@ -3,6 +3,8 @@
 import { useEffect, useState } from "react";
 import { marcador } from "@/core/partidos/estadisticas";
 import { crearPartido, type Evento, type Partido } from "@/core/partidos/partido";
+import { todosLosAnalisis } from "@/storage/analisis";
+import { listarClips } from "@/storage/clips";
 import { guardarPartido, listarPartidos, todosLosEventos } from "@/storage/partidos";
 import { Boton } from "../Boton";
 import { relojMs } from "../reloj";
@@ -14,14 +16,29 @@ import { DialogoPartido } from "./DialogoPartido";
 export function ModuloPartidos() {
   const [partidos, setPartidos] = useState<Partido[] | null>(null);
   const [eventos, setEventos] = useState<Evento[]>([]);
+  const [cuentas, setCuentas] = useState<{
+    analisis: Map<string, number>;
+    clips: Map<string, number>;
+  }>({ analisis: new Map(), clips: new Map() });
   /** Fecha (ms) con la que se abre el formulario de partido nuevo, o null si está cerrado. */
   const [nuevo, setNuevo] = useState<number | null>(null);
 
   useEffect(() => {
-    void Promise.all([listarPartidos(), todosLosEventos()]).then(([ps, ev]) => {
-      setPartidos(ps);
-      setEventos(ev);
-    });
+    void Promise.all([listarPartidos(), todosLosEventos(), todosLosAnalisis(), listarClips()]).then(
+      ([ps, ev, an, cl]) => {
+        setPartidos(ps);
+        setEventos(ev);
+        const contar = (ids: (string | undefined)[]) => {
+          const m = new Map<string, number>();
+          for (const id of ids) if (id) m.set(id, (m.get(id) ?? 0) + 1);
+          return m;
+        };
+        setCuentas({
+          analisis: contar(an.map((a) => a.partidoId)),
+          clips: contar(cl.map((c) => c.partidoId)),
+        });
+      },
+    );
   }, []);
 
   return (
@@ -76,6 +93,12 @@ export function ModuloPartidos() {
                   {fechaCorta(p.fecha)} · {p.campo === "f7" ? "Fútbol 7" : "Fútbol 11"} · {n}{" "}
                   {n === 1 ? "jugada" : "jugadas"}
                 </p>
+                {(cuentas.analisis.get(p.id) || cuentas.clips.get(p.id)) && (
+                  <p className="text-[13px] text-amber-200/80">
+                    {cuentas.analisis.get(p.id) ?? 0} análisis guardados ·{" "}
+                    {cuentas.clips.get(p.id) ?? 0} clips
+                  </p>
+                )}
               </button>
             );
           })}

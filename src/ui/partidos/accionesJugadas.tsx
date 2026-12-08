@@ -43,7 +43,7 @@ export function useAccionesJugadas(partido: Partido) {
       setParteSinVideo(e.parte);
       return;
     }
-    abrir(v.archivo, tramo(e));
+    abrir(v.archivo, tramo(e), { partidoId: partido.id, carpeta });
   };
 
   const guardarComoClips = async (jugadas: readonly Evento[]) => {
@@ -70,6 +70,7 @@ export function useAccionesJugadas(partido: Partido) {
           alto: 0,
           origen: { archivo: archivo.name, inicio, fin },
           paradas: [],
+          partidoId: partido.id,
         });
         await guardarClip(clip, blob, miniatura);
         setProgreso({ hechos: i + 1, total: conVideo.length });

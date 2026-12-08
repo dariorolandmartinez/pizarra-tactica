@@ -247,4 +247,20 @@ test("analista IA: añadir un vídeo, marcar jugadas y preguntar", async ({ page
   await analista.getByLabel("Pregunta al analista").fill("¿Cuántas pérdidas hemos tenido?");
   await analista.getByRole("button", { name: "Preguntar", exact: true }).click();
   await expect(page.getByTestId("respuesta-analista").last()).toContainText("hay 1 pérdidas");
+
+  // Se guarda en el «pack» del partido junto con los clips de sus jugadas.
+  await page.getByRole("button", { name: "Guardar en el partido" }).last().click();
+  await expect(page.getByRole("button", { name: "Guardado en el partido ✓" })).toBeVisible();
+  await page.getByRole("tab", { name: /Jugadas/ }).click();
+  await page.getByRole("button", { name: "Guardar las 2 como clips" }).click();
+  await expect(page.getByRole("status").filter({ hasText: "clips guardados" })).toBeVisible();
+  await page.getByRole("tab", { name: "Análisis y clips" }).click();
+  const pack = page.getByTestId("analisis-y-clips");
+  await expect(pack.getByTestId("analisis-guardado")).toHaveCount(1);
+  await expect(pack.getByTestId("analisis-guardado")).toContainText(
+    "¿Cuántas pérdidas hemos tenido?",
+  );
+  await expect(pack.getByTestId("clip-partido")).toHaveCount(2);
+  await page.goto("/#/partidos");
+  await expect(page.getByTestId("tarjeta-partido")).toContainText("1 análisis guardados · 2 clips");
 });

@@ -2,7 +2,6 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { textoDuracion, type Carpeta, type Clip } from "@/core/clips/clip";
-import { aNombreDeArchivo, compartir, descargar, puedeCompartir } from "@/export/guardar";
 import {
   actualizarClip,
   borrarCarpeta,
@@ -20,6 +19,7 @@ import { Boton } from "../Boton";
 import { haceCuanto } from "../fechas";
 import { IconoCarpeta, IconoDescargar, IconoMas, IconoMedia } from "../iconos";
 import { Modal } from "../Modal";
+import { descargarClip } from "./descargarClip";
 
 type Filtro = "todos" | "sin" | string;
 
@@ -245,35 +245,19 @@ export function ModuloClips() {
 
   const bajar = async (clip: Clip, conDibujos: boolean) => {
     if (preparando) return;
-    let video = await videoDeClip(clip.id);
-    if (!video) return;
-    if (conDibujos && clip.paradas.length > 0) {
-      setPreparando({ nombre: clip.nombre, progreso: 0 });
-      try {
-        const { exportarClipConDibujos } = await import("@/export/clipConDibujos");
-        video = await exportarClipConDibujos(video, clip.paradas, (f) =>
-          setPreparando({ nombre: clip.nombre, progreso: f }),
-        );
-      } catch (e) {
-        setError(e instanceof Error ? e.message : "No se pudo crear el vídeo con los dibujos");
-        return;
-      } finally {
-        setPreparando(null);
-      }
+    const conProgreso = conDibujos && clip.paradas.length > 0;
+    if (conProgreso) setPreparando({ nombre: clip.nombre, progreso: 0 });
+    try {
+      const r = await descargarClip(clip, conDibujos, (f) =>
+        setPreparando({ nombre: clip.nombre, progreso: f }),
+      );
+      if (r === "descargado") setAviso("Clip descargado");
+      if (r === "sin-video") setError("No se encuentra el vídeo de este clip");
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "No se pudo crear el vídeo con los dibujos");
+    } finally {
+      setPreparando(null);
     }
-    const archivo = new File([video], `${aNombreDeArchivo(clip.nombre, "clip")}.mp4`, {
-      type: "video/mp4",
-    });
-    if (window.matchMedia("(pointer: coarse)").matches && puedeCompartir(archivo)) {
-      try {
-        await compartir(archivo);
-        return;
-      } catch {
-        // Si no se puede compartir, se descarga.
-      }
-    }
-    descargar(archivo, archivo.name);
-    setAviso("Clip descargado");
   };
 
   const filtros: { id: Filtro; nombre: string }[] = [

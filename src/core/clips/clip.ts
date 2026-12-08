@@ -23,6 +23,8 @@ export interface Clip {
   readonly origen: { readonly archivo: string; readonly inicio: number; readonly fin: number };
   /** Dibujos, con tiempos relativos al clip. */
   readonly paradas: readonly Parada[];
+  /** Partido del que sale (para verlo en su «pack» de análisis). */
+  readonly partidoId?: string;
 }
 
 export interface Carpeta {

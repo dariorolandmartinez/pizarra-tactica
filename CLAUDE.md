@@ -338,6 +338,18 @@ siempre. Portátil: V, A, P, espacio, Ctrl+Z / Ctrl+Shift+Z, rueda para zoom.
     darle un vídeo; se le explicó que verlo solo requeriría IA de pago o visión artificial
     pesada y poco fiable con la XbotGo). Entiende «tras córner» (jugadas en los 20 s siguientes). Chat con voz (mismo dictado que el asistente) y sugerencias. Las jugadas de
     una respuesta se ven en el visor o se guardan como clips (`ui/partidos/accionesJugadas`).
+  - **«Pack» de cada partido** (pestaña «Análisis y clips»): las respuestas del analista que se
+    guardan con «Guardar en el partido» (Dexie v5 `analisis`: pregunta + copia de la respuesta)
+    y los clips del partido (`Clip.partidoId`, índice en `clips`). Los clips guardados desde las
+    jugadas o desde el visor abierto con «Ver» van a la carpeta del partido y a su pack. La lista
+    de partidos muestra cuántos análisis y clips tiene cada uno.
+  - **Visión artificial («que la IA vea el vídeo»), pendiente de su OK:** Darío insiste en que la
+    IA vea el vídeo (como las apps que cuentan flexiones). Propuesta: módulo experimental gratuito
+    con MediaPipe Object Detector (EfficientDet-Lite, Apache 2.0, ~7 MB, descargable desde
+    storage.googleapis.com) en el navegador: detectar jugadores y balón, separar equipos por color
+    de camiseta y **proponer** cambios de posesión (posibles pérdidas/recuperaciones) y posesión
+    estimada para que él las confirme; tiros, pases y zonas no son fiables con cámara que se mueve.
+    Hace falta un vídeo real de la XbotGo para ajustarlo.
   - **Opción pendiente de que Darío la apruebe:** un modelo de lenguaje gratuito que se descarga
     una vez (1–2 GB, WebGPU, PC/portátil) para entender preguntas libres; los números seguirían
     saliendo de este motor. Dependencia pesada (regla 6) y no se puede probar en el entorno de

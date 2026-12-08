@@ -44,6 +44,11 @@ export async function listarClips(): Promise<Clip[]> {
   return clips.reverse();
 }
 
+export async function clipsDePartido(partidoId: string): Promise<Clip[]> {
+  const clips = await bd().clips.where("partidoId").equals(partidoId).toArray();
+  return clips.sort((a, b) => b.creado - a.creado);
+}
+
 export async function guardarClip(clip: Clip, video: Blob, miniatura: Blob | null): Promise<void> {
   const b = bd();
   await b.transaction("rw", b.clips, b.videosClip, b.miniaturasClip, async () => {

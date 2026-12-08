@@ -346,6 +346,7 @@ function Visor({ media }: { media: MediaAbierta }) {
         alto: propio.alto,
         origen: { archivo: media.archivo.name, inicio: tramo.inicio, fin: tramo.fin },
         paradas: paradasDelTramo(paradas, tramo.inicio, tramo.fin),
+        ...(media.partido ? { partidoId: media.partido.partidoId } : {}),
       });
       await guardarClip(clip, blob, miniatura);
       void guardarAjuste("ultimaCarpetaClip", carpetaId);
@@ -565,6 +566,7 @@ function Visor({ media }: { media: MediaAbierta }) {
             progreso={progreso}
             alCancelar={() => setDialogoClip(false)}
             alGuardar={(nombre, destino) => void guardarClipNuevo(nombre, destino)}
+            {...(media.partido ? { carpetaSugerida: media.partido.carpeta } : {})}
           />
         )}
         {aviso && (

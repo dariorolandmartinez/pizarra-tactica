@@ -18,6 +18,9 @@ import { IconoAsistente, IconoMicrofono } from "../iconos";
 import { ListaJugadas } from "../partidos/accionesJugadas";
 import { fechaCorta } from "../partidos/comun";
 import { navegar } from "../rutas";
+import { crearAnalisis } from "@/core/analista/guardado";
+import { guardarAnalisis } from "@/storage/analisis";
+import { relojMs } from "../reloj";
 import { crearEjercicioRecomendado } from "./crearEjercicio";
 
 interface Mensaje {
@@ -26,6 +29,10 @@ interface Mensaje {
   readonly texto: string;
   readonly respuesta?: Respuesta;
 }
+
+/** Respuestas que merece la pena guardar (no la ayuda ni los «no hay datos»). */
+const guardable = (r: Respuesta) =>
+  !!(r.tabla || r.patrones?.length || r.informe || r.jugadas?.length) || r.texto.length > 0;
 
 function VistaTabla({ tabla }: { tabla: Tabla }) {
   return (
@@ -216,6 +223,35 @@ function VistaInforme({
   );
 }
 
+/** Contenido de una respuesta del analista (también para los análisis guardados). */
+export function VistaRespuesta({
+  respuesta,
+  partidos,
+  campo,
+}: {
+  respuesta: Respuesta;
+  partidos: readonly Partido[];
+  campo: "f7" | "f11";
+}) {
+  return (
+    <>
+      {respuesta.texto.map((t) => (
+        <p key={t} className="text-[15px] text-white/90">
+          {t}
+        </p>
+      ))}
+      {respuesta.tabla && <VistaTabla tabla={respuesta.tabla} />}
+      {respuesta.patrones?.map((p) => (
+        <VistaPatron key={p.id} patron={p} partidos={partidos} />
+      ))}
+      {respuesta.informe && (
+        <VistaInforme informe={respuesta.informe} partidos={partidos} campo={campo} />
+      )}
+      {respuesta.jugadas && <JugadasRespuesta jugadas={respuesta.jugadas} partidos={partidos} />}
+    </>
+  );
+}
+
 /**
  * «Analista IA»: chat que responde preguntas sobre los partidos etiquetados, busca patrones y
  * hace el informe. Todo se calcula en el dispositivo con los datos reales.
@@ -235,6 +271,7 @@ export function AnalistaChat({
   const [mensajes, setMensajes] = useState<Mensaje[]>([]);
   const [entrada, setEntrada] = useState("");
   const [escuchando, setEscuchando] = useState(false);
+  const [guardados, setGuardados] = useState<ReadonlySet<number>>(new Set());
   const parar = useRef<(() => void) | null>(null);
   const finRef = useRef<HTMLDivElement>(null);
   const contador = useRef(0);
@@ -257,7 +294,7 @@ export function AnalistaChat({
     setMensajes((m) => [
       ...m,
       { id, de: "tu", texto: t },
-      { id: id + 1, de: "analista", texto: "", respuesta },
+      { id: id + 1, de: "analista", texto: t, respuesta },
     ]);
     setEntrada("");
   };
@@ -335,20 +372,21 @@ export function AnalistaChat({
               className="flex max-w-full flex-col gap-2.5 self-start rounded-2xl rounded-bl-md bg-slate-900 p-3.5 ring-1 ring-white/10 sm:max-w-[92%]"
               data-testid="respuesta-analista"
             >
-              {m.respuesta?.texto.map((t) => (
-                <p key={t} className="text-[15px] text-white/90">
-                  {t}
-                </p>
-              ))}
-              {m.respuesta?.tabla && <VistaTabla tabla={m.respuesta.tabla} />}
-              {m.respuesta?.patrones?.map((p) => (
-                <VistaPatron key={p.id} patron={p} partidos={partidos} />
-              ))}
-              {m.respuesta?.informe && (
-                <VistaInforme informe={m.respuesta.informe} partidos={partidos} campo={campo} />
+              {m.respuesta && (
+                <VistaRespuesta respuesta={m.respuesta} partidos={partidos} campo={campo} />
               )}
-              {m.respuesta?.jugadas && (
-                <JugadasRespuesta jugadas={m.respuesta.jugadas} partidos={partidos} />
+              {alcance && m.respuesta && !m.respuesta.sugerencias && guardable(m.respuesta) && (
+                <button
+                  type="button"
+                  disabled={guardados.has(m.id)}
+                  onClick={async () => {
+                    await guardarAnalisis(crearAnalisis(alcance, m.texto, m.respuesta!, relojMs()));
+                    setGuardados((g) => new Set(g).add(m.id));
+                  }}
+                  className="self-start rounded-xl bg-white/8 px-3 py-2 text-[13px] font-semibold text-amber-200 hover:bg-white/14 disabled:text-emerald-300"
+                >
+                  {guardados.has(m.id) ? "Guardado en el partido ✓" : "Guardar en el partido"}
+                </button>
               )}
               {m.respuesta?.sugerencias && (
                 <div className="flex flex-wrap gap-1.5">

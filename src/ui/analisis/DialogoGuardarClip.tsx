@@ -19,6 +19,7 @@ export function DialogoGuardarClip({
   progreso,
   alCancelar,
   alGuardar,
+  carpetaSugerida,
 }: {
   tramo: { inicio: number; fin: number };
   nombreInicial: string;
@@ -26,6 +27,8 @@ export function DialogoGuardarClip({
   progreso: number | null;
   alCancelar: () => void;
   alGuardar: (nombre: string, destino: DestinoClip) => void;
+  /** Carpeta que se propone (la del partido de la jugada); se crea si no existe. */
+  carpetaSugerida?: string;
 }) {
   const [nombre, setNombre] = useState(nombreInicial);
   const [carpetas, setCarpetas] = useState<Carpeta[]>([]);
@@ -37,11 +40,18 @@ export function DialogoGuardarClip({
     void Promise.all([listarCarpetas(), leerAjuste<string | null>("ultimaCarpetaClip", null)]).then(
       ([lista, ultima]) => {
         setCarpetas(lista);
-        if (ultima && lista.some((c) => c.id === ultima)) setEleccion(ultima);
+        if (carpetaSugerida) {
+          const existente = lista.find((c) => c.nombre === carpetaSugerida);
+          if (existente) setEleccion(existente.id);
+          else {
+            setEleccion(NUEVA);
+            setNuevaCarpeta(carpetaSugerida);
+          }
+        } else if (ultima && lista.some((c) => c.id === ultima)) setEleccion(ultima);
         else if (lista.length === 0) setEleccion(SIN);
       },
     );
-  }, []);
+  }, [carpetaSugerida]);
 
   const destino = (): DestinoClip =>
     eleccion === SIN ? null : eleccion === NUEVA ? { nueva: nuevaCarpeta } : { id: eleccion };
