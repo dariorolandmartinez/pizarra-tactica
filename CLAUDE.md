@@ -380,8 +380,8 @@ siempre. Portátil: V, A, P, espacio, Ctrl+Z / Ctrl+Shift+Z, rueda para zoom.
     clips»): `ui/clips/ClipsConIA` = elegir partido (o nombrarlo en la frase: «… contra
     Maracena») + el mismo buscador de jugadas (`ui/partidos/Jugadas`, con micrófono) + «Guardar
     las N como clips». Los clips de una búsqueda van a la carpeta «Salidas de balón · vs Maracena»
-    (`nombreDeFiltro` en `core/partidos/buscar`) y al pack del partido. El vídeo de la parte debe
-    estar elegido en la sesión (si no, lo pide). Las listas se recargan con
+    (`nombreDeFiltro` en `core/partidos/buscar`) y al pack del partido. Las jugadas con su clip
+    recortado no necesitan el vídeo del partido; las demás, sí (lo pide). Las listas se recargan con
     `store/cambiosPartido` al guardar clips o análisis.
   - **Cada jugada queda recortada** (Darío: «cuando le dé a ver me salga el vídeo, que la IA me lo
     haya recortado»): Dexie v6 `videosJugada` (id = jugada, partidoId, MP4 copiado sin recodificar
