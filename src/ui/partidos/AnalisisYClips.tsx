@@ -5,11 +5,21 @@ import type { AnalisisGuardado } from "@/core/analista/guardado";
 import { textoDuracion, type Clip } from "@/core/clips/clip";
 import type { Partido } from "@/core/partidos/partido";
 import { analisisDe, borrarAnalisis } from "@/storage/analisis";
-import { carpetaPorNombre, clipsDePartido, miniaturasDeClips, videoDeClip } from "@/storage/clips";
+import {
+  actualizarClip,
+  borrarClip,
+  carpetaPorNombre,
+  clipsDePartido,
+  miniaturasDeClips,
+  videoDeClip,
+} from "@/storage/clips";
 import { useCambiosPartido } from "@/store/cambiosPartido";
 import { useMedia } from "@/store/media";
 import { VistaRespuesta } from "../analista/AnalistaChat";
 import { Boton } from "../Boton";
+import { DialogoNombre } from "../DialogoNombre";
+import { MenuPuntos } from "../MenuPuntos";
+import { Modal } from "../Modal";
 import { descargarClip } from "../clips/descargarClip";
 import { importarVideos } from "../clips/importarVideos";
 import { fechaCorta } from "./comun";
@@ -31,6 +41,8 @@ export function AnalisisYClips({
   const [clips, setClips] = useState<Clip[]>([]);
   const [miniaturas, setMiniaturas] = useState<Map<string, string>>(new Map());
   const [estado, setEstado] = useState<string | null>(null);
+  const [renombrar, setRenombrar] = useState<Clip | null>(null);
+  const [aBorrar, setABorrar] = useState<Clip | null>(null);
 
   const recargar = useCallback(async () => {
     const [an, cl, mi] = await Promise.all([
@@ -208,12 +220,55 @@ export function AnalisisYClips({
                     <Boton variante="fantasma" onClick={() => void bajar(c)}>
                       Descargar
                     </Boton>
+                    <MenuPuntos
+                      etiqueta={`Opciones de ${c.nombre}`}
+                      opciones={[
+                        { texto: "Renombrar", alPulsar: () => setRenombrar(c) },
+                        { texto: "Borrar", alPulsar: () => setABorrar(c), peligro: true },
+                      ]}
+                    />
                   </div>
                 </article>
               ))}
             </div>
           )}
         </section>
+      )}
+      {renombrar && (
+        <DialogoNombre
+          titulo="Renombrar el clip"
+          etiqueta="Nombre del clip"
+          inicial={renombrar.nombre}
+          alCerrar={() => setRenombrar(null)}
+          alGuardar={async (nombre) => {
+            await actualizarClip(renombrar.id, { nombre });
+            setRenombrar(null);
+            await recargar();
+          }}
+        />
+      )}
+      {aBorrar && (
+        <Modal titulo="¿Borrar el clip?" alCerrar={() => setABorrar(null)}>
+          <p className="text-[15px] text-white/75">
+            «{aBorrar.nombre}» se borrará de este dispositivo (también de «Clips y patrones»).
+          </p>
+          <div className="flex justify-end gap-2">
+            <Boton variante="fantasma" onClick={() => setABorrar(null)}>
+              Cancelar
+            </Boton>
+            <Boton
+              variante="principal"
+              className="bg-red-500 text-white hover:bg-red-400 active:bg-red-400"
+              onClick={async () => {
+                await borrarClip(aBorrar.id);
+                setABorrar(null);
+                await recargar();
+              }}
+            >
+              Borrar
+            </Boton>
+          </div>
+        </Modal>
       )}
     </div>
   );

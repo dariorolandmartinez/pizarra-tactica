@@ -534,8 +534,9 @@ siempre. Portátil: V, A, P, espacio, Ctrl+Z / Ctrl+Shift+Z, rueda para zoom.
     El e2e usa un Google de mentira (GIS falso + Drive en memoria con `page.route`) con dos
     dispositivos (crear, borrar y un clip con vídeo); con Google de verdad lo prueba Darío.
   - Copia en archivo: la misma instantánea en JSON (sin vídeos de clips); al cargar se fusiona.
-- **Borrar para empezar de cero (Darío, 9-dic-2026):** «Borrar» en cada tarjeta de partido y en
-  cada clip (papelera junto a descargar), y «Borrar todos los partidos» / «Borrar todos los clips
+- **Borrar para empezar de cero (Darío, 9-dic-2026):** tres puntitos (`ui/MenuPuntos`) con
+  «Renombrar» (`ui/DialogoNombre`; en un partido cambia el rival) y «Borrar» en cada tarjeta de
+  partido y en cada clip del partido; en Clips, papelera junto a descargar (y el menú de siempre), y «Borrar todos los partidos» / «Borrar todos los clips
   y carpetas» al final de cada lista, con confirmación (`borrarTodosLosPartidos`: partidos,
   jugadas, clips de jugada, lo visto y análisis; los clips de Clips se quedan;
   `borrarTodosLosClips`: clips y carpetas). Dejan marca de borrado, así que con la cuenta de

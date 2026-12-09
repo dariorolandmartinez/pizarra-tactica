@@ -509,6 +509,16 @@ test("añadir de golpe vídeos ya recortados (XbotGo) a los clips del partido", 
   );
   await expect(page.getByTestId("clip-partido")).toHaveCount(2);
   await expect(page.getByTestId("clip-partido").first()).toContainText(/min/);
+  // Los tres puntitos de cada clip: renombrar y borrar.
+  await page.getByRole("button", { name: "Opciones de Gol min 12" }).click();
+  await page.getByRole("menuitem", { name: "Renombrar" }).click();
+  await page.getByLabel("Nombre del clip").fill("Golazo");
+  await page.getByRole("button", { name: "Guardar", exact: true }).click();
+  await expect(page.getByTestId("clip-partido").filter({ hasText: "Golazo" })).toHaveCount(1);
+  await page.getByRole("button", { name: "Opciones de Golazo" }).click();
+  await page.getByRole("menuitem", { name: "Borrar" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Borrar", exact: true }).click();
+  await expect(page.getByTestId("clip-partido")).toHaveCount(1);
 });
 
 test("analizar con IA: carga el modelo, mira el vídeo y da su informe", async ({ page }) => {
@@ -577,7 +587,7 @@ test("ajustes: cuenta de Google lista para entrar y copia en archivo que se guar
   await expect(page.getByTestId("tarjeta-partido")).toContainText("Huétor");
 });
 
-test("borrar: un partido, todos los partidos y todos los clips", async ({ page }) => {
+test("renombrar y borrar: un partido, todos los partidos y todos los clips", async ({ page }) => {
   for (const rival of ["Atarfe", "Loja", "Baza"]) {
     await page.goto("/#/partidos");
     await page.getByRole("button", { name: "+ Nuevo partido" }).click();
@@ -587,7 +597,13 @@ test("borrar: un partido, todos los partidos y todos los clips", async ({ page }
   }
   await page.goto("/#/partidos");
   await expect(page.getByTestId("tarjeta-partido")).toHaveCount(3);
-  await page.getByRole("button", { name: "Borrar el partido contra Loja" }).click();
+  await page.getByRole("button", { name: "Opciones del partido contra Baza" }).click();
+  await page.getByRole("menuitem", { name: "Renombrar" }).click();
+  await page.getByLabel("Nombre del rival").fill("Baza CF");
+  await page.getByRole("button", { name: "Guardar", exact: true }).click();
+  await expect(page.getByTestId("modulo-partidos")).toContainText("vs Baza CF");
+  await page.getByRole("button", { name: "Opciones del partido contra Loja" }).click();
+  await page.getByRole("menuitem", { name: "Borrar" }).click();
   await page.getByRole("dialog").getByRole("button", { name: "Borrar", exact: true }).click();
   await expect(page.getByTestId("tarjeta-partido")).toHaveCount(2);
   await expect(page.getByTestId("modulo-partidos")).not.toContainText("Loja");

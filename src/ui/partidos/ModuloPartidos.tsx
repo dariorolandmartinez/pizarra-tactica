@@ -16,6 +16,8 @@ import { leerMemoria, unirMemoria } from "@/core/vision/memoria";
 import { descargar } from "@/export/guardar";
 import { cargarMemoria, memoriaActual } from "@/storage/vision";
 import { Boton } from "../Boton";
+import { DialogoNombre } from "../DialogoNombre";
+import { MenuPuntos } from "../MenuPuntos";
 import { Modal } from "../Modal";
 import { relojMs } from "../reloj";
 import { navegar } from "../rutas";
@@ -34,6 +36,7 @@ export function ModuloPartidos() {
   const [nuevo, setNuevo] = useState<number | null>(null);
   /** Partido que se va a borrar, «todos» para empezar de cero, o null. */
   const [aBorrar, setABorrar] = useState<Partido | "todos" | null>(null);
+  const [renombrar, setRenombrar] = useState<Partido | null>(null);
   const [recarga, setRecarga] = useState(0);
 
   useEffect(() => {
@@ -122,14 +125,13 @@ export function ModuloPartidos() {
                   )}
                 </button>
                 <div className="flex justify-end px-2 pb-2">
-                  <button
-                    type="button"
-                    onClick={() => setABorrar(p)}
-                    aria-label={`Borrar el partido contra ${p.rival}`}
-                    className="min-h-10 rounded-lg px-3 text-[13px] font-semibold text-red-200/80 hover:bg-white/10"
-                  >
-                    Borrar
-                  </button>
+                  <MenuPuntos
+                    etiqueta={`Opciones del partido contra ${p.rival}`}
+                    opciones={[
+                      { texto: "Renombrar", alPulsar: () => setRenombrar(p) },
+                      { texto: "Borrar", alPulsar: () => setABorrar(p), peligro: true },
+                    ]}
+                  />
                 </div>
               </div>
             );
@@ -143,6 +145,19 @@ export function ModuloPartidos() {
           </div>
         )}
       </div>
+      {renombrar && (
+        <DialogoNombre
+          titulo="Renombrar el partido"
+          etiqueta="Nombre del rival"
+          inicial={renombrar.rival}
+          alCerrar={() => setRenombrar(null)}
+          alGuardar={async (rival) => {
+            await guardarPartido({ ...renombrar, rival });
+            setRenombrar(null);
+            setRecarga((n) => n + 1);
+          }}
+        />
+      )}
       {aBorrar && (
         <Modal
           titulo={aBorrar === "todos" ? "¿Borrar todos los partidos?" : "¿Borrar el partido?"}
