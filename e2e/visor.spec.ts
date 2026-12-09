@@ -577,6 +577,41 @@ test("ajustes: cuenta de Google lista para entrar y copia en archivo que se guar
   await expect(page.getByTestId("tarjeta-partido")).toContainText("Huétor");
 });
 
+test("borrar: un partido, todos los partidos y todos los clips", async ({ page }) => {
+  for (const rival of ["Atarfe", "Loja", "Baza"]) {
+    await page.goto("/#/partidos");
+    await page.getByRole("button", { name: "+ Nuevo partido" }).click();
+    await page.getByRole("textbox", { name: "Rival" }).fill(rival);
+    await page.getByRole("button", { name: "Crear y empezar" }).click();
+    await page.getByTestId("partido").waitFor();
+  }
+  await page.goto("/#/partidos");
+  await expect(page.getByTestId("tarjeta-partido")).toHaveCount(3);
+  await page.getByRole("button", { name: "Borrar el partido contra Loja" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Borrar", exact: true }).click();
+  await expect(page.getByTestId("tarjeta-partido")).toHaveCount(2);
+  await expect(page.getByTestId("modulo-partidos")).not.toContainText("Loja");
+  await page.getByRole("button", { name: "Borrar todos los partidos" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Borrar", exact: true }).click();
+  await expect(page.getByTestId("tarjeta-partido")).toHaveCount(0);
+  await expect(page.getByText("Aún no tienes partidos")).toBeVisible();
+
+  await page.goto("/#/clips");
+  const video = fs.readFileSync(path.join(MEDIOS, "clip.mp4"));
+  await page.getByLabel("Importar vídeos como clips").setInputFiles([
+    { name: "Gol 1.mp4", mimeType: "video/mp4", buffer: video },
+    { name: "Gol 2.mp4", mimeType: "video/mp4", buffer: video },
+  ]);
+  await expect(page.getByTestId("tarjeta-clip")).toHaveCount(2);
+  await page.getByRole("button", { name: "Borrar Gol 1" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Borrar", exact: true }).click();
+  await expect(page.getByTestId("tarjeta-clip")).toHaveCount(1);
+  await page.getByRole("button", { name: "Borrar todos los clips y carpetas" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Borrar", exact: true }).click();
+  await expect(page.getByTestId("tarjeta-clip")).toHaveCount(0);
+  await expect(page.getByText("Aún no tienes clips")).toBeVisible();
+});
+
 /** Google de mentira para las pruebas: inicio de sesión inmediato y un Drive en memoria. */
 async function googleDePrueba(page: Page, drive: Map<string, { nombre: string; datos: Buffer }>) {
   await page.route("https://accounts.google.com/gsi/client", (r) =>

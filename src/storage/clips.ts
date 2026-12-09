@@ -86,3 +86,18 @@ export async function borrarClip(id: string): Promise<void> {
     await b.miniaturasClip.delete(id);
   });
 }
+
+/** Empezar de cero: borra todos los clips (con su vídeo y miniatura) y todas las carpetas. */
+export async function borrarTodosLosClips(): Promise<void> {
+  const b = bd();
+  const clips = (await b.clips.toCollection().primaryKeys()) as string[];
+  const carpetas = (await b.carpetas.toCollection().primaryKeys()) as string[];
+  await anotarBorrado("clips", ...clips);
+  await anotarBorrado("carpetas", ...carpetas);
+  await b.transaction("rw", [b.clips, b.videosClip, b.miniaturasClip, b.carpetas], async () => {
+    await b.clips.clear();
+    await b.videosClip.clear();
+    await b.miniaturasClip.clear();
+    await b.carpetas.clear();
+  });
+}

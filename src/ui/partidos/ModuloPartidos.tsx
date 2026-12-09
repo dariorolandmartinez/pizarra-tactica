@@ -5,11 +5,18 @@ import { marcador } from "@/core/partidos/estadisticas";
 import { crearPartido, type Evento, type Partido } from "@/core/partidos/partido";
 import { todosLosAnalisis } from "@/storage/analisis";
 import { listarClips } from "@/storage/clips";
-import { guardarPartido, listarPartidos, todosLosEventos } from "@/storage/partidos";
+import {
+  borrarPartido,
+  borrarTodosLosPartidos,
+  guardarPartido,
+  listarPartidos,
+  todosLosEventos,
+} from "@/storage/partidos";
 import { leerMemoria, unirMemoria } from "@/core/vision/memoria";
 import { descargar } from "@/export/guardar";
 import { cargarMemoria, memoriaActual } from "@/storage/vision";
 import { Boton } from "../Boton";
+import { Modal } from "../Modal";
 import { relojMs } from "../reloj";
 import { navegar } from "../rutas";
 import { fechaCorta } from "./comun";
@@ -25,6 +32,9 @@ export function ModuloPartidos() {
   }>({ analisis: new Map(), clips: new Map() });
   /** Fecha (ms) con la que se abre el formulario de partido nuevo, o null si está cerrado. */
   const [nuevo, setNuevo] = useState<number | null>(null);
+  /** Partido que se va a borrar, «todos» para empezar de cero, o null. */
+  const [aBorrar, setABorrar] = useState<Partido | "todos" | null>(null);
+  const [recarga, setRecarga] = useState(0);
 
   useEffect(() => {
     void Promise.all([listarPartidos(), todosLosEventos(), todosLosAnalisis(), listarClips()]).then(
@@ -42,7 +52,7 @@ export function ModuloPartidos() {
         });
       },
     );
-  }, []);
+  }, [recarga]);
 
   return (
     <div
@@ -74,44 +84,96 @@ export function ModuloPartidos() {
             const m = marcador(eventos.filter((e) => e.partidoId === p.id));
             const n = eventos.filter((e) => e.partidoId === p.id).length;
             return (
-              <button
+              <div
                 key={p.id}
-                type="button"
-                onClick={() => navegar({ vista: "partido", id: p.id })}
-                className="flex flex-col gap-2 rounded-2xl bg-white/6 p-4 text-left ring-1 ring-white/10 hover:bg-white/10"
+                className="flex flex-col rounded-2xl bg-white/6 ring-1 ring-white/10"
                 data-testid="tarjeta-partido"
               >
-                <div className="flex items-center gap-2">
-                  <span
-                    className="h-4 w-4 rounded-full ring-1 ring-white/30"
-                    style={{ background: p.colorPropio }}
-                  />
-                  <span className="min-w-0 flex-1 truncate text-[17px] font-semibold">
-                    vs {p.rival}
-                  </span>
-                  <span className="text-[20px] font-bold tabular-nums">
-                    {m.nosotros}–{m.rival}
-                  </span>
-                </div>
-                <p className="text-[13px] text-white/55">
-                  {fechaCorta(p.fecha)} · {p.campo === "f7" ? "Fútbol 7" : "Fútbol 11"} · {n}{" "}
-                  {n === 1 ? "jugada" : "jugadas"}
-                </p>
-                {(cuentas.analisis.get(p.id) || cuentas.clips.get(p.id)) && (
-                  <p className="text-[13px] text-amber-200/80">
-                    {cuentas.analisis.get(p.id) ?? 0}{" "}
-                    {(cuentas.analisis.get(p.id) ?? 0) === 1
-                      ? "análisis guardado"
-                      : "análisis guardados"}{" "}
-                    · {cuentas.clips.get(p.id) ?? 0}{" "}
-                    {(cuentas.clips.get(p.id) ?? 0) === 1 ? "clip" : "clips"}
+                <button
+                  type="button"
+                  onClick={() => navegar({ vista: "partido", id: p.id })}
+                  className="flex flex-col gap-2 rounded-2xl p-4 pb-1 text-left hover:bg-white/10"
+                >
+                  <div className="flex items-center gap-2">
+                    <span
+                      className="h-4 w-4 rounded-full ring-1 ring-white/30"
+                      style={{ background: p.colorPropio }}
+                    />
+                    <span className="min-w-0 flex-1 truncate text-[17px] font-semibold">
+                      vs {p.rival}
+                    </span>
+                    <span className="text-[20px] font-bold tabular-nums">
+                      {m.nosotros}–{m.rival}
+                    </span>
+                  </div>
+                  <p className="text-[13px] text-white/55">
+                    {fechaCorta(p.fecha)} · {p.campo === "f7" ? "Fútbol 7" : "Fútbol 11"} · {n}{" "}
+                    {n === 1 ? "jugada" : "jugadas"}
                   </p>
-                )}
-              </button>
+                  {(cuentas.analisis.get(p.id) || cuentas.clips.get(p.id)) && (
+                    <p className="text-[13px] text-amber-200/80">
+                      {cuentas.analisis.get(p.id) ?? 0}{" "}
+                      {(cuentas.analisis.get(p.id) ?? 0) === 1
+                        ? "análisis guardado"
+                        : "análisis guardados"}{" "}
+                      · {cuentas.clips.get(p.id) ?? 0}{" "}
+                      {(cuentas.clips.get(p.id) ?? 0) === 1 ? "clip" : "clips"}
+                    </p>
+                  )}
+                </button>
+                <div className="flex justify-end px-2 pb-2">
+                  <button
+                    type="button"
+                    onClick={() => setABorrar(p)}
+                    aria-label={`Borrar el partido contra ${p.rival}`}
+                    className="min-h-10 rounded-lg px-3 text-[13px] font-semibold text-red-200/80 hover:bg-white/10"
+                  >
+                    Borrar
+                  </button>
+                </div>
+              </div>
             );
           })}
         </div>
+        {partidos && partidos.length > 0 && (
+          <div className="flex justify-center pt-2">
+            <Boton variante="fantasma" className="text-red-200" onClick={() => setABorrar("todos")}>
+              Borrar todos los partidos
+            </Boton>
+          </div>
+        )}
       </div>
+      {aBorrar && (
+        <Modal
+          titulo={aBorrar === "todos" ? "¿Borrar todos los partidos?" : "¿Borrar el partido?"}
+          alCerrar={() => setABorrar(null)}
+        >
+          <p className="text-[15px] text-white/75">
+            {aBorrar === "todos"
+              ? `Se ${partidos?.length === 1 ? "borra el partido" : `borran los ${partidos?.length ?? 0} partidos`} con sus jugadas, estadísticas y análisis, para empezar de cero.`
+              : `Se borra el partido contra ${aBorrar.rival} con sus jugadas, estadísticas y análisis.`}{" "}
+            Los clips que guardaste siguen en «Clips y patrones». No se puede deshacer (si usas la
+            cuenta de Google, se borra también en tus otros dispositivos al sincronizar).
+          </p>
+          <div className="flex justify-end gap-2">
+            <Boton variante="fantasma" onClick={() => setABorrar(null)}>
+              Cancelar
+            </Boton>
+            <Boton
+              variante="principal"
+              className="bg-red-500 text-white hover:bg-red-400 active:bg-red-400"
+              onClick={async () => {
+                if (aBorrar === "todos") await borrarTodosLosPartidos();
+                else await borrarPartido(aBorrar.id);
+                setABorrar(null);
+                setRecarga((n) => n + 1);
+              }}
+            >
+              Borrar
+            </Boton>
+          </div>
+        </Modal>
+      )}
       {nuevo !== null && (
         <DialogoPartido
           titulo="Nuevo partido"

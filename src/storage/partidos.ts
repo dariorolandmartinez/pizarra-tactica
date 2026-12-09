@@ -26,6 +26,29 @@ export async function borrarPartido(id: string): Promise<void> {
   });
 }
 
+/**
+ * Empezar de cero: borra todos los partidos con sus jugadas, sus clips de jugada, lo visto por la
+ * IA y los análisis guardados. Los clips de «Clips y patrones» se quedan.
+ */
+export async function borrarTodosLosPartidos(): Promise<void> {
+  const b = bd();
+  const ids = (await b.partidos.toCollection().primaryKeys()) as string[];
+  const analisis = (await b.analisis.toCollection().primaryKeys()) as string[];
+  await anotarBorrado("partidos", ...ids);
+  await anotarBorrado("analisis", ...analisis);
+  await b.transaction(
+    "rw",
+    [b.partidos, b.eventos, b.videosJugada, b.vision, b.analisis],
+    async () => {
+      await b.eventos.clear();
+      await b.videosJugada.clear();
+      await b.vision.clear();
+      await b.analisis.clear();
+      await b.partidos.clear();
+    },
+  );
+}
+
 export async function eventosDe(partidoId: string): Promise<Evento[]> {
   const ev = await bd().eventos.where("partidoId").equals(partidoId).toArray();
   return ev.sort((a, b) => a.parte - b.parte || a.t - b.t);

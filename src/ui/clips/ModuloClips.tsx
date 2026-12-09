@@ -6,6 +6,7 @@ import {
   actualizarClip,
   borrarCarpeta,
   borrarClip,
+  borrarTodosLosClips,
   crearCarpeta,
   listarCarpetas,
   listarClips,
@@ -33,6 +34,7 @@ type Dialogo =
   | { tipo: "renombrarClip"; clip: Clip }
   | { tipo: "moverClip"; clip: Clip }
   | { tipo: "borrarClip"; clip: Clip }
+  | { tipo: "borrarTodo" }
   | null;
 
 function DialogoNombre({
@@ -145,6 +147,27 @@ function TarjetaClip({
           className="grid h-10 w-10 shrink-0 place-items-center rounded-xl hover:bg-white/10 active:bg-white/20"
         >
           <IconoDescargar />
+        </button>
+        <button
+          type="button"
+          aria-label={`Borrar ${clip.nombre}`}
+          title="Borrar"
+          onClick={alBorrar}
+          className="grid h-10 w-10 shrink-0 place-items-center rounded-xl text-red-200/80 hover:bg-white/10 active:bg-white/20"
+        >
+          <svg
+            viewBox="0 0 24 24"
+            width="20"
+            height="20"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3" />
+          </svg>
         </button>
         <button
           type="button"
@@ -391,6 +414,17 @@ export function ModuloClips() {
             ))}
           </div>
         )}
+        {(clips.length > 0 || carpetas.length > 0) && (
+          <div className="flex justify-center pt-2">
+            <Boton
+              variante="fantasma"
+              className="text-red-200"
+              onClick={() => setDialogo({ tipo: "borrarTodo" })}
+            >
+              Borrar todos los clips y carpetas
+            </Boton>
+          </div>
+        )}
         <p className="pt-2 text-center text-[13px] text-white/40">
           Los clips se guardan en este dispositivo.
         </p>
@@ -486,15 +520,25 @@ export function ModuloClips() {
           </div>
         </Modal>
       )}
-      {(dialogo?.tipo === "borrarClip" || dialogo?.tipo === "borrarCarpeta") && (
+      {(dialogo?.tipo === "borrarClip" ||
+        dialogo?.tipo === "borrarCarpeta" ||
+        dialogo?.tipo === "borrarTodo") && (
         <Modal
-          titulo={dialogo.tipo === "borrarClip" ? "¿Borrar el clip?" : "¿Borrar la carpeta?"}
+          titulo={
+            dialogo.tipo === "borrarClip"
+              ? "¿Borrar el clip?"
+              : dialogo.tipo === "borrarCarpeta"
+                ? "¿Borrar la carpeta?"
+                : "¿Borrar todos los clips?"
+          }
           alCerrar={() => setDialogo(null)}
         >
           <p className="text-[15px] text-white/75">
             {dialogo.tipo === "borrarClip"
               ? `«${dialogo.clip.nombre}» se borrará de este dispositivo.`
-              : `Se borra «${dialogo.carpeta.nombre}». Sus clips no se pierden: pasan a «Sin carpeta».`}
+              : dialogo.tipo === "borrarCarpeta"
+                ? `Se borra «${dialogo.carpeta.nombre}». Sus clips no se pierden: pasan a «Sin carpeta».`
+                : `Se borran ${clips.length === 1 ? "el clip" : `los ${clips.length} clips`}${carpetas.length ? ` y ${carpetas.length === 1 ? "la carpeta" : `las ${carpetas.length} carpetas`}` : ""}, para empezar de cero. No se puede deshacer (con la cuenta de Google, también en tus otros dispositivos al sincronizar).`}
           </p>
           <div className="flex justify-end gap-2">
             <Boton variante="fantasma" onClick={() => setDialogo(null)}>
@@ -505,7 +549,10 @@ export function ModuloClips() {
               className="bg-red-500 text-white hover:bg-red-400 active:bg-red-400"
               onClick={async () => {
                 if (dialogo.tipo === "borrarClip") await borrarClip(dialogo.clip.id);
-                else {
+                else if (dialogo.tipo === "borrarTodo") {
+                  await borrarTodosLosClips();
+                  setFiltro("todos");
+                } else {
                   await borrarCarpeta(dialogo.carpeta.id);
                   setFiltro("todos");
                 }
