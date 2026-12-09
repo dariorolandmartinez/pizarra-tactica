@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { IconoCamiseta, IconoCampo, IconoClips, IconoGrafica } from "../iconos";
+import { IconoCampo, IconoClips, IconoGrafica } from "../iconos";
 import type { ModuloSuite, Ruta } from "../rutas";
 
 export type IdModulo = "pizarra" | ModuloSuite;
@@ -61,22 +61,13 @@ export const MODULOS: readonly Modulo[] = [
     icono: IconoClips,
     ruta: { vista: "modulo", modulo: "clips" },
   },
-  {
-    id: "jugadores",
-    nombre: "Jugadores",
-    descripcion: "La ficha de cada dorsal de la convocatoria.",
-    incluye: [
-      "Convocatoria: 7 inicial y suplentes",
-      "Pases por zona, pérdidas, recuperaciones, goles y asistencias",
-      "Sus clips en un toque",
-    ],
-    estado: "listo",
-    grupo: "principal",
-    icono: IconoCamiseta,
-    ruta: { vista: "modulo", modulo: "jugadores" },
-  },
 ];
 
+/**
+ * «Jugadores» se quitó del menú (Darío, 9-dic-2026: lo lleva con otra app). La pantalla sigue en
+ * `ui/partidos/ModuloJugadores` y la ruta #/jugadores funciona: para volver a ponerla, añadir aquí
+ * su entrada (id «jugadores», icono IconoCamiseta, ruta { vista: "modulo", modulo: "jugadores" }).
+ */
 export function moduloDeRuta(r: Ruta): Modulo {
   const id: IdModulo =
     r.vista === "modulo" ? r.modulo : r.vista === "partido" ? "partidos" : "pizarra";

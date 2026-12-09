@@ -504,6 +504,12 @@ siempre. Portátil: V, A, P, espacio, Ctrl+Z / Ctrl+Shift+Z, rueda para zoom.
     pintan con `tonoVisible(color)` (`core/model/elementos`): tonos más profundos de la paleta
     (azul #2a4c9f, rojo #b3262e, comodín #ddb22a…) sin cambiar lo guardado; borde más fino y
     dorsal algo menor. Las muestras de color usan el mismo tono. Avisos en gris oscuro, no verde.
+- **«Jugadores» fuera del menú (Darío, 9-dic-2026: los jugadores y minutos los lleva con otra
+  app).** La pantalla y la ruta #/jugadores siguen (`ModuloJugadores`); volver a ponerla = su
+  entrada en `MODULOS`. Pidió además una «cuenta» para tener lo mismo en móvil, tablet y portátil
+  y «vincular» la app de XbotGo y su app de minutos: pendiente de que elija (ver conversación:
+  cuenta de Google con Drive —gratis, sin servidor, requiere crear un ID de cliente OAuth— o copia
+  en archivo; XbotGo no tiene API pública; de la app de minutos falta saber cuál es y qué exporta).
 - **Cámaras de Darío:** XbotGo Chameleon (soporte que gira el móvil siguiendo la jugada) y más
   adelante una Falcon, en campo de F7. Con cámara que se mueve, las posiciones exactas en el campo
   son mucho más difíciles: priorizar etiquetado manual/en directo y visión artificial como ayuda.
