@@ -4,6 +4,7 @@ import { VisorMedia } from "./analisis/VisorMedia";
 import Biblioteca from "./biblioteca/Biblioteca";
 import EditorApp from "./editor/EditorApp";
 import { ModuloClips } from "./clips/ModuloClips";
+import { ModuloAjustes } from "./ajustes/ModuloAjustes";
 import { ModuloJugadores } from "./partidos/ModuloJugadores";
 import { ModuloPartidos } from "./partidos/ModuloPartidos";
 import { PaginaPartido } from "./partidos/PaginaPartido";
@@ -34,6 +35,8 @@ export default function App() {
             <ModuloPartidos />
           ) : ruta.modulo === "jugadores" ? (
             <ModuloJugadores />
+          ) : ruta.modulo === "ajustes" ? (
+            <ModuloAjustes />
           ) : (
             <PaginaModulo modulo={moduloDeRuta(ruta)} />
           )}

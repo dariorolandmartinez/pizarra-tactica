@@ -529,3 +529,186 @@ test("analizar con IA: carga el modelo, mira el vídeo y da su informe", async (
   await expect(informe).toContainText("Fotogramas analizados");
   await expect(informe).toContainText("poco");
 });
+
+test("ajustes: cuenta de Google por configurar y copia en archivo que se guarda y se carga", async ({
+  page,
+}) => {
+  await page.goto("/#/partidos");
+  await page.getByRole("button", { name: "+ Nuevo partido" }).click();
+  await page.getByRole("textbox", { name: "Rival" }).fill("Huétor");
+  await page.getByRole("button", { name: "Crear y empezar" }).click();
+  await page.getByTestId("partido").waitFor();
+
+  await page.getByRole("link", { name: "Ajustes" }).click();
+  const ajustes = page.getByTestId("modulo-ajustes");
+  await expect(ajustes.getByTestId("google-sin-configurar")).toBeVisible();
+  await ajustes.getByLabel("ID de cliente de Google").fill("esto no vale");
+  await ajustes.getByRole("button", { name: "Guardar", exact: true }).click();
+  await expect(ajustes).toContainText("no parece un ID de cliente");
+  await ajustes.getByLabel("ID de cliente de Google").fill("123-abc.apps.googleusercontent.com");
+  await ajustes.getByRole("button", { name: "Guardar", exact: true }).click();
+  await expect(ajustes.getByRole("button", { name: "Iniciar sesión con Google" })).toBeVisible();
+
+  // Copia en archivo: se guarda, se borra todo y al cargarla vuelve el partido.
+  const [descarga] = await Promise.all([
+    page.waitForEvent("download"),
+    ajustes.getByRole("button", { name: "Guardar copia en archivo" }).click(),
+  ]);
+  const ruta = test.info().outputPath("copia.json");
+  await descarga.saveAs(ruta);
+  const contenido = fs.readFileSync(ruta, "utf8");
+  expect(JSON.parse(contenido).tablas.partidos[0].rival).toBe("Huétor");
+  await page.evaluate(
+    () =>
+      new Promise<void>((res) => {
+        const r = indexedDB.deleteDatabase("pizarra-tactica");
+        r.onsuccess = r.onerror = r.onblocked = () => res();
+      }),
+  );
+  await page.reload();
+  await page.goto("/#/ajustes");
+  await page.getByLabel("Cargar copia de seguridad").setInputFiles({
+    name: "copia.json",
+    mimeType: "application/json",
+    buffer: Buffer.from(contenido),
+  });
+  await expect(page.getByTestId("copia-archivo").locator("..").getByRole("status")).toContainText(
+    "Copia cargada",
+  );
+  await page.goto("/#/partidos");
+  await expect(page.getByTestId("tarjeta-partido")).toContainText("Huétor");
+});
+
+/** Google de mentira para las pruebas: inicio de sesión inmediato y un Drive en memoria. */
+async function googleDePrueba(page: Page, drive: Map<string, { nombre: string; datos: Buffer }>) {
+  await page.route("https://accounts.google.com/gsi/client", (r) =>
+    r.fulfill({
+      contentType: "text/javascript",
+      body: `window.google = { accounts: { oauth2: {
+        initTokenClient: (c) => ({ requestAccessToken: () => c.callback({ access_token: "token", expires_in: 3600 }) }),
+        revoke: () => {} } } };`,
+    }),
+  );
+  let siguiente = 1;
+  await page.route("https://www.googleapis.com/**", async (r) => {
+    const req = r.request();
+    const url = new URL(req.url());
+    const metodo = req.method();
+    if (metodo === "GET" && url.pathname === "/drive/v3/files") {
+      const files = [...drive.entries()].map(([id, f]) => ({ id, name: f.nombre }));
+      return r.fulfill({ json: { files } });
+    }
+    const id = url.pathname.split("/").pop()!;
+    if (metodo === "GET" && url.searchParams.get("alt") === "media") {
+      return r.fulfill({ body: drive.get(id)?.datos ?? Buffer.alloc(0) });
+    }
+    if (metodo === "PATCH") {
+      drive.set(id, {
+        nombre: drive.get(id)!.nombre,
+        datos: req.postDataBuffer() ?? Buffer.alloc(0),
+      });
+      return r.fulfill({ json: { id } });
+    }
+    if (metodo === "DELETE") {
+      drive.delete(id);
+      return r.fulfill({ status: 204 });
+    }
+    if (metodo === "POST") {
+      // multipart: metadatos (nombre) + archivo.
+      const tipo = req.headers()["content-type"] ?? "";
+      const limite = /boundary=(.+)$/.exec(tipo)![1]!;
+      const cuerpo = req.postDataBuffer()!;
+      const partes = cuerpo.toString("latin1").split(`--${limite}`).slice(1, -1);
+      const contenido = (p: string) => p.slice(p.indexOf("\r\n\r\n") + 4, p.length - 2);
+      const meta = JSON.parse(Buffer.from(contenido(partes[0]!), "latin1").toString("utf8"));
+      const nuevo = `f${drive.size + 1}-${siguiente++}-${req.url().length}-${Math.random().toString(36).slice(2)}`;
+      drive.set(nuevo, { nombre: meta.name, datos: Buffer.from(contenido(partes[1]!), "latin1") });
+      return r.fulfill({ json: { id: nuevo } });
+    }
+    return r.fulfill({ status: 404 });
+  });
+}
+
+test("cuenta de Google: dos dispositivos se sincronizan (crear y borrar)", async ({ browser }) => {
+  const drive = new Map<string, { nombre: string; datos: Buffer }>();
+  const dispositivo = async () => {
+    const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+    const page = await ctx.newPage();
+    await googleDePrueba(page, drive);
+    return page;
+  };
+  const sincronizarEn = async (page: Page) => {
+    await page.goto("/#/ajustes");
+    const ajustes = page.getByTestId("modulo-ajustes");
+    const sinConfigurar = ajustes.getByTestId("google-sin-configurar");
+    await expect(sinConfigurar.or(ajustes.getByTestId("google-configurado"))).toBeVisible();
+    if (await sinConfigurar.isVisible()) {
+      await ajustes
+        .getByLabel("ID de cliente de Google")
+        .fill("123-abc.apps.googleusercontent.com");
+      await ajustes.getByRole("button", { name: "Guardar", exact: true }).click();
+    }
+    await ajustes
+      .getByRole("button", { name: /Iniciar sesión con Google|Sincronizar ahora/ })
+      .click();
+    await expect(ajustes.getByRole("status").first()).toContainText("Sincronizado");
+  };
+  const nuevoPartido = async (page: Page, rival: string) => {
+    await page.goto("/#/partidos");
+    await page.getByRole("button", { name: "+ Nuevo partido" }).click();
+    await page.getByRole("textbox", { name: "Rival" }).fill(rival);
+    await page.getByRole("button", { name: "Crear y empezar" }).click();
+    await page.getByTestId("partido").waitFor();
+  };
+
+  const movil = await dispositivo();
+  await nuevoPartido(movil, "Atarfe");
+  await sincronizarEn(movil);
+  expect([...drive.values()].some((f) => f.nombre === "pizarra-datos.json")).toBe(true);
+
+  const portatil = await dispositivo();
+  await sincronizarEn(portatil);
+  await portatil.goto("/#/partidos");
+  await expect(portatil.getByTestId("tarjeta-partido")).toContainText("Atarfe");
+  await nuevoPartido(portatil, "Loja");
+  await sincronizarEn(portatil);
+
+  await sincronizarEn(movil);
+  await movil.goto("/#/partidos");
+  await expect(movil.getByTestId("tarjeta-partido")).toHaveCount(2);
+
+  // Un clip (con su vídeo) importado en el portátil llega al móvil.
+  await portatil.goto("/#/clips");
+  await portatil.getByLabel("Importar vídeos como clips").setInputFiles({
+    name: "Gol min 3.mp4",
+    mimeType: "video/mp4",
+    buffer: fs.readFileSync(path.join(MEDIOS, "clip.mp4")),
+  });
+  await expect(portatil.getByTestId("tarjeta-clip")).toHaveCount(1);
+  await sincronizarEn(portatil);
+  expect([...drive.values()].some((f) => f.nombre.startsWith("clip-"))).toBe(true);
+  await sincronizarEn(movil);
+  await expect(movil.getByTestId("modulo-ajustes").getByRole("status").first()).toContainText(
+    "1 bajados",
+  );
+  await movil.goto("/#/clips");
+  await movil.getByRole("button", { name: "Ver Gol min 3" }).click();
+  await expect(movil.getByTestId("visor-media")).toBeVisible();
+  await movil.getByTestId("visor-media").getByRole("button", { name: "Cerrar" }).click();
+
+  // Se borra en el móvil y desaparece también en el portátil.
+  await movil.goto("/#/partidos");
+  await movil.getByTestId("tarjeta-partido").filter({ hasText: "Atarfe" }).click();
+  await movil.getByRole("button", { name: "Ficha" }).click();
+  await movil.getByRole("button", { name: /Borrar partido/ }).click();
+  await movil
+    .getByRole("button", { name: /^Borrar/ })
+    .last()
+    .click();
+  await expect(movil.getByTestId("tarjeta-partido")).toHaveCount(1);
+  await sincronizarEn(movil);
+  await sincronizarEn(portatil);
+  await portatil.goto("/#/partidos");
+  await expect(portatil.getByTestId("tarjeta-partido")).toHaveCount(1);
+  await expect(portatil.getByTestId("tarjeta-partido")).toContainText("Loja");
+});

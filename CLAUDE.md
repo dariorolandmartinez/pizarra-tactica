@@ -506,10 +506,31 @@ siempre. Portátil: V, A, P, espacio, Ctrl+Z / Ctrl+Shift+Z, rueda para zoom.
     dorsal algo menor. Las muestras de color usan el mismo tono. Avisos en gris oscuro, no verde.
 - **«Jugadores» fuera del menú (Darío, 9-dic-2026: los jugadores y minutos los lleva con otra
   app).** La pantalla y la ruta #/jugadores siguen (`ModuloJugadores`); volver a ponerla = su
-  entrada en `MODULOS`. Pidió además una «cuenta» para tener lo mismo en móvil, tablet y portátil
-  y «vincular» la app de XbotGo y su app de minutos: pendiente de que elija (ver conversación:
-  cuenta de Google con Drive —gratis, sin servidor, requiere crear un ID de cliente OAuth— o copia
-  en archivo; XbotGo no tiene API pública; de la app de minutos falta saber cuál es y qué exporta).
+  entrada en `MODULOS`. De su app de minutos falta saber cuál es y qué exporta (para importarla);
+  XbotGo no tiene API pública (solo se importan sus vídeos).
+- **Ajustes y cuenta de Google (Darío, 9-dic-2026: «la misma cuenta en todos los dispositivos»):**
+  sección «Ajustes» abajo del menú (grupo `sistema`, ruta #/ajustes, `ui/ajustes/ModuloAjustes`):
+  cuenta de Google, copia en archivo y memoria de la IA.
+  - Sincronización sin servidor: Google Identity Services (token, ámbito `drive.appdata`) y la
+    API REST de Drive en la carpeta privada de la app (`sincronizar/google.ts`): archivo
+    `pizarra-datos.json` (instantánea) + `clip-<id>.mp4` / `clipmini-<id>.jpg` por clip. Se
+    sincroniza al pulsar «Iniciar sesión / Sincronizar ahora» (el token dura 1 h y Google exige un
+    gesto para su ventana). No viajan lo visto por la IA (`vision`) ni los clips de cada jugada
+    (`videosJugada`): las jugadas sí.
+  - Fusión pura (`core/sincronizar/fusion`): por registro gana el más reciente (`actualizado`, o
+    `modificada`/`creado`); los borrados dejan marca (`ajustes` «sinc-borrados», `anotarBorrado`
+    en cada función de borrar) y mandan si son posteriores; un partido borrado se lleva sus
+    jugadas y análisis. Las fechas de cambio las pone Dexie con hooks (`creating`/`updating`) en
+    partidos, eventos, análisis, carpetas, clips y ajustes, salvo mientras se aplica una
+    sincronización (`marcarSincronizando`). Viajan los ajustes «memoria-_» y «descartadas-_».
+  - **ID de cliente OAuth:** lo crea Darío en console.cloud.google.com (proyecto, habilitar
+    Google Drive API, pantalla de consentimiento externa con él como usuario de prueba, ID de
+    cliente «Aplicación web» con origen https://dariorolandmartinez.github.io). Se pega en Ajustes
+    (se guarda por dispositivo) o se compila con `NEXT_PUBLIC_GOOGLE_CLIENT_ID`; **cuando lo pase,
+    ponerlo fijo en `ID_CLIENTE_COMPILADO`** (es público). No se ha podido probar con Google de
+    verdad: el e2e usa un Google de mentira (GIS falso + Drive en memoria con `page.route`) con
+    dos dispositivos (crear, borrar y un clip con vídeo).
+  - Copia en archivo: la misma instantánea en JSON (sin vídeos de clips); al cargar se fusiona.
 - **Cámaras de Darío:** XbotGo Chameleon (soporte que gira el móvil siguiendo la jugada) y más
   adelante una Falcon, en campo de F7. Con cámara que se mueve, las posiciones exactas en el campo
   son mucho más difíciles: priorizar etiquetado manual/en directo y visión artificial como ayuda.

@@ -1,5 +1,5 @@
 import type { AnalisisGuardado } from "@/core/analista/guardado";
-import { bd } from "./db";
+import { anotarBorrado, bd } from "./db";
 
 /** Análisis del Analista IA guardados en cada partido. */
 
@@ -17,5 +17,6 @@ export async function todosLosAnalisis(): Promise<AnalisisGuardado[]> {
 }
 
 export async function borrarAnalisis(id: string): Promise<void> {
+  void anotarBorrado("analisis", id);
   await bd().analisis.delete(id);
 }

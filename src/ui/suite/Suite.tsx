@@ -63,7 +63,12 @@ function MenuLateral({ activo, alElegir }: { activo: Modulo; alElegir: () => voi
           </>
         )}
       </nav>
-      <p className="mt-auto px-2 text-[12px] text-white/40">Se guarda en este dispositivo.</p>
+      <nav aria-label="Ajustes" className="mt-auto flex flex-col gap-1">
+        {MODULOS.filter((m) => m.grupo === "sistema").map((m) => (
+          <Enlace key={m.id} modulo={m} activo={m.id === activo.id} alElegir={alElegir} />
+        ))}
+      </nav>
+      <p className="px-2 text-[12px] text-white/40">Se guarda en este dispositivo.</p>
     </div>
   );
 }

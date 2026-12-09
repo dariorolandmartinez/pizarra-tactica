@@ -140,7 +140,7 @@ export function ModuloPartidos() {
  * Guardar en un archivo lo que la IA ha aprendido (equipos por camisetas y ajustes entrenados) y
  * cargarlo en otro equipo, para no perderlo.
  */
-function MemoriaIAArchivo() {
+export function MemoriaIAArchivo() {
   const [aviso, setAviso] = useState<string | null>(null);
   const guardar = async () => {
     const m = await memoriaActual(relojMs());

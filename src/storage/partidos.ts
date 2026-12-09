@@ -1,5 +1,5 @@
 import type { Evento, Partido } from "@/core/partidos/partido";
-import { bd } from "./db";
+import { anotarBorrado, bd } from "./db";
 
 /** Partidos y jugadas etiquetadas, guardados en este dispositivo. */
 
@@ -16,6 +16,7 @@ export async function guardarPartido(p: Partido): Promise<void> {
 }
 
 export async function borrarPartido(id: string): Promise<void> {
+  void anotarBorrado("partidos", id);
   const b = bd();
   await b.transaction("rw", [b.partidos, b.eventos, b.videosJugada, b.vision], async () => {
     await b.eventos.where("partidoId").equals(id).delete();
@@ -45,6 +46,7 @@ export async function reemplazarEventosIA(
   nuevos: readonly Evento[],
 ): Promise<void> {
   const b = bd();
+  let borradas: string[] = [];
   await b.transaction("rw", b.eventos, b.videosJugada, async () => {
     const viejas = await b.eventos
       .where("partidoId")
@@ -57,10 +59,13 @@ export async function reemplazarEventosIA(
     await b.eventos.bulkDelete(quitar);
     await b.videosJugada.bulkDelete(quitar);
     await b.eventos.bulkPut([...nuevos]);
+    borradas = quitar;
   });
+  await anotarBorrado("eventos", ...borradas);
 }
 
 export async function borrarEvento(id: string): Promise<void> {
+  void anotarBorrado("eventos", id);
   const b = bd();
   await b.transaction("rw", b.eventos, b.videosJugada, async () => {
     await b.eventos.delete(id);

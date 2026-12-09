@@ -141,9 +141,46 @@ class BaseDatos extends Dexie {
   }
 }
 
+export const CLAVE_BORRADOS = "sinc-borrados";
+
+/** Apunta que se ha borrado algo, para que tampoco aparezca en los otros dispositivos. */
+export async function anotarBorrado(tabla: string, ...ids: string[]): Promise<void> {
+  if (!ids.length) return;
+  const b = bd();
+  const r = await b.ajustes.get(CLAVE_BORRADOS);
+  const quitar = new Set(ids);
+  const lista = ((r?.valor ?? []) as { tabla: string; id: string; t: number }[]).filter(
+    (x) => !(x.tabla === tabla && quitar.has(x.id)),
+  );
+  const t = Date.now();
+  await b.ajustes.put({
+    clave: CLAVE_BORRADOS,
+    valor: [...lista, ...ids.map((id) => ({ tabla, id, t }))],
+  });
+}
+
+/** Mientras se aplican datos sincronizados no se tocan sus fechas de cambio. */
+let sincronizando = false;
+export function marcarSincronizando(si: boolean): void {
+  sincronizando = si;
+}
+
+/** Cada registro guarda cuándo se cambió por última vez (para sincronizar entre dispositivos). */
+function sellarCambios(b: BaseDatos): void {
+  for (const tabla of [b.partidos, b.eventos, b.analisis, b.carpetas, b.clips, b.ajustes]) {
+    tabla.hook("creating", (_clave, obj) => {
+      if (!sincronizando) (obj as { actualizado?: number }).actualizado = Date.now();
+    });
+    tabla.hook("updating", () => (sincronizando ? undefined : { actualizado: Date.now() }));
+  }
+}
+
 let instancia: BaseDatos | null = null;
 export function bd(): BaseDatos {
-  instancia ??= new BaseDatos();
+  if (!instancia) {
+    instancia = new BaseDatos();
+    sellarCambios(instancia);
+  }
   return instancia;
 }
 
@@ -206,6 +243,7 @@ export async function obtenerMiniaturas(): Promise<Map<string, Blob>> {
 }
 
 export async function borrarEjercicio(id: string): Promise<void> {
+  void anotarBorrado("pizarras", id);
   await bd().transaction("rw", bd().pizarras, bd().miniaturas, async () => {
     await bd().pizarras.delete(id);
     await bd().miniaturas.delete(id);

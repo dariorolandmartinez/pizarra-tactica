@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { IconoCampo, IconoClips, IconoGrafica } from "../iconos";
+import { IconoAjustes, IconoCampo, IconoClips, IconoGrafica } from "../iconos";
 import type { ModuloSuite, Ruta } from "../rutas";
 
 export type IdModulo = "pizarra" | ModuloSuite;
@@ -13,7 +13,7 @@ export interface Modulo {
   readonly incluye: readonly string[];
   readonly estado: "listo" | "preparacion";
   /** Principal = las del guion; futuro = módulos previstos más adelante. */
-  readonly grupo: "principal" | "futuro";
+  readonly grupo: "principal" | "futuro" | "sistema";
   readonly icono: () => ReactNode;
   readonly ruta: Ruta;
 }
@@ -60,6 +60,16 @@ export const MODULOS: readonly Modulo[] = [
     grupo: "principal",
     icono: IconoClips,
     ruta: { vista: "modulo", modulo: "clips" },
+  },
+  {
+    id: "ajustes",
+    nombre: "Ajustes",
+    descripcion: "Tu cuenta de Google para tener lo mismo en el móvil, la tablet y el portátil.",
+    incluye: [],
+    estado: "listo",
+    grupo: "sistema",
+    icono: IconoAjustes,
+    ruta: { vista: "modulo", modulo: "ajustes" },
   },
 ];
 

@@ -1,6 +1,6 @@
 import type { Carpeta, Clip, Parada } from "@/core/clips/clip";
 import { nuevoId } from "@/core/util/id";
-import { bd, pedirAlmacenamientoPersistente } from "./db";
+import { anotarBorrado, bd, pedirAlmacenamientoPersistente } from "./db";
 
 /** Clips y carpetas guardados en este dispositivo (IndexedDB). */
 
@@ -32,6 +32,7 @@ export async function renombrarCarpeta(id: string, nombre: string): Promise<void
 
 /** Borra la carpeta; sus clips no se pierden, pasan a «Sin carpeta». */
 export async function borrarCarpeta(id: string): Promise<void> {
+  void anotarBorrado("carpetas", id);
   const b = bd();
   await b.transaction("rw", b.carpetas, b.clips, async () => {
     await b.clips.where("carpetaId").equals(id).modify({ carpetaId: null });
@@ -77,6 +78,7 @@ export async function actualizarClip(
 }
 
 export async function borrarClip(id: string): Promise<void> {
+  void anotarBorrado("clips", id);
   const b = bd();
   await b.transaction("rw", b.clips, b.videosClip, b.miniaturasClip, async () => {
     await b.clips.delete(id);
