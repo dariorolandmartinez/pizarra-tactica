@@ -421,7 +421,8 @@ siempre. Portátil: V, A, P, espacio, Ctrl+Z / Ctrl+Shift+Z, rueda para zoom.
   que vaya entrenando yo poco a poco»; «haz lo que mejor te parezca»). Orden aceptado; un paso
   cada vez, con criterios de aceptación. Idea central: la IA aprende de sus correcciones, que
   se guardan como «memoria» (exportable a un archivo para no perderla y pasarla entre equipos).
-  **Paso 1 hecho** (ver abajo); siguiente: paso 2.
+  **Pasos 1, 2 y 3 hechos** (ver abajo; Darío: «tú haz todo y mañana grabo un partido y lo
+  ponemos a prueba»); quedan el 4 (IA de lenguaje) y el 5 (tipos de jugada por etiquetas).
   1. **La IA aprende de ti:** antes de analizar, toca unos jugadores («mi equipo», «rival»,
      «portero») y la IA usa esos colores (y los recuerda para la próxima vez con las mismas
      camisetas); revisar jugadas de la IA (bien / mal / falta una) y ajustar los umbrales a su
@@ -465,6 +466,25 @@ siempre. Portátil: V, A, P, espacio, Ctrl+Z / Ctrl+Shift+Z, rueda para zoom.
     `memoria-ia-pizarra` v1: equipos por camisetas + ajustes) y «Cargar archivo» (se une; manda lo
     del archivo). En Playwright, `setFiles` con la ruta de `test-results` no dispara el cambio:
     se pasa el contenido como buffer.
+- **Paso 2 · partido (hecho, 9-dic-2026):** «Cambio» en la botonera (tipo `cambio`, tecla X;
+  `dorsal` = sale, `Evento.entra` = entra; la tarjeta «Última jugada» pide Sale de los que están
+  en el campo y Entra del resto: `enCampoEn`). `core/partidos/minutos`: tramos en el campo por
+  parte (la 2ª empieza con los que acabaron la 1ª), minutos y goles/tiros/pérdidas/
+  recuperaciones del equipo con él en el campo → tabla «Minutos y con él en el campo» en
+  Jugadores. `core/analista/goles`: de dónde vienen los goles (pérdida, córner, balón largo,
+  recuperación, salida en los 30 s anteriores) y juego según el marcador (minutos, pérdidas y
+  tiros cada 10 min ganando/empatando/perdiendo); entran en los patrones y el analista los
+  entiende. «+ Añadir vídeos (XbotGo…)» en los clips del partido e «Importar vídeos» en Clips:
+  varios archivos ya recortados se guardan tal cual como clips (`ui/clips/importarVideos`).
+- **Paso 3 · campo por el giro de la cámara (hecho, 9-dic-2026):** `core/vision/giro`: perfil de
+  columnas (bordes verticales por columna de una copia 192×108 en grises), desplazamiento entre
+  fotogramas seguidos por correlación (±64 px; si < 0,3 no se cuenta), giro acumulado en anchos
+  de imagen (`FotogramaVisto.giro`); centro del recorrido = media de los percentiles 5 y 95 (si
+  gira < 0,3 anchos, no se sabe). Con «¿Cámara en el centro del campo? Sí · en la 1ª atacamos →/←»
+  (`Partido.camaraCentro`; la 2ª parte al revés) cada jugada de la IA recibe campo propio/rival
+  (`zonaAuto`); el campo que pone Darío manda y no se recalcula. Probado en su clip: el giro sigue
+  lo que se ve (gira a la portería izquierda, se queda en la parada y vuelve). Sin vídeo con la
+  cámara en el centro aún.
 - **Cámaras de Darío:** XbotGo Chameleon (soporte que gira el móvil siguiendo la jugada) y más
   adelante una Falcon, en campo de F7. Con cámara que se mueve, las posiciones exactas en el campo
   son mucho más difíciles: priorizar etiquetado manual/en directo y visión artificial como ayuda.

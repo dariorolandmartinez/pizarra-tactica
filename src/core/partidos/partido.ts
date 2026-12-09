@@ -198,6 +198,11 @@ export interface Partido {
    * («nosotros», «rival», «portero» u «otro»).
    */
   readonly ensenanza?: Readonly<Record<string, "nosotros" | "rival" | "portero" | "otro">>;
+  /**
+   * Cámara en el centro del campo: hacia dónde atacamos en la 1ª parte visto desde la cámara (en
+   * la 2ª, al revés). Con esto la IA calcula el campo de cada jugada por el giro de la cámara.
+   */
+  readonly camaraCentro?: "derecha" | "izquierda";
   readonly creado: number;
 }
 
@@ -217,6 +222,8 @@ export interface Evento {
   readonly revision?: "bien";
   /** En un cambio: el dorsal que entra (el que sale va en `dorsal`). */
   readonly entra?: number;
+  /** El campo lo calculó la IA (por el giro de la cámara), no Darío. */
+  readonly zonaAuto?: true;
 }
 
 export function crearPartido(

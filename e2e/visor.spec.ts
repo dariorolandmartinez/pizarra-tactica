@@ -400,6 +400,7 @@ test("la IA aprende: enseñarle los equipos, revisar sus jugadas y guardar su me
         t,
         balon: null,
         foco: { x: 0.5, y: 0.6 },
+        giro: t < 7 ? -1 : 1, // la cámara mira a la izquierda y luego a la derecha
         personas: [
           { x: 0.5, y: 0.55, ancho: 0.02, alto: 0.08, color: cerca },
           { x: 0.52, y: 0.55, ancho: 0.02, alto: 0.08, color: cerca },
@@ -449,10 +450,13 @@ test("la IA aprende: enseñarle los equipos, revisar sus jugadas y guardar su me
   await modal.getByRole("button", { name: "Listo, aprende" }).click();
   await expect(page.getByTestId("informe-ia")).toContainText("aprendidos de 4 jugadores");
   await expect(estado).toContainText("ya sabe quién es quién: 4");
+  // Cámara en el centro y atacamos hacia la derecha: la pérdida (cámara a la derecha) es en campo rival.
+  await page.getByRole("button", { name: "Sí · en la 1ª atacamos →" }).click();
+  await expect(page.getByTestId("informe-ia")).toContainText("1 en campo rival");
 
   // Revisar: ✓ en la pérdida que ha visto la IA.
   await page.getByRole("tab", { name: /Jugadas y clips/ }).click();
-  const bien = page.getByRole("button", { name: /Pérdida está bien/ });
+  const bien = page.getByRole("button", { name: /Pérdida.*está bien/ });
   await bien.click();
   await expect(bien).toHaveAttribute("aria-pressed", "true");
   // Con una sola revisión todavía no hay bastante para entrenarla, y lo dice.

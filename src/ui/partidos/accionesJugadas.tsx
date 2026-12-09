@@ -189,9 +189,10 @@ function Etiquetas({ e, alCambiar }: { e: Evento; alCambiar: (e: Evento) => void
   };
   // Campo en el que pasó (la IA no lo sabe: se marca con un toque al ver el clip).
   const ponerZona = (z: Zona) => {
-    const { zona: _z, ...resto } = e;
+    const { zona: _z, zonaAuto: _a, ...resto } = e;
     void _z;
-    alCambiar(e.zona === z ? resto : { ...resto, zona: z });
+    void _a;
+    alCambiar(e.zona === z && !e.zonaAuto ? resto : { ...resto, zona: z });
   };
   return (
     <div className="flex w-full flex-wrap items-center gap-1">

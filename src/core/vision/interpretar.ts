@@ -17,6 +17,7 @@ import {
   type Muestra,
 } from "./posesion";
 import type { Evento, TipoEvento } from "../partidos/partido";
+import { campoPorGiro, centroDelGiro } from "./giro";
 
 /**
  * Lo que la IA vio en el vídeo de una parte (lo lento, se hace una vez y se guarda) y su
@@ -37,6 +38,8 @@ export interface FotogramaVisto {
   readonly personas: readonly PersonaVista[];
   readonly balon: { readonly x: number; readonly y: number } | null;
   readonly foco: { readonly x: number; readonly y: number };
+  /** Giro acumulado de la cámara (anchos de imagen; positivo = hacia la derecha). */
+  readonly giro?: number;
 }
 
 /** Recorte de un jugador guardado para que Darío le diga a la IA de qué equipo es. */
@@ -93,6 +96,8 @@ export function interpretarParte(
   modelo: ModeloEquipos,
   crear: (partidoId: string, parte: 1 | 2, t: number, tipo: TipoEvento) => Evento,
   ajustes: Partial<AjustesPosesion> = {},
+  /** Con la cámara en el centro: hacia dónde atacamos en esta parte (vista desde la cámara). */
+  ataque?: "derecha" | "izquierda",
 ): Interpretacion {
   const sumas = new Map<EquipoVisto, [number, number, number, number]>();
   const muestras: Muestra[] = vision.fotogramas.map((f) => ({
@@ -109,12 +114,13 @@ export function interpretarParte(
     }),
   }));
   const tramos = tramosDePosesion(muestras, ajustes);
-  const eventos = eventosDeVision(
+  const sinCampo = eventosDeVision(
     vision.partidoId,
     vision.parte,
     jugadasDeTramos(tramos),
     crear,
   ) as Evento[];
+  const eventos = ataque ? conCampoPorGiro(sinCampo, vision.fotogramas, ataque) : sinCampo;
   const todos = muestras.flatMap((m) => m.jugadores);
   const reparto: Record<EquipoVisto, number> = { nosotros: 0, rival: 0, portero: 0, otro: 0 };
   for (const j of todos) reparto[j.equipo] += 1 / (todos.length || 1);
@@ -158,7 +164,8 @@ export function fusionarEventosIA(viejos: readonly Evento[], nuevos: readonly Ev
       ...n,
       id: previo.id,
       ...(etiquetas.length ? { etiquetas } : {}),
-      ...(previo.zona ? { zona: previo.zona } : {}),
+      // El campo que puso Darío manda; el calculado por la IA se recalcula.
+      ...(previo.zona && !previo.zonaAuto ? { zona: previo.zona, zonaAuto: undefined } : {}),
       ...(previo.dorsal !== undefined ? { dorsal: previo.dorsal } : {}),
       ...(previo.revision ? { revision: previo.revision } : {}),
     };
@@ -180,5 +187,22 @@ export function ejemplosDeEnsenanza(
   return Object.entries(ensenanza).flatMap(([id, equipo]) => {
     const color = colores.get(id);
     return color ? [{ equipo, color }] : [];
+  });
+}
+
+/** Pone el campo a las jugadas (no de posesión) según hacia dónde miraba la cámara. */
+export function conCampoPorGiro(
+  eventos: readonly Evento[],
+  fotogramas: readonly FotogramaVisto[],
+  ataque: "derecha" | "izquierda",
+): Evento[] {
+  const conGiro = fotogramas.filter((f) => f.giro !== undefined);
+  const centro = centroDelGiro(conGiro.map((f) => f.giro!));
+  if (centro === null) return [...eventos];
+  return eventos.map((e) => {
+    if (e.tipo.startsWith("posesion")) return e;
+    let cerca = conGiro[0]!;
+    for (const f of conGiro) if (Math.abs(f.t - e.t) < Math.abs(cerca.t - e.t)) cerca = f;
+    return { ...e, zona: campoPorGiro(cerca.giro!, centro, ataque), zonaAuto: true as const };
   });
 }

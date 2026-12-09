@@ -61,6 +61,16 @@ function tiempoRestante(s: number): string {
   return min === 1 ? "1 minuto" : `${min} minutos`;
 }
 
+/** Hacia dónde atacamos en esa parte (en la 2ª, al revés que en la 1ª). */
+function ataqueEn(
+  camara: Partido["camaraCentro"],
+  parte: Parte,
+): "derecha" | "izquierda" | undefined {
+  if (!camara) return undefined;
+  if (parte === 1) return camara;
+  return camara === "derecha" ? "izquierda" : "derecha";
+}
+
 /** Lo que se cuenta de cada parte después de interpretar lo visto. */
 function informeDe(
   parte: Parte,
@@ -70,6 +80,8 @@ function informeDe(
   colores: Record<"nosotros" | "rival" | "portero", string>,
   partido: Partido,
   ejemplos: number,
+  recordados = false,
+  camara: Partido["camaraCentro"] = partido.camaraCentro,
 ): Informe {
   const temp = { ...partido, duracionParte: [duracion, duracion] as const };
   const res = resumen(temp, nuevos, parte);
@@ -81,7 +93,7 @@ function informeDe(
     lineas: [
       `Fotogramas analizados: ${r.fotogramas}; balón visto en el ${pct(r.conBalon)}; ${r.mediaJugadores.toFixed(1).replace(".", ",")} jugadores de media por imagen.`,
       ejemplos > 0
-        ? `Equipos: aprendidos de ${ejemplos} jugadores que le has enseñado.`
+        ? `Equipos: aprendidos de ${ejemplos} jugadores que le has enseñado${recordados ? " (en otro partido con estas camisetas)" : ""}.`
         : "Equipos: adivinados por los colores (enséñale quién es quién para que acierte más).",
       res.posesion === null
         ? "No he podido estimar la posesión."
@@ -91,6 +103,11 @@ function informeDe(
         ? ""
         : `Tras perder, recuperáis en ${String(res.recuperacionMedia).replace(".", ",")} s de media.`,
       jugadas > 0 ? `${jugadas} jugadas: dale a «Ver» en «Jugadas y clips».` : "",
+      camara
+        ? nuevos.some((e) => e.zonaAuto)
+          ? `Campo de cada jugada: calculado por el giro de la cámara (${nuevos.filter((e) => e.zonaAuto && e.zona === "rival").length} en campo rival, ${nuevos.filter((e) => e.zonaAuto && e.zona === "propio").length} en campo propio).`
+          : "La cámara apenas gira en esta parte: no puedo saber el campo de las jugadas."
+        : "",
     ].filter(Boolean),
     equipos: (["nosotros", "rival", "portero"] as const).flatMap((e) =>
       r.colorVisto[e]
@@ -201,6 +218,7 @@ export function AnalisisIA({
     ensenanza: Partido["ensenanza"],
     senal?: AbortSignal,
     conAjustes: AjustesPosesion | null = ajustes,
+    camara: Partido["camaraCentro"] = partido.camaraCentro,
   ) => {
     const propios = ejemplosDeEnsenanza(vs, ensenanza);
     const ejemplos = ejemplosSuficientes(propios) ? propios : recordados;
@@ -208,14 +226,25 @@ export function AnalisisIA({
     const actuales = await eventosDe(partido.id);
     const nuevosInformes: Informe[] = [];
     for (const v of vs) {
-      const r = interpretarParte(v, modelo, crearEvento, conAjustes ?? AJUSTES_POR_DEFECTO);
+      const ataque = ataqueEn(camara, v.parte);
+      const r = interpretarParte(v, modelo, crearEvento, conAjustes ?? AJUSTES_POR_DEFECTO, ataque);
       const nuevos = fusionarEventosIA(
         actuales.filter((e) => e.parte === v.parte),
         r.eventos,
       );
       alResultado(v.parte, nuevos, v.duracion);
       nuevosInformes.push(
-        informeDe(v.parte, r, nuevos, v.duracion, colores, partido, ejemplos.length),
+        informeDe(
+          v.parte,
+          r,
+          nuevos,
+          v.duracion,
+          colores,
+          partido,
+          ejemplos.length,
+          ejemplos !== propios,
+          camara,
+        ),
       );
       setInformes([...nuevosInformes]);
       const archivo = delPartido ? videos[v.parte]?.archivo : undefined;
@@ -404,6 +433,23 @@ export function AnalisisIA({
           </div>
         ))}
       </div>
+      <Segmentos
+        etiqueta="¿Cámara en el centro del campo?"
+        valor={partido.camaraCentro ?? "no"}
+        alCambiar={(v) => {
+          const { camaraCentro: _c, ...resto } = partido;
+          void _c;
+          const camara = v === "no" ? undefined : v;
+          alActualizarPartido(camara ? { ...resto, camaraCentro: camara } : resto);
+          if (visiones.length > 0)
+            void interpretar(visiones, partido.ensenanza, undefined, ajustes, camara);
+        }}
+        opciones={[
+          { valor: "no", texto: "No" },
+          { valor: "derecha", texto: "Sí · en la 1ª atacamos →" },
+          { valor: "izquierda", texto: "Sí · en la 1ª atacamos ←" },
+        ]}
+      />
       <Segmentos
         etiqueta="Calidad"
         valor={calidad}

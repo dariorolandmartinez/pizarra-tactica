@@ -1,4 +1,5 @@
 import { colorCamisa, gananciasBlanco, type RGB } from "@/core/vision/color";
+import { desplazamiento, perfilColumnas } from "@/core/vision/giro";
 import type { FotogramaVisto, PersonaVista, RecorteJugador } from "@/core/vision/interpretar";
 
 /**
@@ -188,6 +189,16 @@ export async function analizarVideo(
     const recortes: RecorteJugador[] = [];
     const lienzoRecorte = document.createElement("canvas");
     let momento = 0;
+    // Giro de la cámara: perfil de columnas de una copia pequeña en grises.
+    const GW = 192;
+    const GH = 108;
+    const lienzoGiro = document.createElement("canvas");
+    lienzoGiro.width = GW;
+    lienzoGiro.height = GH;
+    const ctxGiro = lienzoGiro.getContext("2d", { willReadFrequently: true })!;
+    const grises = new Uint8Array(GW * GH);
+    let perfilPrevio: Float64Array | null = null;
+    let giro = 0;
     const trozo = document.createElement("canvas");
     const ctxTrozo = trozo.getContext("2d")!;
     const peq = document.createElement("canvas");
@@ -252,7 +263,18 @@ export async function analizarVideo(
         // Los muy pequeños (lejos) son una mancha: su color no es fiable.
         color: b.h >= H * 0.026 ? colorCamiseta(ctx, b, ganancias) : null,
       }));
-      brutos.push({ t: f.timestamp, balon, foco, personas: vistas });
+      ctxGiro.drawImage(c, 0, 0, GW, GH);
+      const px = ctxGiro.getImageData(0, 0, GW, GH).data;
+      for (let i = 0, j = 0; j < grises.length; i += 4, j++) {
+        grises[j] = (px[i]! * 3 + px[i + 1]! * 4 + px[i + 2]!) >> 3;
+      }
+      const perfil = perfilColumnas(grises, GW, GH);
+      if (perfilPrevio) {
+        const { dx, calidad } = desplazamiento(perfilPrevio, perfil, 64);
+        if (calidad >= 0.3) giro -= dx / GW;
+      }
+      perfilPrevio = perfil;
+      brutos.push({ t: f.timestamp, balon, foco, personas: vistas, giro });
       // En unos pocos momentos, recortes de los jugadores más grandes (los que mejor se ven).
       const objetivo = MOMENTOS_RECORTE[momento];
       if (objetivo !== undefined && duracion > 0 && f.timestamp >= objetivo * duracion) {

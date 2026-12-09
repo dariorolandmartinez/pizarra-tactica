@@ -143,3 +143,28 @@ describe("memoria de la IA en un archivo", () => {
     expect(Object.keys(unirMemoria(vacia, leida!).equipos)).toEqual(["#dc2626|#ffffff"]);
   });
 });
+
+describe("campo por el giro de la cámara", () => {
+  it("pone el campo a las jugadas y respeta el que puso Darío", async () => {
+    const { conCampoPorGiro, fusionarEventosIA: fusionar } = await import("./interpretar");
+    const fotogramas: FotogramaVisto[] = Array.from({ length: 40 }, (_, i) => ({
+      t: i,
+      balon: null,
+      foco: { x: 0.5, y: 0.5 },
+      personas: [],
+      giro: i < 20 ? -1 : 1, // primero mira a la izquierda, luego a la derecha
+    }));
+    const perdidaIzq = crearEvento("p", 1, 5, "perdida");
+    const perdidaDer = crearEvento("p", 1, 30, "perdida");
+    const [a, b] = conCampoPorGiro([perdidaIzq, perdidaDer], fotogramas, "derecha");
+    expect(a!.zona).toBe("propio");
+    expect(b!.zona).toBe("rival");
+    expect(a!.zonaAuto).toBe(true);
+    // Si se cambia hacia dónde atacamos, el campo calculado cambia; el que puso Darío, no.
+    const [c] = conCampoPorGiro([perdidaIzq], fotogramas, "izquierda");
+    const viejo = { ...a!, fuente: "ia" as const };
+    expect(fusionar([viejo], [{ ...c!, fuente: "ia" }])[0]!.zona).toBe("rival");
+    const manual = { ...a!, fuente: "ia" as const, zona: "propio" as const, zonaAuto: undefined };
+    expect(fusionar([manual], [{ ...c!, fuente: "ia" }])[0]!.zona).toBe("propio");
+  });
+});
