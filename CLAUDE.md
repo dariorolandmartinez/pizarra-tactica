@@ -417,6 +417,26 @@ siempre. Portátil: V, A, P, espacio, Ctrl+Z / Ctrl+Shift+Z, rueda para zoom.
     Claude Code (sin GPU). La API de Anthropic queda descartada (Darío no quiere pagar; con Pro no
     hay créditos de API).
 
+- **Plan de la IA que entrena Darío** (9-dic-2026: quiere las tres opciones y «una IA muy buena
+  que vaya entrenando yo poco a poco»). Propuesto, **pendiente de que confirme el orden**; un paso
+  cada vez, con criterios de aceptación. Idea central: la IA aprende de sus correcciones, que
+  se guardan como «memoria» (exportable a un archivo para no perderla y pasarla entre equipos).
+  1. **La IA aprende de ti:** antes de analizar, toca unos jugadores («mi equipo», «rival»,
+     «portero») y la IA usa esos colores (y los recuerda para la próxima vez con las mismas
+     camisetas); revisar jugadas de la IA (bien / mal / falta una) y ajustar los umbrales a su
+     cámara con esas revisiones; exportar/importar la memoria.
+  2. **XbotGo y partido:** «Cambio» en la botonera (sale/entra → minutos y «con el 5 en el
+     campo…»), importar varios vídeos de jugadas de XbotGo a la vez, goles en el análisis (qué
+     pasó en los 30 s anteriores; jugar ganando/perdiendo).
+  3. **Campo automático** por el giro de la cámara (solo con la cámara en el centro del campo y
+     diciendo hacia dónde se ataca en la 1ª parte). Necesita un vídeo suyo así.
+  4. **IA de lenguaje local gratuita** (WebLLM, ~1 GB descargado una vez, PC con gráfica) para
+     preguntas libres; los datos siguen saliendo de este motor. No se puede probar aquí.
+  5. **Reconocer tipos de jugada aprendiendo de sus etiquetas** (paredes, conducción…): huella de
+     cada clip con un modelo de imagen gratuito y «se parece a las que etiquetaste como…»;
+     mejora cuantas más etiquete. Expectativa honesta: no llega a un sistema profesional
+     entrenado con miles de partidos, pero sí a un asistente que acierta cada vez más y que él
+     revisa rápido.
 - **Cámaras de Darío:** XbotGo Chameleon (soporte que gira el móvil siguiendo la jugada) y más
   adelante una Falcon, en campo de F7. Con cámara que se mueve, las posiciones exactas en el campo
   son mucho más difíciles: priorizar etiquetado manual/en directo y visión artificial como ayuda.
