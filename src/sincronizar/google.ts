@@ -43,8 +43,13 @@ declare global {
   }
 }
 
-/** ID de cliente: el de la compilación o el que se pegó en Ajustes. */
-export const ID_CLIENTE_COMPILADO = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID ?? "";
+/**
+ * ID de cliente OAuth de la app (proyecto «Pizarra Tactica» de Darío en Google Cloud, origen
+ * https://dariorolandmartinez.github.io). Es público: no es una contraseña. Se puede cambiar al
+ * compilar con NEXT_PUBLIC_GOOGLE_CLIENT_ID (vacío = pedirlo en Ajustes).
+ */
+const ID_CLIENTE_APP = "314767472796-ts296c3i3ub6sh7osisvbtu6kqjtpf2v.apps.googleusercontent.com";
+export const ID_CLIENTE_COMPILADO = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID ?? ID_CLIENTE_APP;
 
 let cargando: Promise<void> | null = null;
 function cargarGoogle(): Promise<void> {

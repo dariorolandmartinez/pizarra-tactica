@@ -523,13 +523,16 @@ siempre. Portátil: V, A, P, espacio, Ctrl+Z / Ctrl+Shift+Z, rueda para zoom.
     jugadas y análisis. Las fechas de cambio las pone Dexie con hooks (`creating`/`updating`) en
     partidos, eventos, análisis, carpetas, clips y ajustes, salvo mientras se aplica una
     sincronización (`marcarSincronizando`). Viajan los ajustes «memoria-_» y «descartadas-_».
-  - **ID de cliente OAuth:** lo crea Darío en console.cloud.google.com (proyecto, habilitar
-    Google Drive API, pantalla de consentimiento externa con él como usuario de prueba, ID de
-    cliente «Aplicación web» con origen https://dariorolandmartinez.github.io). Se pega en Ajustes
-    (se guarda por dispositivo) o se compila con `NEXT_PUBLIC_GOOGLE_CLIENT_ID`; **cuando lo pase,
-    ponerlo fijo en `ID_CLIENTE_COMPILADO`** (es público). No se ha podido probar con Google de
-    verdad: el e2e usa un Google de mentira (GIS falso + Drive en memoria con `page.route`) con
-    dos dispositivos (crear, borrar y un clip con vídeo).
+  - **ID de cliente OAuth (creado por Darío el 9-dic-2026, con guía paso a paso):** proyecto
+    «Pizarra Tactica» (`pizarra-tactica-517210`) en console.cloud.google.com, Google Drive API
+    habilitada, pantalla de consentimiento externa (en modo prueba: solo entran los «usuarios de
+    prueba» que él añada en «Público»), cliente «Aplicación web» con origen
+    https://dariorolandmartinez.github.io. El ID está fijo en `ID_CLIENTE_APP`
+    (`sincronizar/google.ts`; es público, no es un secreto; el secreto del cliente no se usa ni se
+    guarda). `NEXT_PUBLIC_GOOGLE_CLIENT_ID` lo sustituye al compilar (vacío = vuelve el formulario
+    de pegar el ID). Al entrar, Google avisa de «app no verificada» (normal; lo dice Ajustes).
+    El e2e usa un Google de mentira (GIS falso + Drive en memoria con `page.route`) con dos
+    dispositivos (crear, borrar y un clip con vídeo); con Google de verdad lo prueba Darío.
   - Copia en archivo: la misma instantánea en JSON (sin vídeos de clips); al cargar se fusiona.
 - **Cámaras de Darío:** XbotGo Chameleon (soporte que gira el móvil siguiendo la jugada) y más
   adelante una Falcon, en campo de F7. Con cámara que se mueve, las posiciones exactas en el campo

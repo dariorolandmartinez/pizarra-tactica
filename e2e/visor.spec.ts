@@ -530,7 +530,7 @@ test("analizar con IA: carga el modelo, mira el vídeo y da su informe", async (
   await expect(informe).toContainText("poco");
 });
 
-test("ajustes: cuenta de Google por configurar y copia en archivo que se guarda y se carga", async ({
+test("ajustes: cuenta de Google lista para entrar y copia en archivo que se guarda y se carga", async ({
   page,
 }) => {
   await page.goto("/#/partidos");
@@ -541,13 +541,11 @@ test("ajustes: cuenta de Google por configurar y copia en archivo que se guarda 
 
   await page.getByRole("link", { name: "Ajustes" }).click();
   const ajustes = page.getByTestId("modulo-ajustes");
-  await expect(ajustes.getByTestId("google-sin-configurar")).toBeVisible();
-  await ajustes.getByLabel("ID de cliente de Google").fill("esto no vale");
-  await ajustes.getByRole("button", { name: "Guardar", exact: true }).click();
-  await expect(ajustes).toContainText("no parece un ID de cliente");
-  await ajustes.getByLabel("ID de cliente de Google").fill("123-abc.apps.googleusercontent.com");
-  await ajustes.getByRole("button", { name: "Guardar", exact: true }).click();
+  // El ID de cliente de la app viene puesto: no hay que pegar nada.
+  await expect(ajustes.getByTestId("google-configurado")).toBeVisible();
+  await expect(ajustes.getByTestId("google-sin-configurar")).toHaveCount(0);
   await expect(ajustes.getByRole("button", { name: "Iniciar sesión con Google" })).toBeVisible();
+  await expect(ajustes).toContainText("no está verificada");
 
   // Copia en archivo: se guarda, se borra todo y al cargarla vuelve el partido.
   const [descarga] = await Promise.all([

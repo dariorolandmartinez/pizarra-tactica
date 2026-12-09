@@ -212,6 +212,12 @@ function CuentaGoogle() {
                 : "Conectado. Pulsa «Sincronizar ahora» para juntar lo de este dispositivo con tu cuenta."
               : "Entra con la misma cuenta de Google en cada dispositivo."}
           </p>
+          {!conectado && (
+            <p className="text-[13px] text-white/55">
+              La primera vez Google avisará de que la app «no está verificada»: es normal, es tu
+              propia app. Pulsa «Continuar» y da permiso para guardar en Drive.
+            </p>
+          )}
         </div>
       )}
       {estado && (
