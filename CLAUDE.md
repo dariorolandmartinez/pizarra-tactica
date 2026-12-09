@@ -418,9 +418,10 @@ siempre. Portátil: V, A, P, espacio, Ctrl+Z / Ctrl+Shift+Z, rueda para zoom.
     hay créditos de API).
 
 - **Plan de la IA que entrena Darío** (9-dic-2026: quiere las tres opciones y «una IA muy buena
-  que vaya entrenando yo poco a poco»). Propuesto, **pendiente de que confirme el orden**; un paso
+  que vaya entrenando yo poco a poco»; «haz lo que mejor te parezca»). Orden aceptado; un paso
   cada vez, con criterios de aceptación. Idea central: la IA aprende de sus correcciones, que
   se guardan como «memoria» (exportable a un archivo para no perderla y pasarla entre equipos).
+  **Paso 1 hecho** (ver abajo); siguiente: paso 2.
   1. **La IA aprende de ti:** antes de analizar, toca unos jugadores («mi equipo», «rival»,
      «portero») y la IA usa esos colores (y los recuerda para la próxima vez con las mismas
      camisetas); revisar jugadas de la IA (bien / mal / falta una) y ajustar los umbrales a su
@@ -437,6 +438,33 @@ siempre. Portátil: V, A, P, espacio, Ctrl+Z / Ctrl+Shift+Z, rueda para zoom.
      mejora cuantas más etiquete. Expectativa honesta: no llega a un sistema profesional
      entrenado con miles de partidos, pero sí a un asistente que acierta cada vez más y que él
      revisa rápido.
+- **Paso 1 · la IA aprende de Darío (hecho, 9-dic-2026):**
+  - Mirar el vídeo (lento) e interpretar (al instante) van separados: `analizarVideo` devuelve lo
+    visto (personas con su color por fotograma, balón, foco) y 60 recortes de jugadores por parte
+    (5 momentos × 12, JPEG de 120 px); se guarda en Dexie v7 `vision` (id `partido|parte`).
+    `core/vision/interpretar`: `modeloDeEquipos` (con ≥ 2 ejemplos por equipo, supervisado:
+    `equiposConEjemplos` = ejemplos + grupos de k-medias de 6 etiquetados por el ejemplo más
+    cercano a < 45; si no, se adivina como antes), `interpretarParte` (equipos → posesión →
+    jugadas) y `fusionarEventosIA` (al reinterpretar, las jugadas que siguen —mismo tipo, ±1,5 s—
+    conservan id, etiquetas, campo, dorsal, revisión y clip; las confirmadas se quedan siempre).
+  - «Enséñale a la IA quién es quién» (`ui/partidos/EnsenarEquipos`): rejilla de recortes,
+    pincel Mi equipo / Rival / Mi portero / Otro; se abre sola tras el primer análisis si no
+    sabe los equipos. Se guarda en `Partido.ensenanza` (id de recorte → equipo) y en la memoria
+    por camisetas (`ajustes` «memoria-equipos», clave «colorPropio|colorRival») para partidos
+    nuevos con las mismas camisetas. Reinterpreta en ~0,1 s sin el vídeo. En el clip de prueba:
+    mi equipo 12 → 19 % de las personas, rival 26 → 37 %, posesión 5 → 29 %.
+  - Revisar: ✓ en las jugadas de la IA (`Evento.revision = "bien"`), × = estaba mal (se anota en
+    `ajustes` «descartadas-<partido>»), las que faltan se marcan con la botonera. «Entrenar con
+    mis revisiones» (`core/vision/entrenar`): prueba 225 combinaciones de `AjustesPosesion`
+    (hueco, mínimo de tramo, radio del foco, vecinos que votan) sobre lo visto y se queda con la
+    que más aciertos − errores repetidos da (a igualdad, la más parecida a la actual); se guarda
+    en `ajustes` «memoria-ajustes» y se usa en todos los partidos. Necesita ≥ 3 cosas revisadas.
+    Los tramos de posesión más cortos que el mínimo se quitan (antes también exigía < 3
+    fotogramas y el mínimo no servía).
+  - Memoria en archivo (`core/vision/memoria`, en Partidos): «Guardar en archivo» (JSON
+    `memoria-ia-pizarra` v1: equipos por camisetas + ajustes) y «Cargar archivo» (se une; manda lo
+    del archivo). En Playwright, `setFiles` con la ruta de `test-results` no dispara el cambio:
+    se pasa el contenido como buffer.
 - **Cámaras de Darío:** XbotGo Chameleon (soporte que gira el móvil siguiendo la jugada) y más
   adelante una Falcon, en campo de F7. Con cámara que se mueve, las posiciones exactas en el campo
   son mucho más difíciles: priorizar etiquetado manual/en directo y visión artificial como ayuda.

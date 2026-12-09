@@ -1,11 +1,35 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { resumen } from "@/core/partidos/estadisticas";
 import { crearEvento, type Evento, type Parte, type Partido } from "@/core/partidos/partido";
-import { eventosDeVision, jugadasDeTramos, tramosDePosesion } from "@/core/vision/posesion";
+import { ejemplosSuficientes, type EjemploEquipo, type EquipoVisto } from "@/core/vision/equipos";
+import {
+  ejemplosDeEnsenanza,
+  fusionarEventosIA,
+  interpretarParte,
+  modeloDeEquipos,
+  type Interpretacion,
+  type VisionParte,
+} from "@/core/vision/interpretar";
+import { eventosDe, idsConVideo } from "@/storage/partidos";
+import {
+  ajustesAprendidos,
+  descartadasDe,
+  ejemplosRecordados,
+  guardarAjustesAprendidos,
+  guardarVision,
+  recordarEjemplos,
+  visionesDe,
+} from "@/storage/vision";
+import {
+  entrenarAjustes,
+  hayParaEntrenar,
+  verdadDe,
+  type Puntuacion,
+} from "@/core/vision/entrenar";
+import { AJUSTES_POR_DEFECTO, type AjustesPosesion } from "@/core/vision/posesion";
 import { useVideosPartido } from "@/store/videosPartido";
-import type { EquipoVisto } from "@/core/vision/equipos";
 import type { Calidad } from "@/vision/analizarVideo";
 import { mantenerPantallaEncendida } from "@/export/guardar";
 import { useCambiosPartido } from "@/store/cambiosPartido";
@@ -13,6 +37,7 @@ import { Boton } from "../Boton";
 import { relojMs } from "../reloj";
 import { IconoAsistente } from "../iconos";
 import { SelectorColor, Segmentos } from "./comun";
+import { EnsenarEquipos } from "./EnsenarEquipos";
 import { esJugada, recortarJugadas } from "./recortarJugadas";
 
 interface Informe {
@@ -34,6 +59,63 @@ function tiempoRestante(s: number): string {
   if (s < 60) return "segundos";
   const min = Math.round(s / 60);
   return min === 1 ? "1 minuto" : `${min} minutos`;
+}
+
+/** Lo que se cuenta de cada parte después de interpretar lo visto. */
+function informeDe(
+  parte: Parte,
+  r: Interpretacion,
+  nuevos: readonly Evento[],
+  duracion: number,
+  colores: Record<"nosotros" | "rival" | "portero", string>,
+  partido: Partido,
+  ejemplos: number,
+): Informe {
+  const temp = { ...partido, duracionParte: [duracion, duracion] as const };
+  const res = resumen(temp, nuevos, parte);
+  const salidas = nuevos.filter((e) => e.tipo === "salidaBalon").length;
+  const rapidos = nuevos.filter((e) => e.etiquetas?.some((x) => x.startsWith("robo"))).length;
+  const jugadas = nuevos.filter((e) => !e.tipo.startsWith("posesion")).length;
+  return {
+    parte,
+    lineas: [
+      `Fotogramas analizados: ${r.fotogramas}; balón visto en el ${pct(r.conBalon)}; ${r.mediaJugadores.toFixed(1).replace(".", ",")} jugadores de media por imagen.`,
+      ejemplos > 0
+        ? `Equipos: aprendidos de ${ejemplos} jugadores que le has enseñado.`
+        : "Equipos: adivinados por los colores (enséñale quién es quién para que acierte más).",
+      res.posesion === null
+        ? "No he podido estimar la posesión."
+        : `Posesión estimada: ${res.posesion} %.`,
+      `${res.perdidas.total} pérdidas y ${res.recuperaciones.total} recuperaciones; ${rapidos} robos antes de 3 s; ${salidas} salidas de balón desde el portero.`,
+      res.recuperacionMedia === null
+        ? ""
+        : `Tras perder, recuperáis en ${String(res.recuperacionMedia).replace(".", ",")} s de media.`,
+      jugadas > 0 ? `${jugadas} jugadas: dale a «Ver» en «Jugadas y clips».` : "",
+    ].filter(Boolean),
+    equipos: (["nosotros", "rival", "portero"] as const).flatMap((e) =>
+      r.colorVisto[e]
+        ? [
+            {
+              nombre: NOMBRE_EQUIPO[e],
+              elegido: colores[e],
+              color: r.colorVisto[e],
+              parte: r.reparto[e],
+            },
+          ]
+        : [],
+    ),
+    ...(r.mediaJugadores < 4
+      ? {
+          aviso:
+            "Veo pocos jugadores por imagen: revisa que la cámara abarque el juego y que sea un vídeo de partido.",
+        }
+      : r.conBalon < 0.3
+        ? {
+            aviso:
+              "Casi no he visto el balón (en plano abierto es muy pequeño), así que calculo quién lo tiene por los jugadores que están en el centro de la imagen, que es donde apunta la cámara. Revisa las jugadas con «Ver» antes de sacar conclusiones.",
+          }
+        : {}),
+  };
 }
 
 /**
@@ -63,12 +145,106 @@ export function AnalisisIA({
     quedanS: number | null;
     /** Después de mirar el vídeo, la IA recorta el clip de cada jugada. */
     recorte?: { hechos: number; total: number };
+    /** Reinterpretando con lo que le ha enseñado Darío. */
+    aprendiendo?: boolean;
+    /** Probando ajustes con sus revisiones. */
+    entrenando?: boolean;
   } | null>(null);
   const [informes, setInformes] = useState<Informe[]>([]);
+  const [visiones, setVisiones] = useState<VisionParte[]>([]);
+  const [recordados, setRecordados] = useState<EjemploEquipo[]>([]);
+  const [ensenando, setEnsenando] = useState(false);
+  const [ajustes, setAjustes] = useState<AjustesPosesion | null>(null);
+  const [entreno, setEntreno] = useState<{
+    antes: Puntuacion;
+    despues: Puntuacion;
+  } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const cancelar = useRef<AbortController | null>(null);
   const partes = ([1, 2] as const).filter((p) => delPartido && videos[p]);
   const yaIA = eventos.some((e) => e.fuente === "ia");
+
+  const colores = {
+    nosotros: partido.colorPropio,
+    rival: partido.colorRival,
+    portero: partido.colorPortero ?? "#16a34a",
+  };
+
+  // Lo que la IA ya vio de este partido (para reinterpretar sin volver a mirar el vídeo).
+  useEffect(() => {
+    let vivo = true;
+    void Promise.all([
+      visionesDe(partido.id),
+      ejemplosRecordados(colores.nosotros, colores.rival),
+      ajustesAprendidos(),
+    ]).then(([v, r, a]) => {
+      if (!vivo) return;
+      setVisiones(v);
+      setRecordados(r);
+      setAjustes(a);
+    });
+    return () => {
+      vivo = false;
+    };
+  }, [partido.id, colores.nosotros, colores.rival]);
+
+  const ejemplosPropios = ejemplosDeEnsenanza(visiones, partido.ensenanza);
+  const usaRecordados = !ejemplosSuficientes(ejemplosPropios) && ejemplosSuficientes(recordados);
+
+  /**
+   * Interpreta lo visto (al instante): equipos con lo enseñado (o recordado, o adivinado),
+   * posesión y jugadas. Lo que Darío puso en las jugadas que siguen se conserva. Si el vídeo de la
+   * parte está elegido, recorta el clip de las jugadas nuevas.
+   */
+  const interpretar = async (
+    vs: readonly VisionParte[],
+    ensenanza: Partido["ensenanza"],
+    senal?: AbortSignal,
+    conAjustes: AjustesPosesion | null = ajustes,
+  ) => {
+    const propios = ejemplosDeEnsenanza(vs, ensenanza);
+    const ejemplos = ejemplosSuficientes(propios) ? propios : recordados;
+    const modelo = modeloDeEquipos(vs, colores, ejemplos);
+    const actuales = await eventosDe(partido.id);
+    const nuevosInformes: Informe[] = [];
+    for (const v of vs) {
+      const r = interpretarParte(v, modelo, crearEvento, conAjustes ?? AJUSTES_POR_DEFECTO);
+      const nuevos = fusionarEventosIA(
+        actuales.filter((e) => e.parte === v.parte),
+        r.eventos,
+      );
+      alResultado(v.parte, nuevos, v.duracion);
+      nuevosInformes.push(
+        informeDe(v.parte, r, nuevos, v.duracion, colores, partido, ejemplos.length),
+      );
+      setInformes([...nuevosInformes]);
+      const archivo = delPartido ? videos[v.parte]?.archivo : undefined;
+      if (archivo) {
+        const conVideo = await idsConVideo(partido.id);
+        const faltan = nuevos.filter((e) => esJugada(e) && !conVideo.has(e.id));
+        if (faltan.length > 0) {
+          setProgreso({
+            parte: v.parte,
+            f: 0,
+            quedanS: null,
+            recorte: { hechos: 0, total: faltan.length },
+          });
+          await recortarJugadas(archivo, partido.id, faltan, v.duracion, {
+            ...(senal ? { senal } : {}),
+            alProgreso: (h, t) =>
+              setProgreso({
+                parte: v.parte,
+                f: h / t,
+                quedanS: null,
+                recorte: { hechos: h, total: t },
+              }),
+          });
+          setProgreso(null);
+        }
+      }
+    }
+    useCambiosPartido.getState().avisar();
+  };
 
   const analizar = async () => {
     setError(null);
@@ -78,18 +254,13 @@ export function AnalisisIA({
     const soltarPantalla = await mantenerPantallaEncendida();
     try {
       const { analizarVideo } = await import("@/vision/analizarVideo");
-      const nuevosInformes: Informe[] = [];
+      const vistas: VisionParte[] = visiones.filter((v) => !partes.includes(v.parte));
       for (const parte of partes) {
         setProgreso({ parte, f: 0, quedanS: null });
         const inicio = relojMs();
-        const colores = {
-          nosotros: partido.colorPropio,
-          rival: partido.colorRival,
-          portero: partido.colorPortero ?? "#16a34a",
-        };
-        const r = await analizarVideo(videos[parte]!.archivo, {
-          colores,
+        const lo = await analizarVideo(videos[parte]!.archivo, {
           calidad,
+          prefijo: String(parte),
           senal: control.signal,
           alProgreso: (f) => {
             const pasado = (relojMs() - inicio) / 1000;
@@ -98,77 +269,32 @@ export function AnalisisIA({
             setProgreso({ parte, f, quedanS });
           },
         });
-        const tramos = tramosDePosesion(r.muestras);
-        const nuevos = eventosDeVision(partido.id, parte, jugadasDeTramos(tramos), crearEvento);
-        alResultado(parte, nuevos, r.duracion);
-        const temp = { ...partido, duracionParte: [r.duracion, r.duracion] as const };
-        const res = resumen(temp, nuevos, parte);
-        const salidas = nuevos.filter((e) => e.tipo === "salidaBalon").length;
-        const rapidos = nuevos.filter((e) => e.etiquetas?.some((x) => x.startsWith("robo"))).length;
-        nuevosInformes.push({
+        const vision: VisionParte = {
+          id: `${partido.id}|${parte}`,
+          partidoId: partido.id,
           parte,
-          lineas: [
-            `Fotogramas analizados: ${r.fotogramas}; balón visto en el ${pct(r.conBalon)}; ${r.mediaJugadores.toFixed(1).replace(".", ",")} jugadores de media por imagen.`,
-            res.posesion === null
-              ? "No he podido estimar la posesión."
-              : `Posesión estimada: ${res.posesion} %.`,
-            `${res.perdidas.total} pérdidas y ${res.recuperaciones.total} recuperaciones; ${rapidos} robos antes de 3 s; ${salidas} salidas de balón desde el portero.`,
-            res.recuperacionMedia === null
-              ? ""
-              : `Tras perder, recuperáis en ${String(res.recuperacionMedia).replace(".", ",")} s de media.`,
-          ].filter(Boolean),
-          equipos: (["nosotros", "rival", "portero"] as const).flatMap((e) =>
-            r.colorVisto[e]
-              ? [
-                  {
-                    nombre: NOMBRE_EQUIPO[e],
-                    elegido: colores[e],
-                    color: r.colorVisto[e],
-                    parte: r.reparto[e],
-                  },
-                ]
-              : [],
-          ),
-          ...(r.mediaJugadores < 4
-            ? {
-                aviso:
-                  "Veo pocos jugadores por imagen: revisa que la cámara abarque el juego y que sea un vídeo de partido.",
-              }
-            : r.conBalon < 0.3
-              ? {
-                  aviso:
-                    "Casi no he visto el balón (en plano abierto es muy pequeño), así que calculo quién lo tiene por los jugadores que están en el centro de la imagen, que es donde apunta la cámara. Revisa las jugadas con «Ver» antes de sacar conclusiones.",
-                }
-              : {}),
-        });
-        setInformes([...nuevosInformes]);
-        // Recorta y guarda el clip de cada jugada: «Ver» funcionará sin volver a elegir el vídeo.
-        const jugadas = nuevos.filter(esJugada);
-        if (jugadas.length > 0) {
-          const total = jugadas.length;
-          setProgreso({ parte, f: 0, quedanS: null, recorte: { hechos: 0, total } });
-          const hechos = await recortarJugadas(
-            videos[parte]!.archivo,
-            partido.id,
-            jugadas,
-            r.duracion,
-            {
-              senal: control.signal,
-              alProgreso: (h, t) =>
-                setProgreso({ parte, f: h / t, quedanS: null, recorte: { hechos: h, total: t } }),
-            },
-          );
-          useCambiosPartido.getState().avisar();
-          const ultimo = nuevosInformes.pop()!;
-          nuevosInformes.push({
-            ...ultimo,
-            lineas: [
-              ...ultimo.lineas,
-              `He recortado ${hechos} clips de jugadas: dale a «Ver» en «Jugadas y clips».`,
-            ],
-          });
-          setInformes([...nuevosInformes]);
-        }
+          duracion: lo.duracion,
+          fotogramas: lo.fotogramas,
+          recortes: lo.recortes,
+        };
+        await guardarVision(vision);
+        vistas.push(vision);
+      }
+      vistas.sort((a, b) => a.parte - b.parte);
+      setVisiones(vistas);
+      setProgreso(null);
+      // Los recortes de esta vez son nuevos: lo enseñado antes con otros recortes ya no vale.
+      const ensenanza = ejemplosSuficientes(ejemplosDeEnsenanza(vistas, partido.ensenanza))
+        ? partido.ensenanza
+        : undefined;
+      await interpretar(vistas, ensenanza, control.signal);
+      // Si aún no sabe quién es quién (ni lo recuerda de otro partido), se lo pregunta.
+      if (
+        !ensenanza &&
+        !ejemplosSuficientes(recordados) &&
+        vistas.some((v) => v.recortes.length > 0)
+      ) {
+        setEnsenando(true);
       }
     } catch (e) {
       setError(
@@ -182,6 +308,64 @@ export function AnalisisIA({
       setProgreso(null);
       cancelar.current = null;
       soltarPantalla();
+    }
+  };
+
+  /** Entrena con lo revisado en este partido y lo vuelve a interpretar con lo aprendido. */
+  const entrenar = async () => {
+    setError(null);
+    const [descartadas, actuales] = await Promise.all([
+      descartadasDe(partido.id),
+      eventosDe(partido.id),
+    ]);
+    const verdad = verdadDe(actuales, descartadas);
+    if (!hayParaEntrenar(verdad)) {
+      setError(
+        "Para entrenarla, revisa antes unas cuantas jugadas: ✓ en las que estén bien, × en las que estén mal y marca con la botonera las que se le hayan escapado.",
+      );
+      return;
+    }
+    const propios = ejemplosDeEnsenanza(visiones, partido.ensenanza);
+    const modelo = modeloDeEquipos(
+      visiones,
+      colores,
+      ejemplosSuficientes(propios) ? propios : recordados,
+    );
+    setProgreso({ parte: visiones[0]?.parte ?? 1, f: 0, quedanS: null, entrenando: true });
+    try {
+      const r = await entrenarAjustes(
+        visiones,
+        modelo,
+        verdad,
+        crearEvento,
+        ajustes ?? AJUSTES_POR_DEFECTO,
+        {
+          alProgreso: (f) =>
+            setProgreso({ parte: visiones[0]?.parte ?? 1, f, quedanS: null, entrenando: true }),
+          ceder: () => new Promise((res) => setTimeout(res, 0)),
+        },
+      );
+      await guardarAjustesAprendidos(r.ajustes);
+      setAjustes(r.ajustes);
+      setEntreno({ antes: r.antes, despues: r.despues });
+      await interpretar(visiones, partido.ensenanza, undefined, r.ajustes);
+    } finally {
+      setProgreso(null);
+    }
+  };
+
+  const guardarEnsenanza = async (ensenanza: Record<string, EquipoVisto>) => {
+    setEnsenando(false);
+    const actualizado = { ...partido, ensenanza };
+    alActualizarPartido(actualizado);
+    const ejemplos = ejemplosDeEnsenanza(visiones, ensenanza);
+    await recordarEjemplos(colores.nosotros, colores.rival, ejemplos);
+    setRecordados(ejemplos);
+    setProgreso({ parte: visiones[0]?.parte ?? 1, f: 1, quedanS: null, aprendiendo: true });
+    try {
+      await interpretar(visiones, ensenanza);
+    } finally {
+      setProgreso(null);
     }
   };
 
@@ -237,9 +421,13 @@ export function AnalisisIA({
       ) : progreso ? (
         <div className="flex flex-col gap-1.5" role="status">
           <span className="text-[14px]">
-            {progreso.recorte
-              ? `Recortando los clips de las jugadas de la ${progreso.parte}ª parte… ${progreso.recorte.hechos} de ${progreso.recorte.total}`
-              : `Analizando la ${progreso.parte}ª parte… ${Math.round(progreso.f * 100)} %`}
+            {progreso.entrenando
+              ? `Entrenando con tus revisiones… ${Math.round(progreso.f * 100)} %`
+              : progreso.aprendiendo
+                ? "Aprendiendo de lo que le has enseñado…"
+                : progreso.recorte
+                  ? `Recortando los clips de las jugadas de la ${progreso.parte}ª parte… ${progreso.recorte.hechos} de ${progreso.recorte.total}`
+                  : `Analizando la ${progreso.parte}ª parte… ${Math.round(progreso.f * 100)} %`}
             {progreso.quedanS !== null && ` · quedan unos ${tiempoRestante(progreso.quedanS)}`}
           </span>
           <div className="h-2 overflow-hidden rounded-full bg-white/10">
@@ -265,6 +453,52 @@ export function AnalisisIA({
             ? "Analizar las dos partes con IA"
             : `Analizar la ${partes[0]}ª parte con IA`}
         </Boton>
+      )}
+      {visiones.length > 0 && !progreso && (
+        <div
+          className="flex flex-wrap items-center gap-2 rounded-xl bg-white/5 p-3 text-[14px]"
+          data-testid="estado-ensenanza"
+        >
+          <span className="mr-auto">
+            {ejemplosSuficientes(ejemplosPropios)
+              ? `La IA ya sabe quién es quién: ${ejemplosPropios.length} jugadores que le enseñaste.`
+              : usaRecordados
+                ? "La IA usa lo que aprendió en otro partido con estas camisetas."
+                : "La IA está adivinando los equipos por los colores: enséñale quién es quién."}
+          </span>
+          <Boton
+            variante={ejemplosSuficientes(ejemplosPropios) ? "normal" : "principal"}
+            onClick={() => setEnsenando(true)}
+          >
+            {ejemplosSuficientes(ejemplosPropios)
+              ? "Corregir lo enseñado"
+              : "Enseñar a la IA quién es quién"}
+          </Boton>
+        </div>
+      )}
+      {visiones.length > 0 && !progreso && (
+        <div
+          className="flex flex-wrap items-center gap-2 rounded-xl bg-white/5 p-3 text-[14px]"
+          data-testid="entrenar-ia"
+        >
+          <span className="mr-auto">
+            {entreno
+              ? `Entrenada con ${entreno.antes.total} cosas que revisaste. Antes: ${entreno.antes.aciertos} bien y ${entreno.antes.fallos} errores repetidos. Ahora: ${entreno.despues.aciertos} bien y ${entreno.despues.fallos} errores. Lo usará también en los próximos partidos.`
+              : ajustes
+                ? "La IA usa lo que aprendió de tus revisiones. Revisa más jugadas (✓ / ×) y vuelve a entrenarla."
+                : "Revisa sus jugadas en «Jugadas y clips» (✓ si está bien, × si está mal, y marca las que falten) y entrénala."}
+          </span>
+          <Boton onClick={() => void entrenar()}>Entrenar con mis revisiones</Boton>
+        </div>
+      )}
+      {ensenando && (
+        <EnsenarEquipos
+          visiones={visiones}
+          inicial={partido.ensenanza ?? {}}
+          colores={{ ...colores, otro: "#64748b" }}
+          alGuardar={(e) => void guardarEnsenanza(e)}
+          alCerrar={() => setEnsenando(false)}
+        />
       )}
       {yaIA && !progreso && informes.length === 0 && (
         <p className="text-[12px] text-white/50">
@@ -321,8 +555,8 @@ export function AnalisisIA({
       <p className="text-[12px] text-white/45">
         La IA saca lo que se puede ver de la posesión (quién tiene el balón y cuándo cambia). Pases,
         tiros, zonas y dorsales no los distingue: márcalos tú con la botonera o etiqueta los clips.
-        La primera vez descarga el modelo (unos MB). Si los colores reconocidos no cuadran con las
-        camisetas, cámbialos arriba y vuelve a analizar.
+        La primera vez descarga el modelo (unos MB). Lo que ve se guarda: cuando le enseñas quién es
+        quién, el partido se reanaliza al momento sin volver a mirar el vídeo.
       </p>
     </section>
   );

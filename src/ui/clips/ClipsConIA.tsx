@@ -9,6 +9,7 @@ import {
   listarPartidos,
   todosLosEventos,
 } from "@/storage/partidos";
+import { anotarDescartada } from "@/storage/vision";
 import { Boton } from "../Boton";
 import { IconoAsistente } from "../iconos";
 import { claseEntrada, fechaCorta } from "../partidos/comun";
@@ -120,6 +121,8 @@ export function ClipsConIA() {
               alTexto={porRival}
               ignorar={partidos.map((p) => p.rival)}
               alBorrar={(idEvento) => {
+                const e = eventos.find((x) => x.id === idEvento);
+                if (e?.fuente === "ia") void anotarDescartada(partido.id, e);
                 setEventos((xs) => xs.filter((x) => x.id !== idEvento));
                 void borrarEvento(idEvento);
               }}

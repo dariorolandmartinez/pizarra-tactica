@@ -6,6 +6,9 @@ import { crearPartido, type Evento, type Partido } from "@/core/partidos/partido
 import { todosLosAnalisis } from "@/storage/analisis";
 import { listarClips } from "@/storage/clips";
 import { guardarPartido, listarPartidos, todosLosEventos } from "@/storage/partidos";
+import { leerMemoria, unirMemoria } from "@/core/vision/memoria";
+import { descargar } from "@/export/guardar";
+import { cargarMemoria, memoriaActual } from "@/storage/vision";
 import { Boton } from "../Boton";
 import { relojMs } from "../reloj";
 import { navegar } from "../rutas";
@@ -55,6 +58,7 @@ export function ModuloPartidos() {
             + Nuevo partido
           </Boton>
         </header>
+        <MemoriaIAArchivo />
         <p className="text-[14px] text-white/60">
           Crea el partido, etiqueta las jugadas con la botonera (viendo el vídeo de cada parte o en
           directo durante el partido) y la app calcula las estadísticas y te prepara los clips.
@@ -123,6 +127,63 @@ export function ModuloPartidos() {
             navegar({ vista: "partido", id: p.id });
           }}
         />
+      )}
+    </div>
+  );
+}
+
+/**
+ * Guardar en un archivo lo que la IA ha aprendido (equipos por camisetas y ajustes entrenados) y
+ * cargarlo en otro equipo, para no perderlo.
+ */
+function MemoriaIAArchivo() {
+  const [aviso, setAviso] = useState<string | null>(null);
+  const guardar = async () => {
+    const m = await memoriaActual(relojMs());
+    const blob = new Blob([JSON.stringify(m, null, 1)], { type: "application/json" });
+    descargar(blob, `memoria-ia-${new Date(m.creada).toISOString().slice(0, 10)}.json`);
+    setAviso("Memoria de la IA guardada en un archivo.");
+  };
+  const cargar = async (f: File) => {
+    const leida = leerMemoria(await f.text());
+    if (!leida) {
+      setAviso("Ese archivo no es una memoria de la IA.");
+      return;
+    }
+    const actual = await memoriaActual(relojMs());
+    await cargarMemoria(unirMemoria(actual, leida));
+    setAviso("Memoria cargada: la IA ya sabe lo que aprendió en el otro equipo.");
+  };
+  return (
+    <div
+      className="flex flex-wrap items-center gap-2 rounded-2xl bg-white/5 p-3 text-[13px] text-white/70"
+      data-testid="memoria-ia"
+    >
+      <span className="mr-auto">
+        <b className="text-white/90">Memoria de la IA:</b> lo que le has enseñado. Guárdala para no
+        perderla o pasarla a otro dispositivo.
+      </span>
+      <Boton variante="fantasma" onClick={() => void guardar()}>
+        Guardar en archivo
+      </Boton>
+      <label className="inline-flex min-h-11 cursor-pointer items-center rounded-xl px-3 font-semibold hover:bg-white/10">
+        Cargar archivo
+        <input
+          type="file"
+          accept="application/json,.json"
+          className="hidden"
+          aria-label="Cargar memoria de la IA"
+          onChange={(e) => {
+            const f = e.target.files?.[0];
+            e.target.value = "";
+            if (f) void cargar(f);
+          }}
+        />
+      </label>
+      {aviso && (
+        <p role="status" className="w-full text-emerald-300">
+          {aviso}
+        </p>
       )}
     </div>
   );

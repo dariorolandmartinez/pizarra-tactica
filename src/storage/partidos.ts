@@ -17,9 +17,10 @@ export async function guardarPartido(p: Partido): Promise<void> {
 
 export async function borrarPartido(id: string): Promise<void> {
   const b = bd();
-  await b.transaction("rw", b.partidos, b.eventos, b.videosJugada, async () => {
+  await b.transaction("rw", [b.partidos, b.eventos, b.videosJugada, b.vision], async () => {
     await b.eventos.where("partidoId").equals(id).delete();
     await b.videosJugada.where("partidoId").equals(id).delete();
+    await b.vision.where("partidoId").equals(id).delete();
     await b.partidos.delete(id);
   });
 }
@@ -50,8 +51,11 @@ export async function reemplazarEventosIA(
       .equals(partidoId)
       .filter((e) => e.parte === parte && e.fuente === "ia")
       .primaryKeys();
-    await b.eventos.bulkDelete(viejas);
-    await b.videosJugada.bulkDelete(viejas);
+    // Las que siguen (mismo id tras fusionar) conservan su clip recortado.
+    const siguen = new Set(nuevos.map((e) => e.id));
+    const quitar = viejas.filter((id) => !siguen.has(id));
+    await b.eventos.bulkDelete(quitar);
+    await b.videosJugada.bulkDelete(quitar);
     await b.eventos.bulkPut([...nuevos]);
   });
 }
@@ -92,4 +96,10 @@ export async function videoDeJugada(
 export async function jugadasConVideo(partidoId: string): Promise<Map<string, Blob | null>> {
   const regs = await bd().videosJugada.where("partidoId").equals(partidoId).toArray();
   return new Map(regs.map((r) => [r.id, r.miniatura]));
+}
+
+/** Ids de las jugadas del partido que ya tienen su clip recortado. */
+export async function idsConVideo(partidoId: string): Promise<Set<string>> {
+  const ids = await bd().videosJugada.where("partidoId").equals(partidoId).primaryKeys();
+  return new Set(ids);
 }

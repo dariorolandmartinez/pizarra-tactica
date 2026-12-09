@@ -3,6 +3,7 @@ import { normalizarPizarra } from "@/core/model/normalizar";
 import type { Carpeta, Clip } from "@/core/clips/clip";
 import type { AnalisisGuardado } from "@/core/analista/guardado";
 import type { Evento, Partido } from "@/core/partidos/partido";
+import type { VisionParte } from "@/core/vision/interpretar";
 import type { Campo, Pizarra, TipoEjercicio } from "@/core/model/pizarra";
 import { nuevoId } from "@/core/util/id";
 
@@ -53,6 +54,7 @@ class BaseDatos extends Dexie {
   eventos!: EntityTable<Evento, "id">;
   analisis!: EntityTable<AnalisisGuardado, "id">;
   videosJugada!: EntityTable<VideoJugada, "id">;
+  vision!: EntityTable<VisionParte, "id">;
 
   constructor() {
     super("pizarra-tactica");
@@ -120,6 +122,21 @@ class BaseDatos extends Dexie {
       eventos: "id, partidoId",
       analisis: "id, partidoId, creado",
       videosJugada: "id, partidoId",
+    });
+    // v7: lo que la IA vio en el vídeo de cada parte (para reinterpretar al instante).
+    this.version(7).stores({
+      pizarras: "id, modificada, tipo",
+      miniaturas: "id",
+      ajustes: "clave",
+      carpetas: "id, creada",
+      clips: "id, carpetaId, creado, partidoId",
+      videosClip: "id",
+      miniaturasClip: "id",
+      partidos: "id, fecha",
+      eventos: "id, partidoId",
+      analisis: "id, partidoId, creado",
+      videosJugada: "id, partidoId",
+      vision: "id, partidoId",
     });
   }
 }

@@ -344,10 +344,31 @@ export function ListaJugadas({
             >
               {jugadas.length === 1 ? "Guardar como clip" : "Guardar clip"}
             </Boton>
+            {alCambiar && e.fuente === "ia" && (
+              <button
+                type="button"
+                aria-label={`${describirEvento(e)} está bien`}
+                aria-pressed={e.revision === "bien"}
+                title="Está bien (la IA aprende de esto)"
+                onClick={() => {
+                  const { revision: _r, ...resto } = e;
+                  void _r;
+                  alCambiar(e.revision === "bien" ? resto : { ...resto, revision: "bien" });
+                }}
+                className={`grid h-10 w-10 place-items-center rounded-lg text-[18px] ${
+                  e.revision === "bien"
+                    ? "bg-emerald-500/30 text-emerald-100"
+                    : "text-white/60 hover:bg-white/10"
+                }`}
+              >
+                ✓
+              </button>
+            )}
             {alBorrar && (
               <button
                 type="button"
                 aria-label={`Borrar ${describirEvento(e)}`}
+                title={e.fuente === "ia" ? "Está mal: bórrala (la IA aprende de esto)" : "Borrar"}
                 onClick={() => alBorrar(e.id)}
                 className="grid h-10 w-10 place-items-center rounded-lg text-white/60 hover:bg-white/10"
               >

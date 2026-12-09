@@ -190,6 +190,11 @@ export interface Partido {
   readonly convocatoria: readonly Convocado[];
   /** Duración de cada parte en segundos, si se conoce (vídeo o cronómetro). */
   readonly duracionParte: readonly [number | null, number | null];
+  /**
+   * Lo que Darío le ha enseñado a la IA: id del recorte de un jugador → su equipo
+   * («nosotros», «rival», «portero» u «otro»).
+   */
+  readonly ensenanza?: Readonly<Record<string, "nosotros" | "rival" | "portero" | "otro">>;
   readonly creado: number;
 }
 
@@ -205,6 +210,8 @@ export interface Evento {
   readonly fuente?: "ia";
   /** Etiquetas libres («conducción», «central conduce», «robo antes de 3 s»…). */
   readonly etiquetas?: readonly string[];
+  /** Darío ha confirmado que esta jugada de la IA está bien (sirve para entrenarla). */
+  readonly revision?: "bien";
 }
 
 export function crearPartido(

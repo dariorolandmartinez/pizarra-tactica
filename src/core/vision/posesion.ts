@@ -57,9 +57,29 @@ const ladoDe = (j: JugadorVisto): Lado => (j.equipo === "rival" ? "rival" : "nos
  * Quién tiene el balón en un fotograma: el jugador más cercano al balón (por los pies). Si no
  * se ve el balón, mayoría de los 3 jugadores más cercanos al foco de la cámara.
  */
+/** Lo que la IA puede ajustar aprendiendo de las revisiones de Darío. */
+export interface AjustesPosesion {
+  /** Huecos sin poseedor de hasta tantos s se rellenan si a los dos lados es el mismo equipo. */
+  readonly hueco: number;
+  /** Tramos de posesión más cortos que esto (s) se descartan. */
+  readonly minimo: number;
+  /** Distancia al foco de la cámara (fracción de la imagen) para contar a un jugador. */
+  readonly radioFoco: number;
+  /** Cuántos jugadores cercanos al foco votan. */
+  readonly vecinos: number;
+}
+
+export const AJUSTES_POR_DEFECTO: AjustesPosesion = {
+  hueco: 3,
+  minimo: 0.75,
+  radioFoco: 0.15,
+  vecinos: 3,
+};
+
 export function poseedor(
   m: Muestra,
   pesos: Readonly<Record<Lado, number>> = { nosotros: 1, rival: 1 },
+  ajustes: Pick<AjustesPosesion, "radioFoco" | "vecinos"> = AJUSTES_POR_DEFECTO,
 ): { lado: Lado | null; jugador: JugadorVisto | null } {
   const objetivo = m.balon ?? m.foco;
   if (!objetivo) return { lado: null, jugador: null };
@@ -73,7 +93,7 @@ export function poseedor(
     if (mejor.d > Math.max(0.03, mejor.j.alto * 0.9)) return { lado: null, jugador: null };
     return { lado: ladoDe(mejor.j), jugador: mejor.j };
   }
-  const vecinos = cerca.filter((c) => c.d <= 0.15).slice(0, 3);
+  const vecinos = cerca.filter((c) => c.d <= ajustes.radioFoco).slice(0, ajustes.vecinos);
   if (!vecinos.length) return { lado: null, jugador: null };
   // Votos pesados: si un equipo se detecta peor (camiseta que se confunde con el fondo), cada
   // jugador suyo que sí se ve cuenta más.
@@ -115,13 +135,14 @@ export function pesosPorDeteccion(muestras: readonly Muestra[]): Record<Lado, nu
  */
 export function tramosDePosesion(
   muestras: readonly Muestra[],
-  opciones: { hueco?: number; minimo?: number } = {},
+  opciones: Partial<AjustesPosesion> = {},
 ): Segmento[] {
-  const hueco = opciones.hueco ?? 3;
-  const minimo = opciones.minimo ?? 0.75;
+  const aj = { ...AJUSTES_POR_DEFECTO, ...opciones };
+  const hueco = aj.hueco;
+  const minimo = aj.minimo;
   const ms = [...muestras].sort((a, b) => a.t - b.t);
   const pesos = pesosPorDeteccion(ms);
-  const pos = ms.map((m) => poseedor(m, pesos));
+  const pos = ms.map((m) => poseedor(m, pesos, aj));
   let lados: (Lado | null)[] = pos.map((p) => p.lado);
 
   // Rellenar huecos cortos con el mismo equipo a ambos lados.
@@ -156,7 +177,7 @@ export function tramosDePosesion(
   const limpios: Bruto[] = [];
   for (const b of brutos) {
     const dur = ms[b.i1]!.t - ms[b.i0]!.t;
-    if (dur < minimo && b.i1 - b.i0 < 2) continue;
+    if (dur < minimo) continue;
     const ultimo = limpios[limpios.length - 1];
     if (ultimo && ultimo.lado === b.lado) ultimo.i1 = b.i1;
     else limpios.push({ ...b });

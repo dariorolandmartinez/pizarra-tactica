@@ -26,6 +26,7 @@ import { Modal } from "../Modal";
 import { navegar } from "../rutas";
 import { Pestana, fechaCorta } from "./comun";
 import { AnalistaChat } from "../analista/AnalistaChat";
+import { anotarDescartada } from "@/storage/vision";
 import { useCambiosPartido } from "@/store/cambiosPartido";
 import { AnalisisIA } from "./AnalisisIA";
 import { esJugada, recortarJugadas } from "./recortarJugadas";
@@ -108,6 +109,9 @@ export function PaginaPartido({ id }: { id: string }) {
     void guardarEvento(e);
   };
   const quitar = (idEvento: string) => {
+    // Borrar una jugada de la IA = «esta estaba mal»: sirve para entrenarla.
+    const e = eventos.find((x) => x.id === idEvento);
+    if (e?.fuente === "ia") void anotarDescartada(id, e);
     setEventos((xs) => xs.filter((x) => x.id !== idEvento));
     void borrarEvento(idEvento);
   };

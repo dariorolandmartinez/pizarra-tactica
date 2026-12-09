@@ -371,6 +371,119 @@ test("buscador con frases: «pérdidas en campo contrario» y «con paredes» nu
   await expect(page.getByTestId("cuenta-jugadas")).toHaveText("1 jugada encontrada");
 });
 
+test("la IA aprende: enseñarle los equipos, revisar sus jugadas y guardar su memoria", async ({
+  page,
+}) => {
+  await page.goto("/#/partidos");
+  await page.getByRole("button", { name: "+ Nuevo partido" }).click();
+  await page.getByRole("textbox", { name: "Rival" }).fill("Aprende");
+  await page.getByRole("button", { name: "Crear y empezar" }).click();
+  await page.getByTestId("partido").waitFor();
+  const id = decodeURIComponent(page.url().split("#/partidos/")[1] ?? "");
+  // Lo que la IA «vio» en la 1ª parte (simulado): nosotros con el balón hasta 8 s y luego ellos.
+  await page.evaluate(async (partidoId) => {
+    const granate = [100, 70, 85];
+    const blanco = [150, 155, 175];
+    const imagen = async (c: number[]) => {
+      const lienzo = document.createElement("canvas");
+      lienzo.width = 40;
+      lienzo.height = 100;
+      const ctx = lienzo.getContext("2d")!;
+      ctx.fillStyle = `rgb(${c.join(",")})`;
+      ctx.fillRect(0, 0, 40, 100);
+      return new Promise<Blob>((r) => lienzo.toBlob((b) => r(b!), "image/png"));
+    };
+    const fotogramas: unknown[] = [];
+    for (let t = 0; t < 14; t += 0.33) {
+      const cerca = t >= 8 ? blanco : granate;
+      fotogramas.push({
+        t,
+        balon: null,
+        foco: { x: 0.5, y: 0.6 },
+        personas: [
+          { x: 0.5, y: 0.55, ancho: 0.02, alto: 0.08, color: cerca },
+          { x: 0.52, y: 0.55, ancho: 0.02, alto: 0.08, color: cerca },
+          { x: 0.9, y: 0.5, ancho: 0.02, alto: 0.08, color: blanco },
+          { x: 0.1, y: 0.5, ancho: 0.02, alto: 0.08, color: granate },
+        ],
+      });
+    }
+    const recortes: unknown[] = [];
+    for (const [i, c] of [granate, granate, granate, blanco, blanco, blanco].entries()) {
+      recortes.push({ id: `1-1-${i}`, t: 1, color: c, imagen: await imagen(c) });
+    }
+    const bd = await new Promise<IDBDatabase>((res, rej) => {
+      const r = indexedDB.open("pizarra-tactica");
+      r.onsuccess = () => res(r.result);
+      r.onerror = () => rej(r.error);
+    });
+    await new Promise<void>((res, rej) => {
+      const tx = bd.transaction("vision", "readwrite");
+      tx.objectStore("vision").put({
+        id: `${partidoId}|1`,
+        partidoId,
+        parte: 1,
+        duracion: 14,
+        fotogramas,
+        recortes,
+      });
+      tx.oncomplete = () => res();
+      tx.onerror = () => rej(tx.error);
+    });
+    bd.close();
+  }, id);
+  await page.reload();
+
+  const estado = page.getByTestId("estado-ensenanza");
+  await expect(estado).toContainText("adivinando");
+  await estado.getByRole("button", { name: "Enseñar a la IA quién es quién" }).click();
+  const modal = page.getByTestId("ensenar-equipos");
+  const recortes = modal.getByTestId("recorte-jugador");
+  await expect(recortes).toHaveCount(6);
+  await modal.getByRole("radio", { name: /^Mi equipo/ }).click();
+  await recortes.nth(0).click();
+  await recortes.nth(1).click();
+  await modal.getByRole("radio", { name: /^Rival/ }).click();
+  await recortes.nth(3).click();
+  await recortes.nth(4).click();
+  await modal.getByRole("button", { name: "Listo, aprende" }).click();
+  await expect(page.getByTestId("informe-ia")).toContainText("aprendidos de 4 jugadores");
+  await expect(estado).toContainText("ya sabe quién es quién: 4");
+
+  // Revisar: ✓ en la pérdida que ha visto la IA.
+  await page.getByRole("tab", { name: /Jugadas y clips/ }).click();
+  const bien = page.getByRole("button", { name: /Pérdida está bien/ });
+  await bien.click();
+  await expect(bien).toHaveAttribute("aria-pressed", "true");
+  // Con una sola revisión todavía no hay bastante para entrenarla, y lo dice.
+  await page.getByRole("tab", { name: "Vídeo" }).click();
+  await page.getByRole("button", { name: "Entrenar con mis revisiones" }).click();
+  await expect(page.getByTestId("analisis-ia")).toContainText("revisa antes unas cuantas jugadas");
+
+  // La memoria de la IA se guarda en un archivo y se vuelve a cargar.
+  await page.getByRole("button", { name: "Volver a partidos" }).click();
+  const memoria = page.getByTestId("memoria-ia");
+  const [descarga] = await Promise.all([
+    page.waitForEvent("download"),
+    memoria.getByRole("button", { name: "Guardar en archivo" }).click(),
+  ]);
+  const archivo = test.info().outputPath("memoria.json");
+  await descarga.saveAs(archivo);
+  const contenido = fs.readFileSync(archivo, "utf8");
+  expect(JSON.parse(contenido).tipo).toBe("memoria-ia-pizarra");
+  const [elegir] = await Promise.all([
+    page.waitForEvent("filechooser"),
+    memoria.getByText("Cargar archivo").click(),
+  ]);
+  // Con el contenido (con la ruta, el navegador de pruebas no ve la carpeta de resultados).
+  await elegir.setFiles({
+    name: "memoria.json",
+    mimeType: "application/json",
+    buffer: Buffer.from(contenido),
+  });
+  await expect(memoria.getByRole("status")).toContainText("Memoria cargada");
+});
+
 test("analizar con IA: carga el modelo, mira el vídeo y da su informe", async ({ page }) => {
   test.setTimeout(240000);
   await page.goto("/#/partidos");

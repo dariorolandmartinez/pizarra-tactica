@@ -113,3 +113,45 @@ export function clasificarColor(c: RGB, m: ModeloEquipos): EquipoVisto {
   });
   return j < 0 || dMin > 80 ? "otro" : m.equipos[j]!;
 }
+
+/** Un jugador que Darío ha señalado: «este es de mi equipo», «este rival», «este el portero». */
+export interface EjemploEquipo {
+  readonly equipo: EquipoVisto;
+  readonly color: RGB;
+}
+
+/**
+ * Equipos aprendidos de los ejemplos que ha señalado Darío (mucho más fiable que adivinar). Los
+ * ejemplos son centros del modelo y, además, los grupos de colores vistos (k-medias de 6) se
+ * etiquetan con el ejemplo más parecido si está cerca; si no, son «otro».
+ */
+export function equiposConEjemplos(
+  colores: readonly RGB[],
+  ejemplos: readonly EjemploEquipo[],
+): ModeloEquipos {
+  const centros: RGB[] = ejemplos.map((e) => e.color);
+  const equipos: EquipoVisto[] = ejemplos.map((e) => e.equipo);
+  if (ejemplos.length === 0) return { centros, equipos };
+  for (const c of kMedias(colores, 6, 20, distanciaRasgo).centros) {
+    const cercanos = ejemplos
+      .map((e) => ({ e, d: distanciaRasgo(c, e.color) }))
+      .sort((a, b) => a.d - b.d);
+    const primero = cercanos[0]!;
+    if (primero.d > 45) continue;
+    // Mayoría entre los 3 más cercanos que estén casi tan cerca como el primero.
+    const votos = new Map<EquipoVisto, number>();
+    for (const { e, d } of cercanos.slice(0, 3)) {
+      if (d <= primero.d * 1.5) votos.set(e.equipo, (votos.get(e.equipo) ?? 0) + 1);
+    }
+    const [mejor] = [...votos.entries()].sort((a, b) => b[1] - a[1]);
+    centros.push(c);
+    equipos.push(mejor![0]);
+  }
+  return { centros, equipos };
+}
+
+/** ¿Hay ejemplos suficientes para fiarse (al menos 2 de cada equipo)? */
+export function ejemplosSuficientes(ejemplos: readonly EjemploEquipo[]): boolean {
+  const n = (e: EquipoVisto) => ejemplos.filter((x) => x.equipo === e).length;
+  return n("nosotros") >= 2 && n("rival") >= 2;
+}

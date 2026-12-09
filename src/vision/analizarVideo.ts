@@ -1,17 +1,12 @@
-import { colorCamisa, gananciasBlanco, rgbAHex, type RGB } from "@/core/vision/color";
-import {
-  aprenderEquipos,
-  clasificarColor,
-  type Colores,
-  type EquipoVisto,
-} from "@/core/vision/equipos";
-import type { Muestra } from "@/core/vision/posesion";
+import { colorCamisa, gananciasBlanco, type RGB } from "@/core/vision/color";
+import type { FotogramaVisto, PersonaVista, RecorteJugador } from "@/core/vision/interpretar";
 
 /**
  * La IA que mira el vídeo (gratis y en el dispositivo): MediaPipe Object Detector (EfficientDet,
  * Apache 2.0) detecta personas y balón en los fotogramas que se van decodificando con
- * Mediabunny; el color de la camiseta separa los equipos. Devuelve las muestras para sacar la
- * posesión y las jugadas (core/vision/posesion).
+ * Mediabunny, con el color de la camiseta de cada uno. Devuelve lo visto (se guarda y se
+ * interpreta aparte, al instante: core/vision/interpretar) y unos recortes de jugadores para que
+ * Darío le enseñe a la IA quién es de cada equipo.
  */
 export const MODELOS = {
   rapida: {
@@ -25,26 +20,15 @@ export const MODELOS = {
 } as const;
 export type Calidad = keyof typeof MODELOS;
 
-export interface ResultadoVision {
-  readonly muestras: Muestra[];
+export interface LoVisto {
   readonly duracion: number;
-  readonly fotogramas: number;
-  /** Fracción de fotogramas analizados en los que se vio el balón. */
-  readonly conBalon: number;
-  readonly mediaJugadores: number;
-  /** Color que la IA ha aprendido para cada equipo (para que se pueda comprobar). */
-  readonly colorVisto: Partial<Record<EquipoVisto, string>>;
-  /** Fracción de las personas vistas que ha asignado a cada equipo. */
-  readonly reparto: Record<EquipoVisto, number>;
+  readonly fotogramas: FotogramaVisto[];
+  readonly recortes: RecorteJugador[];
 }
 
-interface PersonaBruta {
-  readonly x: number;
-  readonly y: number;
-  readonly ancho: number;
-  readonly alto: number;
-  readonly color: RGB | null;
-}
+/** Momentos de la parte (fracción de la duración) de los que se guardan recortes de jugadores. */
+const MOMENTOS_RECORTE = [0.1, 0.3, 0.5, 0.7, 0.9];
+const RECORTES_POR_MOMENTO = 12;
 
 type Ctx = CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D;
 
@@ -142,15 +126,33 @@ function sinRepetidas(cajas: readonly Caja[]): Caja[] {
   return elegidas;
 }
 
+/** Recorte de un jugador como JPEG pequeño (120 px de alto) para enseñarle a la IA. */
+async function recorte(
+  origen: CanvasImageSource,
+  caja: { x: number; y: number; w: number; h: number },
+  lienzo: HTMLCanvasElement,
+): Promise<Blob | null> {
+  const margen = caja.h * 0.1;
+  const x = caja.x - margen / 2;
+  const y = caja.y - margen;
+  const w = caja.w + margen;
+  const h = caja.h + margen * 1.5;
+  lienzo.height = 120;
+  lienzo.width = Math.max(30, Math.round((w / h) * 120));
+  lienzo.getContext("2d")!.drawImage(origen, x, y, w, h, 0, 0, lienzo.width, lienzo.height);
+  return new Promise((res) => lienzo.toBlob(res, "image/jpeg", 0.85));
+}
+
 export async function analizarVideo(
   archivo: Blob,
   opciones: {
-    colores: Colores;
     calidad: Calidad;
+    /** Para los ids de los recortes (p. ej. «1» para la 1ª parte). */
+    prefijo: string;
     alProgreso?: (fraccion: number) => void;
     senal?: AbortSignal;
   },
-): Promise<ResultadoVision> {
+): Promise<LoVisto> {
   const [{ ObjectDetector, FilesetResolver }, mb] = await Promise.all([
     import("@mediapipe/tasks-vision"),
     import("mediabunny"),
@@ -182,12 +184,10 @@ export async function analizarVideo(
     const sink = new mb.CanvasSink(pista, { width: Math.min(1920, pista.displayWidth) });
     const paso = 1 / modelo.fps;
     let siguiente = 0;
-    const brutos: {
-      t: number;
-      personas: PersonaBruta[];
-      balon: Muestra["balon"];
-      foco: NonNullable<Muestra["foco"]>;
-    }[] = [];
+    const brutos: FotogramaVisto[] = [];
+    const recortes: RecorteJugador[] = [];
+    const lienzoRecorte = document.createElement("canvas");
+    let momento = 0;
     const trozo = document.createElement("canvas");
     const ctxTrozo = trozo.getContext("2d")!;
     const peq = document.createElement("canvas");
@@ -244,63 +244,42 @@ export async function analizarVideo(
         : null;
       const piesY = enCampo.map((b) => (b.y + b.h) / H).sort((a, b) => a - b);
       const foco = { x: 0.5, y: piesY[Math.floor(piesY.length / 2)] ?? 0.5 };
-      brutos.push({
-        t: f.timestamp,
-        balon,
-        foco,
-        personas: enCampo.map((b) => ({
-          x: (b.x + b.w / 2) / W,
-          y: (b.y + b.h / 2) / H,
-          ancho: b.w / W,
-          alto: b.h / H,
-          // Los muy pequeños (lejos) son una mancha: su color no es fiable.
-          color: b.h >= H * 0.026 ? colorCamiseta(ctx, b, ganancias) : null,
-        })),
-      });
+      const vistas: PersonaVista[] = enCampo.map((b) => ({
+        x: (b.x + b.w / 2) / W,
+        y: (b.y + b.h / 2) / H,
+        ancho: b.w / W,
+        alto: b.h / H,
+        // Los muy pequeños (lejos) son una mancha: su color no es fiable.
+        color: b.h >= H * 0.026 ? colorCamiseta(ctx, b, ganancias) : null,
+      }));
+      brutos.push({ t: f.timestamp, balon, foco, personas: vistas });
+      // En unos pocos momentos, recortes de los jugadores más grandes (los que mejor se ven).
+      const objetivo = MOMENTOS_RECORTE[momento];
+      if (objetivo !== undefined && duracion > 0 && f.timestamp >= objetivo * duracion) {
+        momento++;
+        const candidatos = enCampo
+          .map((b, i) => ({ b, color: vistas[i]!.color }))
+          .filter((x): x is { b: Caja; color: RGB } => !!x.color)
+          .sort((a, b) => b.b.h - a.b.h)
+          .slice(0, RECORTES_POR_MOMENTO);
+        for (const [i, { b, color }] of candidatos.entries()) {
+          const imagen = await recorte(c, b, lienzoRecorte);
+          if (imagen) {
+            recortes.push({
+              id: `${opciones.prefijo}-${momento}-${i}`,
+              t: f.timestamp,
+              color,
+              imagen,
+            });
+          }
+        }
+      }
       if (duracion > 0) opciones.alProgreso?.(Math.min(0.99, f.timestamp / duracion));
       await esperar();
     }
 
-    // Equipos por el color de la camiseta (aprendidos con lo visto en todo el vídeo).
-    const colores = brutos
-      .flatMap((b) => b.personas.map((p) => p.color))
-      .filter((x): x is RGB => !!x);
-    const salto = Math.max(1, Math.floor(colores.length / 4000));
-    const modeloEquipos = aprenderEquipos(
-      colores.filter((_, i) => i % salto === 0),
-      opciones.colores,
-    );
-    const muestras: Muestra[] = brutos.map((b) => ({
-      t: b.t,
-      balon: b.balon,
-      foco: b.foco,
-      jugadores: b.personas.map((p) => ({
-        x: p.x,
-        y: p.y,
-        ancho: p.ancho,
-        alto: p.alto,
-        equipo: p.color ? clasificarColor(p.color, modeloEquipos) : "otro",
-      })),
-    }));
     opciones.alProgreso?.(1);
-    const n = brutos.length || 1;
-    const colorVisto: Partial<Record<EquipoVisto, string>> = {};
-    modeloEquipos.equipos.forEach((e, i) => {
-      if (e !== "otro" && modeloEquipos.centros[i])
-        colorVisto[e] = rgbAHex(modeloEquipos.centros[i]);
-    });
-    const reparto: Record<EquipoVisto, number> = { nosotros: 0, rival: 0, portero: 0, otro: 0 };
-    const todos = muestras.flatMap((m) => m.jugadores);
-    for (const j of todos) reparto[j.equipo] += 1 / (todos.length || 1);
-    return {
-      muestras,
-      duracion,
-      fotogramas: brutos.length,
-      conBalon: brutos.filter((b) => b.balon).length / n,
-      mediaJugadores: brutos.reduce((s, b) => s + b.personas.length, 0) / n,
-      colorVisto,
-      reparto,
-    };
+    return { duracion, fotogramas: brutos, recortes };
   } finally {
     detector.close();
   }
