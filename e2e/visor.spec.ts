@@ -248,13 +248,16 @@ test("partido con vídeo: marcar jugadas, preguntar, guardar el análisis y los 
   await expect(page.getByRole("button", { name: "Guardado en el partido ✓" })).toBeVisible();
 
   await page.getByRole("tab", { name: /Jugadas y clips/ }).click();
-  await page.getByRole("button", { name: "Guardar las 2 como clips" }).click();
-  await expect(page.getByRole("status").filter({ hasText: "clips guardados" })).toBeVisible();
-  await expect(page.getByTestId("clip-partido")).toHaveCount(2);
+  // La pérdida y la recuperación van seguidas: son un mismo momento y un solo clip.
+  await expect(page.getByTestId("momento")).toHaveCount(1);
+  await expect(page.getByTestId("momento")).toContainText("Pérdida → Recuperación");
+  await page.getByRole("button", { name: "Guardar como clip" }).click();
+  await expect(page.getByRole("status").filter({ hasText: "clip guardado" })).toBeVisible();
+  await expect(page.getByTestId("clip-partido")).toHaveCount(1);
   await page.getByRole("tab", { name: "Estadísticas" }).click();
   await expect(page.getByTestId("analisis-guardado")).toHaveCount(1);
   await page.goto("/#/partidos");
-  await expect(page.getByTestId("tarjeta-partido")).toContainText("1 análisis guardados · 2 clips");
+  await expect(page.getByTestId("tarjeta-partido")).toContainText("1 análisis guardado · 1 clip");
 });
 
 test("clips con IA: «salidas de balón contra Granada» elige el partido y guarda sus clips en su carpeta", async ({
@@ -295,11 +298,12 @@ test("clips con IA: «salidas de balón contra Granada» elige el partido y guar
     /vs Granada/,
   );
   await expect(ia.getByTestId("cuenta-jugadas")).toHaveText("2 jugadas encontradas");
-  await ia.getByRole("button", { name: "Guardar las 2 como clips" }).click();
-  await expect(ia.getByRole("status").filter({ hasText: "clips guardados" })).toContainText(
+  // Las dos salidas están seguidas (1,2 s): un solo momento y un solo clip.
+  await ia.getByRole("button", { name: "Guardar como clip" }).click();
+  await expect(ia.getByRole("status").filter({ hasText: "clip guardado" })).toContainText(
     "Salidas de balón · vs Granada",
   );
-  await expect(page.getByTestId("tarjeta-clip")).toHaveCount(2);
+  await expect(page.getByTestId("tarjeta-clip")).toHaveCount(1);
   await expect(page.getByRole("tab", { name: /Salidas de balón · vs Granada/ })).toBeVisible();
 });
 

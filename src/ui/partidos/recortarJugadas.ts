@@ -1,4 +1,4 @@
-import { tramoDeJugada } from "@/core/clips/clip";
+import { agruparMomentos, tramoDeMomento } from "@/core/partidos/momentos";
 import type { Evento } from "@/core/partidos/partido";
 import { guardarVideoJugada } from "@/storage/partidos";
 
@@ -6,9 +6,10 @@ import { guardarVideoJugada } from "@/storage/partidos";
 export const esJugada = (e: Evento) => !e.tipo.startsWith("posesion") && e.tipo !== "cambio";
 
 /**
- * Recorta y guarda el clip de cada jugada (8 s antes y 4 s después), copiando el vídeo sin
- * recodificar. Así «Ver» y «Guardar como clip» funcionan aunque el vídeo del partido ya no esté
- * elegido. Una jugada que no se pueda recortar no para las demás.
+ * Recorta y guarda el clip de cada jugada copiando el vídeo sin recodificar. Las jugadas del mismo
+ * momento (seguidas, ≤ 6 s) comparten un solo clip (desde 8 s antes de la primera hasta 4 s
+ * después de la última). Así «Ver» y «Guardar como clip» funcionan aunque el vídeo del partido ya
+ * no esté elegido. Un momento que no se pueda recortar no para los demás.
  */
 export async function recortarJugadas(
   archivo: Blob,
@@ -18,19 +19,20 @@ export async function recortarJugadas(
   opciones: { alProgreso?: (hechos: number, total: number) => void; senal?: AbortSignal } = {},
 ): Promise<number> {
   const { recortarVideo, miniaturaDeVideo } = await import("@/export/recortar");
+  const momentos = agruparMomentos(jugadas);
   let guardadas = 0;
-  for (const [i, e] of jugadas.entries()) {
+  for (const [i, m] of momentos.entries()) {
     if (opciones.senal?.aborted) throw new DOMException("Cancelado", "AbortError");
-    const { inicio, fin } = tramoDeJugada(e.t, duracion);
+    const { inicio, fin } = tramoDeMomento(m, duracion);
     try {
       const video = await recortarVideo(archivo, inicio, fin);
-      const miniatura = await miniaturaDeVideo(archivo, e.t).catch(() => null);
-      await guardarVideoJugada(e.id, partidoId, video, miniatura);
-      guardadas++;
+      const miniatura = await miniaturaDeVideo(archivo, m[0]!.t).catch(() => null);
+      for (const e of m) await guardarVideoJugada(e.id, partidoId, video, miniatura);
+      guardadas += m.length;
     } catch {
-      // Sigue con la siguiente.
+      // Sigue con el siguiente.
     }
-    opciones.alProgreso?.(i + 1, jugadas.length);
+    opciones.alProgreso?.(i + 1, momentos.length);
   }
   return guardadas;
 }

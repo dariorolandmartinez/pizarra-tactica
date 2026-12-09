@@ -485,6 +485,12 @@ siempre. Portátil: V, A, P, espacio, Ctrl+Z / Ctrl+Shift+Z, rueda para zoom.
   (`zonaAuto`); el campo que pone Darío manda y no se recalcula. Probado en su clip: el giro sigue
   lo que se ve (gira a la portería izquierda, se queda en la parada y vuelve). Sin vídeo con la
   cámara en el centro aún.
+- **Momentos (clips sin repetir, 9-dic-2026; Darío: «hay muchos clips repetidos»):**
+  `core/partidos/momentos`: jugadas seguidas (≤ 6 s entre una y otra, momento de ≤ 15 s) son un
+  momento = un clip (8 s antes de la primera, 4 s después de la última). La IA recorta un clip por
+  momento (se guarda el mismo para cada jugada); la lista enseña una tarjeta por momento («1ª 0:30
+  · Pérdida → Recuperación», con ✓/×/campo/etiquetas por jugada) y «Guardar» crea un clip por
+  momento. Ajustar el margen con su partido real.
 - **Cámaras de Darío:** XbotGo Chameleon (soporte que gira el móvil siguiendo la jugada) y más
   adelante una Falcon, en campo de F7. Con cámara que se mueve, las posiciones exactas en el campo
   son mucho más difíciles: priorizar etiquetado manual/en directo y visión artificial como ayuda.

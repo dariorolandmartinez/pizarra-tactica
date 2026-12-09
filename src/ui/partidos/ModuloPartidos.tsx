@@ -99,8 +99,12 @@ export function ModuloPartidos() {
                 </p>
                 {(cuentas.analisis.get(p.id) || cuentas.clips.get(p.id)) && (
                   <p className="text-[13px] text-amber-200/80">
-                    {cuentas.analisis.get(p.id) ?? 0} análisis guardados ·{" "}
-                    {cuentas.clips.get(p.id) ?? 0} clips
+                    {cuentas.analisis.get(p.id) ?? 0}{" "}
+                    {(cuentas.analisis.get(p.id) ?? 0) === 1
+                      ? "análisis guardado"
+                      : "análisis guardados"}{" "}
+                    · {cuentas.clips.get(p.id) ?? 0}{" "}
+                    {(cuentas.clips.get(p.id) ?? 0) === 1 ? "clip" : "clips"}
                   </p>
                 )}
               </button>
