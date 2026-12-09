@@ -21,9 +21,7 @@ function Enlace({
       onClick={alElegir}
       aria-current={activo ? "page" : undefined}
       className={`flex min-h-12 items-center gap-3 rounded-xl px-3 text-[15px] font-semibold transition-colors ${
-        activo
-          ? "bg-amber-400 text-slate-950"
-          : "text-white/85 hover:bg-white/10 active:bg-white/15"
+        activo ? "bg-amber-400 text-white" : "text-white/85 hover:bg-white/10 active:bg-white/15"
       }`}
     >
       <Icono />
@@ -89,7 +87,7 @@ export function Suite({ ruta, children }: { ruta: Ruta; children: ReactNode }) {
 
   return (
     <div
-      className="fixed inset-0 flex bg-[#0f2a17] text-white select-none"
+      className="fixed inset-0 flex bg-fondo text-white select-none"
       style={{ paddingTop: "env(safe-area-inset-top)" }}
       data-testid="suite"
     >

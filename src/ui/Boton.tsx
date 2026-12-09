@@ -4,7 +4,7 @@ type Variante = "normal" | "principal" | "fantasma";
 
 const ESTILOS: Record<Variante, string> = {
   normal: "bg-white/12 text-white active:bg-white/25 hover:bg-white/18",
-  principal: "bg-amber-400 text-slate-950 active:bg-amber-300 hover:bg-amber-300",
+  principal: "bg-amber-400 text-white active:bg-amber-300 hover:bg-amber-300",
   fantasma: "bg-transparent text-white/85 active:bg-white/15 hover:bg-white/10",
 };
 

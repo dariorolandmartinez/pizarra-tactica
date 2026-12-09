@@ -242,7 +242,7 @@ export default function EditorApp({ id }: { id: string }) {
 
   if (noEncontrada) {
     return (
-      <div className="fixed inset-0 grid place-items-center bg-[#0f2a17] p-6 text-center text-white">
+      <div className="fixed inset-0 grid place-items-center bg-fondo p-6 text-center text-white">
         <div className="flex flex-col items-center gap-4">
           <p className="text-lg">Este ejercicio no está guardado en este dispositivo.</p>
           <Boton variante="principal" onClick={() => navegar({ vista: "biblioteca" })}>

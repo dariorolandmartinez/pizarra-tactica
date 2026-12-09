@@ -197,7 +197,7 @@ export default function Biblioteca() {
 
   return (
     <div
-      className="absolute inset-0 touch-pan-y overflow-y-auto overscroll-contain bg-[#0f2a17] text-white select-none"
+      className="absolute inset-0 touch-pan-y overflow-y-auto overscroll-contain bg-fondo text-white select-none"
       data-testid="biblioteca"
     >
       <div

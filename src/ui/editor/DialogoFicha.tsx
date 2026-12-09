@@ -39,7 +39,7 @@ function Segmento<T extends string>({
           onClick={() => alCambiar(o.valor)}
           className={`flex min-h-12 flex-1 flex-col items-center justify-center rounded-2xl px-2 text-center transition-colors ${
             valor === o.valor
-              ? "bg-amber-400 text-slate-950"
+              ? "bg-amber-400 text-white"
               : "bg-white/8 text-white hover:bg-white/14 active:bg-white/20"
           }`}
         >

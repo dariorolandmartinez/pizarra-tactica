@@ -21,7 +21,7 @@ export function Pestana({
       aria-selected={activa}
       onClick={onClick}
       className={`min-h-10 rounded-xl px-3 text-[14px] font-semibold whitespace-nowrap transition-colors ${
-        activa ? "bg-amber-400 text-slate-950" : "text-white/80 hover:bg-white/10"
+        activa ? "bg-amber-400 text-white" : "text-white/80 hover:bg-white/10"
       }`}
     >
       {children}

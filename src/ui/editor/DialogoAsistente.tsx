@@ -76,7 +76,7 @@ function Chip({
       aria-label={etiqueta}
       className={`min-h-11 rounded-xl px-3 text-[14px] font-semibold transition-colors ${
         activo
-          ? "bg-amber-400 text-slate-950"
+          ? "bg-amber-400 text-white"
           : "bg-white/8 text-white hover:bg-white/14 active:bg-white/20"
       }`}
     >

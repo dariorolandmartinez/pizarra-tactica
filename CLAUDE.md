@@ -491,6 +491,13 @@ siempre. Portátil: V, A, P, espacio, Ctrl+Z / Ctrl+Shift+Z, rueda para zoom.
   momento (se guarda el mismo para cada jugada); la lista enseña una tarjeta por momento («1ª 0:30
   · Pérdida → Recuperación», con ✓/×/campo/etiquetas por jugada) y «Guardar» crea un clip por
   momento. Ajustar el margen con su partido real.
+- **Aspecto profesional (Darío, 9-dic-2026: «más profesional, no tan animada»; eligió oscuro
+  sobrio y «rojo, pero más profesional, no tan llamativo como el del Granada»):** en
+  `app/globals.css` (`@theme`) la paleta `amber` de Tailwind se redefine como un rojo apagado
+  (400 = #b0333b para botones, 300 = #cc5860 al pasar, 200 = #e6b4b8 para textos resaltados), el
+  fondo pasa de verde a gris casi negro (`bg-fondo` = #0e1116) y las esquinas son algo más rectas
+  (xl/2xl/3xl más pequeños). Sobre el acento, texto blanco (antes oscuro). El césped de la
+  pizarra y las miniaturas siguen verdes. Para cambiar el acento: solo `@theme`.
 - **Cámaras de Darío:** XbotGo Chameleon (soporte que gira el móvil siguiendo la jugada) y más
   adelante una Falcon, en campo de F7. Con cámara que se mueve, las posiciones exactas en el campo
   son mucho más difíciles: priorizar etiquetado manual/en directo y visión artificial como ayuda.

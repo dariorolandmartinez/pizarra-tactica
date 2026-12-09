@@ -45,9 +45,7 @@ export function BarraPasos() {
         aria-label={reproduciendo ? "Detener" : "Reproducir"}
         title={hayAnimacion ? undefined : "Añade un paso para animar"}
         className={`grid h-11 w-11 shrink-0 place-items-center rounded-xl transition-colors disabled:opacity-35 ${
-          reproduciendo
-            ? "bg-red-500 text-white"
-            : "bg-amber-400 text-slate-950 active:bg-amber-300"
+          reproduciendo ? "bg-red-500 text-white" : "bg-amber-400 text-white active:bg-amber-300"
         }`}
       >
         {reproduciendo ? <IconoStop /> : <IconoPlay />}

@@ -33,7 +33,7 @@ function Opcion({
       aria-pressed={activo}
       className={`flex min-h-14 flex-1 flex-col items-center justify-center rounded-2xl px-3 py-2 text-center transition-colors ${
         activo
-          ? "bg-amber-400 text-slate-950"
+          ? "bg-amber-400 text-white"
           : "bg-white/8 text-white hover:bg-white/14 active:bg-white/20"
       }`}
     >

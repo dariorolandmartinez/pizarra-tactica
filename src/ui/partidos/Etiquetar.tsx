@@ -278,7 +278,7 @@ export function Etiquetar({
                   type="button"
                   aria-label={reproduciendo ? "Pausa" : "Reproducir"}
                   onClick={alternar}
-                  className="grid h-11 w-11 place-items-center rounded-full bg-amber-400 text-slate-950"
+                  className="grid h-11 w-11 place-items-center rounded-full bg-amber-400 text-white"
                 >
                   {reproduciendo ? <IconoPausa /> : <IconoPlay />}
                 </button>
@@ -338,7 +338,7 @@ export function Etiquetar({
               </p>
               <label
                 htmlFor={idEntrada}
-                className="inline-flex min-h-11 cursor-pointer items-center rounded-xl bg-amber-400 px-4 text-[15px] font-semibold text-slate-950"
+                className="inline-flex min-h-11 cursor-pointer items-center rounded-xl bg-amber-400 px-4 text-[15px] font-semibold text-white"
               >
                 Elegir vídeo de la {parte}ª parte
               </label>
@@ -453,7 +453,7 @@ export function Etiquetar({
                   }}
                   className={`h-11 min-w-11 rounded-xl px-2 text-[15px] font-semibold tabular-nums ${
                     enEdicion.dorsal === c.dorsal
-                      ? "bg-amber-400 text-slate-950"
+                      ? "bg-amber-400 text-white"
                       : c.titular
                         ? "bg-white/12 hover:bg-white/20"
                         : "bg-white/5 text-white/70 hover:bg-white/15"
@@ -540,7 +540,7 @@ function SaleEntra({
             title={c.nombre || undefined}
             onClick={() => poner(c.dorsal)}
             className={`h-11 min-w-11 rounded-xl px-2 text-[15px] font-semibold tabular-nums ${
-              actual === c.dorsal ? "bg-amber-400 text-slate-950" : "bg-white/10 hover:bg-white/20"
+              actual === c.dorsal ? "bg-amber-400 text-white" : "bg-white/10 hover:bg-white/20"
             }`}
           >
             {c.dorsal}

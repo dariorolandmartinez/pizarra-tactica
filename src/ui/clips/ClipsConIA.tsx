@@ -66,7 +66,7 @@ export function ClipsConIA() {
       data-testid="clips-con-ia"
     >
       <div className="flex items-center gap-2">
-        <span className="grid h-10 w-10 place-items-center rounded-xl bg-amber-400 text-slate-950">
+        <span className="grid h-10 w-10 place-items-center rounded-xl bg-amber-400 text-white">
           <IconoAsistente />
         </span>
         <div className="min-w-0 flex-1">

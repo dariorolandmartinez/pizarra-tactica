@@ -325,7 +325,7 @@ export function AnalistaChat({
   return (
     <div className="flex flex-col gap-3" data-testid="analista">
       <div className="flex flex-wrap items-center gap-2 rounded-2xl bg-white/5 p-3">
-        <span className="grid h-10 w-10 place-items-center rounded-xl bg-amber-400 text-slate-950">
+        <span className="grid h-10 w-10 place-items-center rounded-xl bg-amber-400 text-white">
           <IconoAsistente />
         </span>
         <div className="min-w-0 flex-1">
@@ -365,7 +365,7 @@ export function AnalistaChat({
           m.de === "tu" ? (
             <div
               key={m.id}
-              className="max-w-[85%] self-end rounded-2xl rounded-br-md bg-amber-400 px-3.5 py-2 text-[15px] text-slate-950"
+              className="max-w-[85%] self-end rounded-2xl rounded-br-md bg-amber-400 px-3.5 py-2 text-[15px] text-white"
             >
               {m.texto}
             </div>

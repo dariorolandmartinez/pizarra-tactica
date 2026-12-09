@@ -599,7 +599,7 @@ function Visor({ media }: { media: MediaAbierta }) {
             type="button"
             aria-label={reproduciendo ? "Pausa" : "Reproducir"}
             onClick={alternarReproduccion}
-            className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-amber-400 text-slate-950 active:bg-amber-300"
+            className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-amber-400 text-white active:bg-amber-300"
           >
             {reproduciendo ? <IconoPausa /> : <IconoPlay />}
           </button>
@@ -679,7 +679,7 @@ function Visor({ media }: { media: MediaAbierta }) {
                   type="button"
                   onClick={() => void guardarDibujos()}
                   disabled={!cambiosClip}
-                  className="inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-amber-400 px-3 text-[14px] font-semibold text-slate-950 active:bg-amber-300 disabled:opacity-40"
+                  className="inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-amber-400 px-3 text-[14px] font-semibold text-white active:bg-amber-300 disabled:opacity-40"
                 >
                   <IconoGuardar />
                   Guardar dibujos
@@ -719,7 +719,7 @@ function Visor({ media }: { media: MediaAbierta }) {
                     setDialogoClip(true);
                   }}
                   disabled={!tramo}
-                  className="ml-auto inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-amber-400 px-3 text-[14px] font-semibold text-slate-950 active:bg-amber-300 disabled:opacity-40"
+                  className="ml-auto inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-amber-400 px-3 text-[14px] font-semibold text-white active:bg-amber-300 disabled:opacity-40"
                 >
                   <IconoGuardar />
                   Guardar clip

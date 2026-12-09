@@ -6,7 +6,7 @@ import dynamic from "next/dynamic";
 const App = dynamic(() => import("./App"), {
   ssr: false,
   loading: () => (
-    <div className="fixed inset-0 grid place-items-center bg-[#0f2a17] text-lg text-white/80">
+    <div className="fixed inset-0 grid place-items-center bg-fondo text-lg text-white/80">
       Cargando…
     </div>
   ),

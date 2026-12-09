@@ -60,7 +60,7 @@ function BotonCategoria({
       className={`flex min-h-12 min-w-12 flex-1 flex-col items-center justify-center gap-0.5 rounded-xl px-2 text-[11px] font-semibold transition-colors sm:flex-none sm:px-3 ${
         activo
           ? herramienta
-            ? "bg-amber-400 text-slate-950"
+            ? "bg-amber-400 text-white"
             : "bg-white/15 text-white"
           : "text-white/85 hover:bg-white/10 active:bg-white/20"
       }`}

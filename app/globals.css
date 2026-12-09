@@ -1,5 +1,29 @@
 @import "tailwindcss";
 
+/*
+ * Aspecto profesional (Darío, 9-dic-2026): oscuro sobrio y un rojo apagado como color de acento
+ * (más serio que el del Granada). El acento sustituye a la paleta «amber» de Tailwind, así todos
+ * los botones y resaltes cambian a la vez. El césped de la pizarra sigue verde.
+ */
+@theme {
+  --color-amber-50: #fbf3f4;
+  --color-amber-100: #f4e2e4;
+  --color-amber-200: #e6b4b8;
+  --color-amber-300: #cc5860;
+  --color-amber-400: #b0333b;
+  --color-amber-500: #982b33;
+  --color-amber-600: #80242b;
+  --color-amber-700: #681e24;
+  --color-amber-800: #53191e;
+  --color-amber-900: #43161a;
+  --color-amber-950: #24090c;
+  --color-fondo: #0e1116;
+  --color-panel: #151a21;
+  --radius-xl: 0.625rem;
+  --radius-2xl: 0.75rem;
+  --radius-3xl: 1rem;
+}
+
 :root {
   color-scheme: dark;
   font-family:
@@ -18,7 +42,7 @@ body {
   margin: 0;
   overflow: hidden;
   overscroll-behavior: none;
-  background: #0f2a17;
+  background: #0e1116;
   color: #fff;
   /* Sin scroll, zoom ni doble toque de la página: el lienzo lo gestiona todo. */
   touch-action: none;

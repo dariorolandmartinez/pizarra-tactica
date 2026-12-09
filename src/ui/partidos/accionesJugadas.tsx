@@ -154,7 +154,7 @@ export function useAccionesJugadas(partido: Partido, carpetaClips?: string) {
           </span>
           <label
             htmlFor={idEntrada}
-            className="inline-flex min-h-10 cursor-pointer items-center rounded-xl bg-amber-400 px-3 font-semibold text-slate-950"
+            className="inline-flex min-h-10 cursor-pointer items-center rounded-xl bg-amber-400 px-3 font-semibold text-white"
           >
             Elegir vídeo
           </label>

@@ -37,7 +37,7 @@ export function Pista() {
       <button
         type="button"
         onClick={() => fijar({ tipo: "mover" })}
-        className="inline-flex h-10 shrink-0 items-center gap-1 rounded-full bg-amber-400 px-3 text-[14px] font-semibold text-slate-950 active:bg-amber-300"
+        className="inline-flex h-10 shrink-0 items-center gap-1 rounded-full bg-amber-400 px-3 text-[14px] font-semibold text-white active:bg-amber-300"
       >
         <IconoCheck />
         Listo

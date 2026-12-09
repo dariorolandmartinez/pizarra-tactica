@@ -125,7 +125,7 @@ function TarjetaClip({
           {textoDuracion(clip.duracion)}
         </span>
         {clip.paradas.length > 0 && (
-          <span className="absolute top-2 left-2 rounded-md bg-amber-400 px-1.5 py-0.5 text-[11px] font-semibold text-slate-950">
+          <span className="absolute top-2 left-2 rounded-md bg-amber-400 px-1.5 py-0.5 text-[11px] font-semibold text-white">
             Con dibujos
           </span>
         )}
@@ -338,7 +338,7 @@ export function ModuloClips() {
               onClick={() => setFiltro(f.id)}
               className={`inline-flex min-h-10 items-center gap-1.5 rounded-xl px-3 text-[14px] font-semibold transition-colors ${
                 filtro === f.id
-                  ? "bg-amber-400 text-slate-950"
+                  ? "bg-amber-400 text-white"
                   : "bg-white/8 text-white/85 hover:bg-white/14"
               }`}
             >
@@ -475,7 +475,7 @@ export function ModuloClips() {
                 }}
                 className={`flex min-h-12 items-center gap-2 rounded-xl px-3 text-left text-[15px] ${
                   dialogo.clip.carpetaId === c.id
-                    ? "bg-amber-400 font-semibold text-slate-950"
+                    ? "bg-amber-400 font-semibold text-white"
                     : "bg-white/8 hover:bg-white/14"
                 }`}
               >

@@ -73,7 +73,7 @@ export function EnsenarEquipos({
               aria-checked={pincel === p.equipo}
               onClick={() => setPincel(p.equipo)}
               className={`inline-flex min-h-10 items-center gap-2 rounded-xl px-3 text-[14px] ${
-                pincel === p.equipo ? "bg-amber-400 font-semibold text-slate-950" : "bg-white/8"
+                pincel === p.equipo ? "bg-amber-400 font-semibold text-white" : "bg-white/8"
               }`}
             >
               <span
