@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { porDorsal } from "@/core/partidos/estadisticas";
+import { minutosPorJugador, type MinutosJugador } from "@/core/partidos/minutos";
 import type { Evento, Partido } from "@/core/partidos/partido";
 import { listarPartidos, todosLosEventos } from "@/storage/partidos";
 import { fechaCorta } from "./comun";
@@ -29,6 +30,34 @@ export function ModuloJugadores() {
   }
   const convocado = (dorsal: number) =>
     elegidos.filter((p) => p.convocatoria.some((c) => c.dorsal === dorsal)).length;
+  // Minutos y lo que pasó con cada uno en el campo (sumado en los partidos elegidos).
+  const minutos = new Map<number, MinutosJugador>();
+  for (const p of elegidos) {
+    for (const m of minutosPorJugador(
+      p,
+      eventos.filter((e) => e.partidoId === p.id),
+    )) {
+      const a = minutos.get(m.dorsal);
+      minutos.set(
+        m.dorsal,
+        a
+          ? {
+              ...a,
+              segundos: a.segundos + m.segundos,
+              golesFavor: a.golesFavor + m.golesFavor,
+              golesContra: a.golesContra + m.golesContra,
+              perdidas: a.perdidas + m.perdidas,
+              recuperaciones: a.recuperaciones + m.recuperaciones,
+              tirosFavor: a.tirosFavor + m.tirosFavor,
+              tirosContra: a.tirosContra + m.tirosContra,
+            }
+          : m,
+      );
+    }
+  }
+  const filasMinutos = [...minutos.values()]
+    .filter((m) => m.segundos > 0)
+    .sort((a, b) => b.segundos - a.segundos);
 
   return (
     <div
@@ -60,6 +89,51 @@ export function ModuloJugadores() {
             ))}
           </select>
         </label>
+        {filasMinutos.length > 0 && (
+          <section className="flex flex-col gap-2">
+            <h2 className="text-[16px] font-semibold">Minutos y con él en el campo</h2>
+            <p className="text-[13px] text-white/55">
+              Sale del 7 inicial y de los cambios (botón «Cambio»: sale el 5, entra el 12). Goles,
+              tiros, pérdidas y recuperaciones son del equipo mientras él jugaba.
+            </p>
+            <div className="overflow-x-auto rounded-2xl bg-white/5 p-3">
+              <table className="w-full min-w-[620px]" data-testid="tabla-minutos">
+                <thead>
+                  <tr className="text-[12px] tracking-wide text-white/50 uppercase">
+                    <th className="text-left font-semibold">Jugador</th>
+                    <th className="font-semibold">Minutos</th>
+                    <th className="font-semibold">Goles (+/−)</th>
+                    <th className="font-semibold">Tiros (+/−)</th>
+                    <th className="font-semibold">Pérdidas</th>
+                    <th className="font-semibold">Recup.</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {filasMinutos.map((m) => (
+                    <tr
+                      key={m.dorsal}
+                      className="border-t border-white/8 text-center text-[15px] tabular-nums"
+                    >
+                      <th scope="row" className="py-2 text-left font-semibold">
+                        #{m.dorsal}{" "}
+                        <span className="font-normal text-white/60">{nombre.get(m.dorsal)}</span>
+                      </th>
+                      <td>{Math.round(m.segundos / 60)}</td>
+                      <td>
+                        {m.golesFavor}–{m.golesContra}
+                      </td>
+                      <td>
+                        {m.tirosFavor}–{m.tirosContra}
+                      </td>
+                      <td>{m.perdidas}</td>
+                      <td>{m.recuperaciones}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </section>
+        )}
         {filas.length === 0 ? (
           <div className="rounded-3xl bg-white/5 p-8 text-center text-[15px] text-white/60">
             Aún no hay jugadas con dorsal. Al etiquetar, toca el dorsal en «Última jugada».

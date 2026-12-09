@@ -115,7 +115,11 @@ export function entenderPregunta(texto: string): Consulta {
   if (/\b(hacemos bien|puntos fuertes|fortaleza\w*|lo mejor|que funciona)\b/.test(t)) {
     return con("fuertes");
   }
-  if (/\b(patron\w*|se repite\w*|repetimos|repite|habito\w*|costumbre\w*)\b/.test(t)) {
+  if (
+    /\b(patron\w*|se repite\w*|repetimos|repite|habito\w*|costumbre\w*|de donde vienen|origen de los goles|antes de los goles|como nos marcan|como marcamos|segun el marcador|ganando|perdiendo el partido|empatando)\b/.test(
+      t,
+    )
+  ) {
     return con("patrones");
   }
   if (

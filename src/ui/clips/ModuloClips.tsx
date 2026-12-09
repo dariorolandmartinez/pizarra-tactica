@@ -21,6 +21,7 @@ import { haceCuanto } from "../fechas";
 import { IconoCarpeta, IconoDescargar, IconoMas, IconoMedia } from "../iconos";
 import { Modal } from "../Modal";
 import { ClipsConIA } from "./ClipsConIA";
+import { importarVideos } from "./importarVideos";
 import { descargarClip } from "./descargarClip";
 
 type Filtro = "todos" | "sin" | string;
@@ -237,6 +238,16 @@ export function ModuloClips() {
       f === "todos" ? true : f === "sin" ? c.carpetaId === null : c.carpetaId === f,
     ).length;
 
+  // Vídeos ya recortados (XbotGo, móvil…): a la carpeta que se está viendo, si hay una.
+  const importar = async (archivos: File[]) => {
+    const carpetaId = carpetaActual?.id ?? null;
+    const n = await importarVideos(archivos, { carpetaId }, (h, t) =>
+      setAviso(`Importando vídeos… ${h} de ${t}`),
+    );
+    setAviso(n === 1 ? "1 vídeo importado" : `${n} vídeos importados`);
+    await recargar();
+  };
+
   const abrir = async (clip: Clip) => {
     const video = await videoDeClip(clip.id);
     if (!video) {
@@ -283,6 +294,21 @@ export function ModuloClips() {
             <IconoCarpeta />
             Nueva carpeta
           </Boton>
+          <label className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-xl bg-white/8 px-3 text-[15px] font-semibold hover:bg-white/14">
+            Importar vídeos
+            <input
+              type="file"
+              accept="video/*"
+              multiple
+              className="hidden"
+              aria-label="Importar vídeos como clips"
+              onChange={(e) => {
+                const fs = [...(e.target.files ?? [])];
+                e.target.value = "";
+                if (fs.length) void importar(fs);
+              }}
+            />
+          </label>
           <SelectorMedia alError={setError}>
             {(abrirArchivo) => (
               <Boton variante="principal" onClick={abrirArchivo}>

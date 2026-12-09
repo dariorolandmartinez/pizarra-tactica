@@ -361,6 +361,17 @@ test("partidos: etiquetar en directo con la botonera, estadísticas, buscador y 
     .click();
   await page.getByRole("button", { name: /^Córner en contra/ }).click();
   await expect(page.getByTestId("marcador")).toHaveText("1–0");
+  // Cambio: sale el 5, entra el 2.
+  await page.getByRole("button", { name: /^Cambio/ }).click();
+  await ultima
+    .getByRole("group", { name: "Sale" })
+    .getByRole("button", { name: "5", exact: true })
+    .click();
+  await ultima
+    .getByRole("group", { name: "Entra" })
+    .getByRole("button", { name: "2", exact: true })
+    .click();
+  await expect(ultima).toContainText("sale el 5 · entra el 2");
 
   await page.getByRole("tab", { name: "Estadísticas" }).click();
   const est = page.getByTestId("estadisticas");
@@ -375,6 +386,7 @@ test("partidos: etiquetar en directo con la botonera, estadísticas, buscador y 
   // Sigue guardado al volver, y aparece en Jugadores.
   await page.goto("/#/jugadores");
   await expect(page.getByTestId("tabla-jugadores")).toContainText("#4");
+  await expect(page.getByTestId("tabla-minutos")).toContainText("#1");
   await expect(page.getByTestId("tabla-jugadores")).toContainText("#9");
   await page.goto("/#/partidos");
   await expect(page.getByTestId("tarjeta-partido")).toContainText("1–0");

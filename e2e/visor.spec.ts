@@ -484,6 +484,25 @@ test("la IA aprende: enseñarle los equipos, revisar sus jugadas y guardar su me
   await expect(memoria.getByRole("status")).toContainText("Memoria cargada");
 });
 
+test("añadir de golpe vídeos ya recortados (XbotGo) a los clips del partido", async ({ page }) => {
+  await page.goto("/#/partidos");
+  await page.getByRole("button", { name: "+ Nuevo partido" }).click();
+  await page.getByRole("textbox", { name: "Rival" }).fill("Armilla");
+  await page.getByRole("button", { name: "Crear y empezar" }).click();
+  await page.getByTestId("partido").waitFor();
+  await page.getByRole("tab", { name: /Jugadas y clips/ }).click();
+  const video = fs.readFileSync(path.join(MEDIOS, "clip.mp4"));
+  await page.getByLabel("Añadir vídeos de jugadas al partido").setInputFiles([
+    { name: "Gol min 12.mp4", mimeType: "video/mp4", buffer: video },
+    { name: "Ocasión min 20.mp4", mimeType: "video/mp4", buffer: video },
+  ]);
+  await expect(page.getByRole("status").filter({ hasText: "vídeos añadidos" })).toContainText(
+    "2 vídeos",
+  );
+  await expect(page.getByTestId("clip-partido")).toHaveCount(2);
+  await expect(page.getByTestId("clip-partido").first()).toContainText(/min/);
+});
+
 test("analizar con IA: carga el modelo, mira el vídeo y da su informe", async ({ page }) => {
   test.setTimeout(240000);
   await page.goto("/#/partidos");

@@ -23,7 +23,8 @@ export type TipoEvento =
   | "cornerRival"
   | "balonLargoRival"
   | "posesionNuestra"
-  | "posesionRival";
+  | "posesionRival"
+  | "cambio";
 
 export interface DefinicionEvento {
   readonly tipo: TipoEvento;
@@ -137,6 +138,7 @@ export const EVENTOS: Record<TipoEvento, DefinicionEvento> = {
     false,
     false,
   ),
+  cambio: d("cambio", "Cambio", "cambios", "nosotros", "X", null, false, false),
 };
 
 function d(
@@ -162,6 +164,7 @@ export const BOTONERA_NOSOTROS: readonly TipoEvento[] = [
   "recuperacion",
   "balonLargo",
   "salidaBalon",
+  "cambio",
 ];
 export const BOTONERA_RIVAL: readonly TipoEvento[] = [
   "golRival",
@@ -212,6 +215,8 @@ export interface Evento {
   readonly etiquetas?: readonly string[];
   /** Darío ha confirmado que esta jugada de la IA está bien (sirve para entrenarla). */
   readonly revision?: "bien";
+  /** En un cambio: el dorsal que entra (el que sale va en `dorsal`). */
+  readonly entra?: number;
 }
 
 export function crearPartido(

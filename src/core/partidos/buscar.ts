@@ -102,6 +102,7 @@ function tiposEn(t: string, lado: "nosotros" | "rival"): { tipos: TipoEvento[]; 
     lado === "rival" ? "balonLargoRival" : "balonLargo",
   );
   quitar(/\b(contraataques?|contras|transicion\w*|contragolpes?)\b/, "recuperacion");
+  quitar(/\b(cambios?|sustitucion\w*)\b/, "cambio");
   quitar(/\b(goles?|golazos?|marcados?)\b/, lado === "rival" ? "golRival" : "gol");
   quitar(/\b(paradas?|paradon\w*)\b/, "parada");
   if (/\b(tiros?|disparos?|remates?|chuts?|chutes?|ocasion\w*|llegadas?)\b/.test(r)) {

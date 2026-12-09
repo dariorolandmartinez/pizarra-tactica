@@ -257,6 +257,7 @@ describe("el buscador entiende frases libres", () => {
     });
     expect(f("pérdidas en los últimos 5 minutos").minutos).toEqual({ ultimos: 5 });
     expect(f("salidas de balón por banda").etiquetas).toEqual(["banda"]);
+    expect(f("cambios de la segunda parte")).toEqual({ tipos: ["cambio"], parte: 2 });
   });
 
   it("dice lo que no entiende y no confunde al rival con una etiqueta", () => {

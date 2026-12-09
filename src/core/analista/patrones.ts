@@ -10,6 +10,8 @@ export interface Patron {
   readonly jugadas: readonly Evento[];
 }
 
+import { patronesDeGoles } from "./goles";
+
 const TIROS_RIVAL: readonly TipoEvento[] = ["golRival", "parada", "tiroRivalFuera"];
 const TIROS: readonly TipoEvento[] = ["gol", "tiroPuerta", "tiroFuera"];
 
@@ -95,6 +97,8 @@ export function buscarPatrones(eventos: readonly Evento[], partido?: Partido): P
       jugadas: peligrosas,
     });
   }
+
+  patrones.push(...patronesDeGoles(eventos));
 
   const robosConTiro = seguidasDe(eventos, ["recuperacion"], TIROS, 20);
   if (robosConTiro.length >= 2) {

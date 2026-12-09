@@ -5,12 +5,14 @@ import type { AnalisisGuardado } from "@/core/analista/guardado";
 import { textoDuracion, type Clip } from "@/core/clips/clip";
 import type { Partido } from "@/core/partidos/partido";
 import { analisisDe, borrarAnalisis } from "@/storage/analisis";
-import { clipsDePartido, miniaturasDeClips, videoDeClip } from "@/storage/clips";
+import { carpetaPorNombre, clipsDePartido, miniaturasDeClips, videoDeClip } from "@/storage/clips";
 import { useCambiosPartido } from "@/store/cambiosPartido";
 import { useMedia } from "@/store/media";
 import { VistaRespuesta } from "../analista/AnalistaChat";
 import { Boton } from "../Boton";
 import { descargarClip } from "../clips/descargarClip";
+import { importarVideos } from "../clips/importarVideos";
+import { fechaCorta } from "./comun";
 import { haceCuanto } from "../fechas";
 import { navegar } from "../rutas";
 
@@ -54,6 +56,22 @@ export function AnalisisYClips({
     // eslint-disable-next-line react-hooks/set-state-in-effect
     void recargar();
   }, [media, recargar, version]);
+
+  // Vídeos ya recortados (las jugadas que crea XbotGo): se guardan tal cual como clips del partido.
+  const importar = async (archivos: File[]) => {
+    const carpeta = await carpetaPorNombre(`vs ${partido.rival} · ${fechaCorta(partido.fecha)}`);
+    const n = await importarVideos(
+      archivos,
+      { carpetaId: carpeta.id, partidoId: partido.id },
+      (h, t) => setEstado(`Añadiendo vídeos… ${h} de ${t}`),
+    );
+    setEstado(
+      n === 1
+        ? "1 vídeo añadido a los clips del partido"
+        : `${n} vídeos añadidos a los clips del partido`,
+    );
+    await recargar();
+  };
 
   const ver = async (c: Clip) => {
     const v = await videoDeClip(c.id);
@@ -123,6 +141,21 @@ export function AnalisisYClips({
             <h3 className="mr-auto text-[15px] font-semibold">
               Clips del partido ({clips.length})
             </h3>
+            <label className="inline-flex min-h-11 cursor-pointer items-center rounded-xl px-3 text-[14px] font-semibold hover:bg-white/10">
+              + Añadir vídeos (XbotGo…)
+              <input
+                type="file"
+                accept="video/*"
+                multiple
+                className="hidden"
+                aria-label="Añadir vídeos de jugadas al partido"
+                onChange={(e) => {
+                  const fs = [...(e.target.files ?? [])];
+                  e.target.value = "";
+                  if (fs.length) void importar(fs);
+                }}
+              />
+            </label>
             {clips.length > 0 && (
               <Boton
                 variante="fantasma"

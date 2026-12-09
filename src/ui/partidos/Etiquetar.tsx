@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { enCampoEn } from "@/core/partidos/minutos";
 import { describirEvento } from "@/core/partidos/estadisticas";
 import {
   BOTONERA_NOSOTROS,
@@ -427,6 +428,14 @@ export function Etiquetar({
               ]}
             />
           )}
+          {enEdicion.tipo === "cambio" && convocatoria.length > 0 && (
+            <SaleEntra
+              evento={enEdicion}
+              convocatoria={convocatoria}
+              enCampo={enCampoEn(partido, eventos, enEdicion.parte, enEdicion.t)}
+              alCambiar={alCambiar}
+            />
+          )}
           {def.conDorsal && convocatoria.length > 0 && (
             <div className="flex flex-wrap gap-1.5" role="group" aria-label="Dorsal">
               {convocatoria.map((c) => (
@@ -491,6 +500,64 @@ export function Etiquetar({
               ))}
           </ul>
         </section>
+      )}
+    </div>
+  );
+}
+
+/** En un cambio: quién sale (de los que están en el campo) y quién entra (del banquillo). */
+function SaleEntra({
+  evento,
+  convocatoria,
+  enCampo,
+  alCambiar,
+}: {
+  evento: Evento;
+  convocatoria: readonly { dorsal: number; nombre: string }[];
+  enCampo: ReadonlySet<number>;
+  alCambiar: (e: Evento) => void;
+}) {
+  const fila = (titulo: "Sale" | "Entra", lista: readonly { dorsal: number; nombre: string }[]) => {
+    const actual = titulo === "Sale" ? evento.dorsal : evento.entra;
+    const poner = (d: number) => {
+      const { dorsal, entra, ...resto } = evento;
+      const sale = titulo === "Sale" ? (actual === d ? undefined : d) : dorsal;
+      const ent = titulo === "Entra" ? (actual === d ? undefined : d) : entra;
+      alCambiar({
+        ...resto,
+        ...(sale !== undefined ? { dorsal: sale } : {}),
+        ...(ent !== undefined ? { entra: ent } : {}),
+      });
+    };
+    return (
+      <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label={titulo}>
+        <span className="w-12 text-[13px] text-white/60">{titulo}</span>
+        {lista.map((c) => (
+          <button
+            key={c.dorsal}
+            type="button"
+            aria-pressed={actual === c.dorsal}
+            title={c.nombre || undefined}
+            onClick={() => poner(c.dorsal)}
+            className={`h-11 min-w-11 rounded-xl px-2 text-[15px] font-semibold tabular-nums ${
+              actual === c.dorsal ? "bg-amber-400 text-slate-950" : "bg-white/10 hover:bg-white/20"
+            }`}
+          >
+            {c.dorsal}
+          </button>
+        ))}
+      </div>
+    );
+  };
+  return (
+    <div className="flex flex-col gap-1.5">
+      {fila(
+        "Sale",
+        convocatoria.filter((c) => enCampo.has(c.dorsal)),
+      )}
+      {fila(
+        "Entra",
+        convocatoria.filter((c) => !enCampo.has(c.dorsal)),
       )}
     </div>
   );

@@ -272,6 +272,11 @@ export function porDorsal(eventos: readonly Evento[]): FilaJugador[] {
 /** «1ª 12:05 · Pérdida · campo propio · #7». */
 export function describirEvento(e: Evento): string {
   const partes = [`${e.parte}ª ${minuto(e.t)}`, EVENTOS[e.tipo].nombre];
+  if (e.tipo === "cambio") {
+    if (e.dorsal !== undefined) partes.push(`sale el ${e.dorsal}`);
+    if (e.entra !== undefined) partes.push(`entra el ${e.entra}`);
+    return partes.join(" · ");
+  }
   if (e.zona) partes.push(e.zona === "propio" ? "campo propio" : "campo rival");
   if (e.dorsal !== undefined) partes.push(`#${e.dorsal}`);
   return partes.join(" · ");

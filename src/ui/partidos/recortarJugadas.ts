@@ -3,7 +3,7 @@ import type { Evento } from "@/core/partidos/partido";
 import { guardarVideoJugada } from "@/storage/partidos";
 
 /** Las jugadas que tienen clip (las de posesión solo sirven para las estadísticas). */
-export const esJugada = (e: Evento) => !e.tipo.startsWith("posesion");
+export const esJugada = (e: Evento) => !e.tipo.startsWith("posesion") && e.tipo !== "cambio";
 
 /**
  * Recorta y guarda el clip de cada jugada (8 s antes y 4 s después), copiando el vídeo sin
