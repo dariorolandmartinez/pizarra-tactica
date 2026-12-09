@@ -34,7 +34,6 @@ import { instalarBloqueoGestos } from "@/input/bloqueoGestos";
 import { accionDeTecla, empujonEnMetros } from "@/input/teclado";
 import EditorKonva from "@/render/EditorKonva";
 import { crearPintorVideo, exportarImagen, tamanoParaVista } from "@/render/pintarPizarra";
-import { COLORES } from "@/render/pintores";
 import { cajaTexto } from "@/render/pintoresPizarra";
 import { iniciarAutoguardado } from "@/storage/autoguardado";
 import { useExportacion } from "@/store/exportacion";
@@ -257,7 +256,7 @@ export default function EditorApp({ id }: { id: string }) {
     <div
       ref={refContenedor}
       className="fixed inset-0 overflow-hidden touch-none select-none"
-      style={{ background: COLORES.exterior }}
+      style={{ background: "#0e1116" }}
       data-testid="editor"
     >
       {cargada && ancho > 0 && alto > 0 ? (
@@ -315,13 +314,13 @@ export default function EditorApp({ id }: { id: string }) {
         {aviso && (
           <div
             role="status"
-            className="pointer-events-auto flex items-center gap-2 rounded-full bg-emerald-500 py-1 pr-1 pl-4 text-[14px] font-semibold text-slate-950 shadow-lg"
+            className="pointer-events-auto flex items-center gap-2 rounded-full bg-slate-800/95 text-white ring-1 ring-white/15 backdrop-blur py-1 pr-1 pl-4 text-[14px] font-semibold shadow-lg"
           >
             <span className="py-1.5">{aviso.texto}</span>
             {aviso.deshacer && (
               <button
                 type="button"
-                className="h-9 rounded-full bg-slate-950/15 px-3 active:bg-slate-950/25"
+                className="h-9 rounded-full bg-white/10 px-3 hover:bg-white/15 active:bg-white/20"
                 onClick={() => {
                   usePizarra.getState().deshacer();
                   setAviso(null);

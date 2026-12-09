@@ -62,7 +62,7 @@ export function IconoFlecha({
   tam?: number;
 }) {
   const pintar: Pintor = (ctx, t) => {
-    ctx.fillStyle = "#2e8b3a";
+    ctx.fillStyle = "#2c5a3b";
     ctx.beginPath();
     ctx.roundRect(0, 0, t, t, 6);
     ctx.fill();
@@ -80,7 +80,7 @@ export function IconoFlecha({
 }
 
 function fondoCesped(ctx: CanvasRenderingContext2D, t: number) {
-  ctx.fillStyle = "#2e8b3a";
+  ctx.fillStyle = "#2c5a3b";
   ctx.beginPath();
   ctx.roundRect(0, 0, t, t, 6);
   ctx.fill();

@@ -18,11 +18,12 @@ export const RADIO_BALON_M = 0.75;
 /** Diámetro mínimo en píxeles de la zona táctil de una ficha (objetivo de 44 px o más). */
 export const OBJETIVO_TACTIL_PX = 48;
 
+/** Césped «sobrio» (Darío, 9-dic-2026): verde apagado, franjas suaves, líneas nítidas. */
 export const COLORES = {
-  exterior: "#1f6b2c",
-  cesped: "#2e8b3a",
-  franja: "#2a7f35",
-  linea: "rgba(255,255,255,0.92)",
+  exterior: "#23432f",
+  cesped: "#2c5a3b",
+  franja: "#295436",
+  linea: "rgba(255,255,255,0.86)",
   red: "rgba(255,255,255,0.18)",
 } as const;
 

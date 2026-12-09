@@ -9,7 +9,7 @@ import {
   type Trazo,
 } from "@/core/geometry/flechas";
 import type { Vec2 } from "@/core/geometry/vec";
-import { ELEMENTOS, colorTextoSobre } from "@/core/model/elementos";
+import { ELEMENTOS, colorTextoSobre, tonoVisible } from "@/core/model/elementos";
 import {
   puntasPorDefecto,
   type Elemento,
@@ -104,20 +104,20 @@ export function pintarElemento(
     case "balon":
       return pintarBalon(ctx, w / 2, pxPorMetro);
     case "cono":
-      return pintarCono(ctx, w, h, e.color, pxPorMetro);
+      return pintarCono(ctx, w, h, tonoVisible(e.color), pxPorMetro);
     case "pica":
-      return pintarPica(ctx, w, h, e.color, pxPorMetro);
+      return pintarPica(ctx, w, h, tonoVisible(e.color), pxPorMetro);
     case "escalera":
-      return pintarEscalera(ctx, w, h, e.color, pxPorMetro);
+      return pintarEscalera(ctx, w, h, tonoVisible(e.color), pxPorMetro);
     case "porteria":
     case "miniPorteria":
-      return pintarPorteria(ctx, w, h, e.color, pxPorMetro);
+      return pintarPorteria(ctx, w, h, tonoVisible(e.color), pxPorMetro);
     case "valla":
-      return pintarValla(ctx, w, h, e.color, pxPorMetro);
+      return pintarValla(ctx, w, h, tonoVisible(e.color), pxPorMetro);
     case "aro":
-      return pintarAro(ctx, w / 2, e.color, pxPorMetro);
+      return pintarAro(ctx, w / 2, tonoVisible(e.color), pxPorMetro);
     case "muneco":
-      return pintarMuneco(ctx, w, h, e.color, pxPorMetro);
+      return pintarMuneco(ctx, w, h, tonoVisible(e.color), pxPorMetro);
   }
 }
 
@@ -129,7 +129,8 @@ function pintarJugador(
   perfil: number | null,
 ): void {
   sombra(ctx, r * 0.1, r * 0.18, r, r);
-  const claroFondo = colorTextoSobre(e.color) === "#111827";
+  const color = tonoVisible(e.color);
+  const claroFondo = colorTextoSobre(color) === "#111827";
   if (perfil !== null) {
     // Marca de perfil: una punta que sale de la ficha hacia donde mira el jugador.
     ctx.save();
@@ -148,15 +149,15 @@ function pintarJugador(
   }
   ctx.beginPath();
   ctx.arc(0, 0, r, 0, Math.PI * 2);
-  ctx.fillStyle = e.color;
+  ctx.fillStyle = color;
   ctx.fill();
-  const claro = colorTextoSobre(e.color) === "#111827";
-  ctx.lineWidth = grosor(r * 0.12, px);
-  ctx.strokeStyle = claro ? "rgba(17,24,39,0.85)" : "#ffffff";
+  const claro = claroFondo;
+  ctx.lineWidth = grosor(r * 0.09, px);
+  ctx.strokeStyle = claro ? "rgba(17,24,39,0.7)" : "rgba(255,255,255,0.92)";
   ctx.stroke();
   if (e.dorsal) {
-    const tam = e.dorsal.length > 2 ? r * 0.85 : r * 1.15;
-    textoPx(ctx, e.dorsal, 0, 0, tam, px, colorTextoSobre(e.color), null);
+    const tam = e.dorsal.length > 2 ? r * 0.8 : r * 1.05;
+    textoPx(ctx, e.dorsal, 0, 0, tam, px, colorTextoSobre(color), null);
   }
   if (e.nombre) {
     textoPx(ctx, e.nombre, 0, r * 1.75, r * 0.75, px, "#ffffff", "rgba(0,0,0,0.75)", 600);

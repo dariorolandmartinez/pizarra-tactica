@@ -31,7 +31,7 @@ import {
   type PlanAsistente,
 } from "@/core/asistente/plan";
 import { camaraEditor, orientacionEfectiva, rectVisible } from "@/core/geometry/camaraEditor";
-import { PALETA } from "@/core/model/elementos";
+import { PALETA, tonoVisible } from "@/core/model/elementos";
 import { estaVacia } from "@/core/model/operaciones";
 import { escuchar, vozDisponible } from "@/input/voz";
 import { pintarPizarra } from "@/render/pintarPizarra";
@@ -204,7 +204,7 @@ function SeccionLibre({
                   type="button"
                   aria-label={`Cambiar color: ${textoGrupo(g)}`}
                   className="h-9 w-9 shrink-0 rounded-full ring-1 ring-white/40"
-                  style={{ background: color }}
+                  style={{ background: tonoVisible(color) }}
                   onClick={() => {
                     const k = PALETA.findIndex((c) => c === color.toLowerCase());
                     cambiarGrupo(i, { ...g, color: PALETA[(k + 1) % PALETA.length]! });
@@ -382,7 +382,7 @@ export function DialogoAsistente({
               aria-pressed={e.color === c}
               onClick={() => cambiarEquipo(eq, { color: c })}
               className={`h-9 w-9 rounded-full ring-white/30 ${e.color === c ? "ring-4 ring-amber-400" : "ring-1"}`}
-              style={{ background: c }}
+              style={{ background: tonoVisible(c) }}
             />
           ))}
         </div>

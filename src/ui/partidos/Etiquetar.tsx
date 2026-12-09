@@ -260,7 +260,7 @@ export function Etiquetar({
                   onPause={() => setReproduciendo(false)}
                 />
                 {aviso && (
-                  <span className="pointer-events-none absolute top-2 left-1/2 -translate-x-1/2 rounded-full bg-emerald-500 px-3 py-1 text-[13px] font-semibold text-slate-950">
+                  <span className="pointer-events-none absolute top-2 left-1/2 -translate-x-1/2 rounded-full bg-slate-800/95 text-white ring-1 ring-white/15 backdrop-blur px-3 py-1 text-[13px] font-semibold">
                     {aviso}
                   </span>
                 )}
@@ -362,7 +362,7 @@ export function Etiquetar({
             </Boton>
           )}
           {aviso && (
-            <span className="rounded-full bg-emerald-500 px-3 py-1 text-[13px] font-semibold text-slate-950">
+            <span className="rounded-full bg-slate-800/95 text-white ring-1 ring-white/15 backdrop-blur px-3 py-1 text-[13px] font-semibold">
               {aviso}
             </span>
           )}

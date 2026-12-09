@@ -166,6 +166,29 @@ function canal(hex: string, i: number): number {
 }
 
 /** Texto oscuro sobre colores claros y blanco sobre colores oscuros (contraste WCAG). */
+/**
+ * Tono con que se pinta un color de la paleta: algo más profundo y menos chillón (aspecto
+ * profesional, Darío 9-dic-2026). Se aplica al dibujar; lo guardado sigue con el color original.
+ */
+const TONOS: Readonly<Record<string, string>> = {
+  "#1d4ed8": "#2a4c9f",
+  "#3b82f6": "#3a68b8",
+  "#0ea5e9": "#2f86b8",
+  "#dc2626": "#b3262e",
+  "#ef4444": "#c03a40",
+  "#f97316": "#cf632b",
+  "#facc15": "#ddb22a",
+  "#16a34a": "#24804b",
+  "#a855f7": "#7d53c2",
+  "#ec4899": "#bd4b80",
+  "#111827": "#1b2029",
+  "#ffffff": "#f2f3f5",
+};
+
+export function tonoVisible(hex: string): string {
+  return TONOS[hex.toLowerCase()] ?? hex;
+}
+
 export function colorTextoSobre(hex: string): "#111827" | "#ffffff" {
   if (!/^#[0-9a-f]{6}$/i.test(hex)) return "#ffffff";
   const l = 0.2126 * canal(hex, 0) + 0.7152 * canal(hex, 1) + 0.0722 * canal(hex, 2);

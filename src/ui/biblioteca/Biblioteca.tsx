@@ -55,7 +55,7 @@ function Tarjeta({
         className="flex flex-1 flex-col text-left focus-visible:outline-2 focus-visible:outline-amber-300"
         aria-label={`Abrir ${e.nombre}`}
       >
-        <div className="aspect-[16/10] w-full bg-[#1f6b2c]">
+        <div className="aspect-[16/10] w-full bg-[#23432f]">
           {miniatura ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img src={miniatura} alt="" className="h-full w-full object-cover" draggable={false} />

@@ -577,7 +577,7 @@ function Visor({ media }: { media: MediaAbierta }) {
         {aviso && (
           <div
             role="status"
-            className="pointer-events-none absolute top-3 left-1/2 -translate-x-1/2 rounded-full bg-emerald-500 px-4 py-2 text-[14px] font-semibold text-slate-950 shadow-lg"
+            className="pointer-events-none absolute top-3 left-1/2 -translate-x-1/2 rounded-full bg-slate-800/95 text-white ring-1 ring-white/15 backdrop-blur px-4 py-2 text-[14px] font-semibold shadow-lg"
           >
             {aviso}
           </div>

@@ -1,7 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { PALETA } from "@/core/model/elementos";
+import { PALETA, tonoVisible } from "@/core/model/elementos";
 
 /** Piezas pequeñas compartidas por las pantallas de partidos. */
 
@@ -78,7 +78,7 @@ export function SelectorColor({
           aria-pressed={valor === c}
           onClick={() => alCambiar(c)}
           className={`h-8 w-8 rounded-full ${valor === c ? "ring-4 ring-amber-400" : "ring-1 ring-white/30"}`}
-          style={{ background: c }}
+          style={{ background: tonoVisible(c) }}
         />
       ))}
     </div>

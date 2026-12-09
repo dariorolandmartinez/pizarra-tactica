@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
-import { ELEMENTOS, PALETA } from "@/core/model/elementos";
+import { ELEMENTOS, PALETA, tonoVisible } from "@/core/model/elementos";
 import {
   actualizarElemento,
   actualizarFlecha,
@@ -237,7 +237,7 @@ export function PanelSeleccion({ alEditarTexto }: { alEditarTexto: (id: string) 
               className={`h-9 w-9 shrink-0 rounded-full ring-2 ring-offset-2 ring-offset-slate-950 ${
                 o.obj.color.toLowerCase() === c ? "ring-amber-400" : "ring-white/20"
               }`}
-              style={{ background: c }}
+              style={{ background: tonoVisible(c) }}
             />
           ))}
         </div>

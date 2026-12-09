@@ -496,8 +496,14 @@ siempre. Portátil: V, A, P, espacio, Ctrl+Z / Ctrl+Shift+Z, rueda para zoom.
   `app/globals.css` (`@theme`) la paleta `amber` de Tailwind se redefine como un rojo apagado
   (400 = #b0333b para botones, 300 = #cc5860 al pasar, 200 = #e6b4b8 para textos resaltados), el
   fondo pasa de verde a gris casi negro (`bg-fondo` = #0e1116) y las esquinas son algo más rectas
-  (xl/2xl/3xl más pequeños). Sobre el acento, texto blanco (antes oscuro). El césped de la
-  pizarra y las miniaturas siguen verdes. Para cambiar el acento: solo `@theme`.
+  (xl/2xl/3xl más pequeños). Sobre el acento, texto blanco (antes oscuro). Para cambiar el
+  acento: solo `@theme`.
+  - Pizarra (eligió «fondo oscuro alrededor, fichas más profesionales, avisos sobrios» y césped
+    «sobrio»): `COLORES` en `render/pintores` = verde apagado (#2c5a3b, franjas #295436, borde
+    #23432f, líneas al 86 %); alrededor del lienzo, el fondo de la app. Las fichas y el material se
+    pintan con `tonoVisible(color)` (`core/model/elementos`): tonos más profundos de la paleta
+    (azul #2a4c9f, rojo #b3262e, comodín #ddb22a…) sin cambiar lo guardado; borde más fino y
+    dorsal algo menor. Las muestras de color usan el mismo tono. Avisos en gris oscuro, no verde.
 - **Cámaras de Darío:** XbotGo Chameleon (soporte que gira el móvil siguiendo la jugada) y más
   adelante una Falcon, en campo de F7. Con cámara que se mueve, las posiciones exactas en el campo
   son mucho más difíciles: priorizar etiquetado manual/en directo y visión artificial como ayuda.
