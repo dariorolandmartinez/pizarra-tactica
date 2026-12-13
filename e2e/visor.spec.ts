@@ -375,6 +375,79 @@ test("buscador con frases: «pérdidas en campo contrario» y «con paredes» nu
   await expect(page.getByTestId("cuenta-jugadas")).toHaveText("1 jugada encontrada");
 });
 
+test("posibles córners y tiros: la IA los propone, se confirman o se descartan y se entrena", async ({
+  page,
+}) => {
+  await page.goto("/#/partidos");
+  await page.getByRole("button", { name: "+ Nuevo partido" }).click();
+  await page.getByRole("textbox", { name: "Rival" }).fill("Posibles");
+  await page.getByRole("button", { name: "Crear y empezar" }).click();
+  await page.getByTestId("partido").waitFor();
+  const id = decodeURIComponent(page.url().split("#/partidos/")[1] ?? "");
+  // 4 minutos «vistos»: jugadores repartidos y, en el minuto 2, todos juntos (como en un córner).
+  await page.evaluate(async (partidoId) => {
+    const fotogramas: unknown[] = [];
+    for (let i = 0; i < 240 * 3; i++) {
+      const t = i / 3;
+      const juntos = t > 114 && t < 122;
+      const xs = juntos ? [0.8, 0.81, 0.82, 0.83] : [0.1, 0.3, 0.5, 0.7, 0.9, 0.2 + (i % 7) * 0.1];
+      fotogramas.push({
+        t,
+        balon: null,
+        foco: { x: 0.5, y: 0.5 },
+        giro: 0,
+        personas: xs.map((x) => ({ x, y: 0.4, ancho: 0.02, alto: 0.06, color: null })),
+      });
+    }
+    const bd = await new Promise<IDBDatabase>((res, rej) => {
+      const r = indexedDB.open("pizarra-tactica");
+      r.onsuccess = () => res(r.result);
+      r.onerror = () => rej(r.error);
+    });
+    await new Promise<void>((res, rej) => {
+      const tx = bd.transaction("vision", "readwrite");
+      tx.objectStore("vision").put({
+        id: `${partidoId}|1`,
+        partidoId,
+        parte: 1,
+        duracion: 240,
+        fotogramas,
+        recortes: [],
+      });
+      tx.oncomplete = () => res();
+      tx.onerror = () => rej(tx.error);
+    });
+    bd.close();
+  }, id);
+  await page.reload();
+  const panel = page.getByTestId("posibles-jugadas");
+  await expect(panel).toBeVisible();
+  const posibles = panel.getByTestId("posible");
+  const n = await posibles.count();
+  expect(n).toBeGreaterThanOrEqual(2);
+  // Un córner: «Nuestro» lo apunta como córner a favor y deja de proponerse.
+  const corner = posibles.filter({ hasText: "¿Córner?" }).first();
+  await corner.getByRole("button", { name: "Nuestro" }).click();
+  await expect(posibles).toHaveCount(n - 1);
+  // Un tiro que no lo era: «No es».
+  await posibles
+    .filter({ hasText: "¿Tiro?" })
+    .first()
+    .getByRole("button", { name: "No es" })
+    .click();
+  await expect(posibles).toHaveCount(n - 2);
+  await page.getByRole("tab", { name: /Estadísticas/ }).click();
+  await expect(page.getByTestId("partido")).toContainText(/Córners?/);
+  await page.getByRole("tab", { name: "Vídeo" }).click();
+  await panel.getByRole("button", { name: "Entrenar con tus marcas" }).click();
+  await expect(panel.getByRole("status")).toContainText(
+    "Entrenada con lo que has marcado aquí: 1 córner, 0 tiros y 0 goles",
+  );
+  // Al volver a abrir, lo descartado sigue sin proponerse.
+  await page.reload();
+  await expect(page.getByTestId("posibles-jugadas").getByTestId("posible")).toHaveCount(n - 2);
+});
+
 test("la IA aprende: enseñarle los equipos, revisar sus jugadas y guardar su memoria", async ({
   page,
 }) => {

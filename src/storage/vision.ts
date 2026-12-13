@@ -1,7 +1,9 @@
 import type { Descartada } from "@/core/vision/entrenar";
 import type { EjemploEquipo } from "@/core/vision/equipos";
 import type { VisionParte } from "@/core/vision/interpretar";
-import type { MemoriaIA } from "@/core/vision/memoria";
+import { leerModeloPosibles, type MemoriaIA } from "@/core/vision/memoria";
+import { MODELO_INICIAL } from "@/core/vision/modeloInicial";
+import type { ModeloPosibles } from "@/core/vision/posibles";
 import type { AjustesPosesion } from "@/core/vision/posesion";
 import { bd } from "./db";
 
@@ -71,14 +73,37 @@ export async function guardarAjustesAprendidos(a: AjustesPosesion): Promise<void
 
 /** Toda la memoria de la IA (para guardarla en un archivo). */
 export async function memoriaActual(ahora: number): Promise<MemoriaIA> {
-  const [e, a] = await Promise.all([bd().ajustes.get(CLAVE_MEMORIA), ajustesAprendidos()]);
+  const [e, a, p] = await Promise.all([
+    bd().ajustes.get(CLAVE_MEMORIA),
+    ajustesAprendidos(),
+    bd().ajustes.get(CLAVE_POSIBLES),
+  ]);
+  const posibles = leerModeloPosibles(p?.valor);
   return {
     tipo: "memoria-ia-pizarra",
     version: 1,
     creada: ahora,
     equipos: (e?.valor ?? {}) as MemoriaEquipos,
     ajustes: a,
+    ...(posibles ? { posibles } : {}),
   };
+}
+
+const CLAVE_POSIBLES = "memoria-posibles";
+
+/** Lo aprendido para proponer córners, tiros y goles (al principio, lo de su primer partido). */
+export async function modeloPosibles(): Promise<ModeloPosibles> {
+  const r = await bd().ajustes.get(CLAVE_POSIBLES);
+  return leerModeloPosibles(r?.valor) ?? MODELO_INICIAL;
+}
+
+export async function guardarModeloPosibles(m: ModeloPosibles): Promise<void> {
+  await bd().ajustes.put({ clave: CLAVE_POSIBLES, valor: m });
+}
+
+/** Lo visto de todos los partidos de este dispositivo (para entrenar con todo). */
+export async function todasLasVisiones(): Promise<VisionParte[]> {
+  return bd().vision.toArray();
 }
 
 /** Carga la memoria de un archivo (se une con la que ya hay). */
@@ -86,4 +111,5 @@ export async function cargarMemoria(m: MemoriaIA): Promise<void> {
   const b = bd();
   await b.ajustes.put({ clave: CLAVE_MEMORIA, valor: m.equipos });
   if (m.ajustes) await b.ajustes.put({ clave: CLAVE_AJUSTES, valor: m.ajustes });
+  if (m.posibles) await b.ajustes.put({ clave: CLAVE_POSIBLES, valor: m.posibles });
 }

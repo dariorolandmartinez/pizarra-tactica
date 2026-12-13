@@ -1,5 +1,6 @@
 import type { EjemploEquipo } from "./equipos";
 import type { AjustesPosesion } from "./posesion";
+import { N_RASGOS, TIPOS_POSIBLES, VENTANAS, type ModeloPosibles } from "./posibles";
 
 /**
  * La «memoria» de la IA: lo que ha aprendido de Darío (jugadores de cada equipo por camisetas y
@@ -12,6 +13,21 @@ export interface MemoriaIA {
   readonly creada: number;
   readonly equipos: Readonly<Record<string, readonly EjemploEquipo[]>>;
   readonly ajustes: AjustesPosesion | null;
+  /** Lo aprendido para proponer córners, tiros y goles (si ya se entrenó). */
+  readonly posibles?: ModeloPosibles;
+}
+
+/** Un modelo de «posibles» bien formado (o null). */
+export function leerModeloPosibles(d: unknown): ModeloPosibles | null {
+  const m = d as Partial<ModeloPosibles> | null | undefined;
+  if (!m || m.version !== 1 || !m.pesos || !m.ejemplos) return null;
+  const largo = N_RASGOS * VENTANAS.length;
+  for (const g of TIPOS_POSIBLES) {
+    const p = m.pesos[g];
+    if (!p || !esNumero(p.b) || !Array.isArray(p.w) || p.w.length !== largo) return null;
+    if (!p.w.every(esNumero) || !esNumero(m.ejemplos[g])) return null;
+  }
+  return m as ModeloPosibles;
 }
 
 const esNumero = (x: unknown): x is number => typeof x === "number" && Number.isFinite(x);
@@ -53,12 +69,14 @@ export function leerMemoria(texto: string): MemoriaIA | null {
     a && esNumero(a.hueco) && esNumero(a.minimo) && esNumero(a.radioFoco) && esNumero(a.vecinos)
       ? { hueco: a.hueco, minimo: a.minimo, radioFoco: a.radioFoco, vecinos: a.vecinos }
       : null;
+  const posibles = leerModeloPosibles(m.posibles);
   return {
     tipo: "memoria-ia-pizarra",
     version: 1,
     creada: esNumero(m.creada) ? m.creada : 0,
     equipos,
     ajustes,
+    ...(posibles ? { posibles } : {}),
   };
 }
 
@@ -68,5 +86,8 @@ export function unirMemoria(actual: MemoriaIA, archivo: MemoriaIA): MemoriaIA {
     ...actual,
     equipos: { ...actual.equipos, ...archivo.equipos },
     ajustes: archivo.ajustes ?? actual.ajustes,
+    ...((archivo.posibles ?? actual.posibles)
+      ? { posibles: archivo.posibles ?? actual.posibles }
+      : {}),
   };
 }

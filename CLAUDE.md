@@ -580,6 +580,23 @@ siempre. Portátil: V, A, P, espacio, Ctrl+Z / Ctrl+Shift+Z, rueda para zoom.
   sale de lo que la app ya ve (personas por fotograma: pocos visibles y muy juntos, de −6 a
   +2 s): se puede meter sin el sonido. Siguiente paso acordado con Darío: meterlo en la app como
   «posibles córners» (y tiros/goles en pruebas) con ✓/× que lo entrenen partido a partido.
+- **«Posibles córners y tiros» en la app (13-dic-2026, Darío: «lo que quieras hacemos para ir
+  entrenándola»):** `core/vision/posibles` = 6 rasgos por fotograma de lo que la app ya guarda
+  (personas, amontonadas en 12 % del ancho, dispersión, altura de los pies, balón arriba, giro
+  entre fotogramas) × 8 ventanas de −20 a +45 s, normalizados en cada parte; regresión logística
+  por tipo (córner, tiro, gol). `MODELO_INICIAL` (`modeloInicial.ts`) sale de su partido vs
+  Maracena (generado fuera con los mismos rasgos; en la app da 5/6 y 5/7 córners en esas
+  partes, examen cruzado ~4/13 córners y ~7/35 tiros). `proponer` saca por parte 0,34 córners y
+  0,45 tiros por minuto (los goles no se proponen: 0/8), separados 20 s, sin los ya marcados ni
+  descartados (±10 s). UI `ui/partidos/PosiblesJugadas` en «Analizar con IA» (pestaña Vídeo):
+  «1ª 12:34 · ¿Córner?» con Ver (tramo del vídeo de la parte), Nuestro/Suyo (tiro: A puerta /
+  Fuera / Suyo a puerta / Suyo fuera) = crea la jugada como marcada a mano, y «No es» =
+  `anotarDescartada`. «Entrenar con tus marcas»: `entrenarTipo` con lo visto de todos los
+  partidos del dispositivo (`todasLasVisiones`), solo partes con alguna marca de ese tipo;
+  parte del modelo actual y no se aleja mucho (ancla); descartes ×3. Se guarda en `ajustes`
+  «memoria-posibles» (viaja con Google y en el archivo de memoria, campo `posibles`). Darío
+  avisa de que la grabación fue mala (cámara baja; la XbotGo se iba al balón del partido de
+  atrás): el modelo inicial se irá corrigiendo con sus partidos nuevos.
 - **Cámaras de Darío:** XbotGo Chameleon (soporte que gira el móvil siguiendo la jugada) y más
   adelante una Falcon, en campo de F7. Con cámara que se mueve, las posiciones exactas en el campo
   son mucho más difíciles: priorizar etiquetado manual/en directo y visión artificial como ayuda.

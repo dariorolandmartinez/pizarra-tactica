@@ -31,6 +31,7 @@ import {
 import { AJUSTES_POR_DEFECTO, type AjustesPosesion } from "@/core/vision/posesion";
 import { useVideosPartido } from "@/store/videosPartido";
 import { unirLoVisto, type VistoDeUnVideo } from "@/core/vision/unir";
+import { PosiblesJugadas } from "./PosiblesJugadas";
 import type { Calidad } from "@/vision/analizarVideo";
 import { mantenerPantallaEncendida } from "@/export/guardar";
 import { useCambiosPartido } from "@/store/cambiosPartido";
@@ -147,12 +148,15 @@ export function AnalisisIA({
   alResultado,
   alActualizarPartido,
   alVerResultados,
+  alAnadir,
 }: {
   partido: Partido;
   eventos: readonly Evento[];
   alResultado: (parte: Parte, nuevos: Evento[], duracion: number) => void;
   alActualizarPartido: (p: Partido) => void;
   alVerResultados: (donde: "estadisticas" | "jugadas") => void;
+  /** Una jugada confirmada de las que propone la IA (cuenta como marcada a mano). */
+  alAnadir: (e: Evento) => void;
 }) {
   const videos = useVideosPartido((s) => s.videos);
   const delPartido = useVideosPartido((s) => s.partidoId === partido.id);
@@ -549,6 +553,12 @@ export function AnalisisIA({
           <Boton onClick={() => void entrenar()}>Entrenar con mis revisiones</Boton>
         </div>
       )}
+      <PosiblesJugadas
+        partido={partido}
+        visiones={visiones}
+        eventos={eventos}
+        alAnadir={alAnadir}
+      />
       {ensenando && (
         <EnsenarEquipos
           visiones={visiones}

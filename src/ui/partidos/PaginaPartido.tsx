@@ -165,6 +165,7 @@ export function PaginaPartido({ id }: { id: string }) {
             eventos={eventos}
             alActualizarPartido={actualizarPartido}
             alVerResultados={setVista}
+            alAnadir={anadir}
             alResultado={(p, nuevos, duracion) => {
               setEventos((xs) => [
                 ...xs.filter((e) => !(e.fuente === "ia" && e.parte === p)),
