@@ -562,6 +562,17 @@ siempre. Portátil: V, A, P, espacio, Ctrl+Z / Ctrl+Shift+Z, rueda para zoom.
   «posibles córners/goles/tiros» aprendiendo de lo que él marca en partidos analizados con IA
   (lo visto + sus marcas = ejemplos; `vision` no viaja con Google, entrenar en el mismo PC) y él
   confirme ✓/×. Hace falta un partido suyo marcado entero para construirlo y medir aciertos.
+- **Primer entrenamiento con un partido real (13-dic-2026, vs Maracena, F7, XbotGo):** 1ª parte
+  en 2 archivos (IMG_6487 30:00 + IMG_6488 8:23) y 2ª en uno (38:12), 1280×720; su equipo =
+  rayas rojas y blancas. Cámara baja en la banda, jugadores pequeños, gente delante y otros
+  partidos al fondo. Marcó solo la 1ª parte (goles 3+1, córners 2+4, tiros 19). Los vídeos y
+  las marcas NO se suben al repo (menores); se trabajó en el scratchpad con un extractor en
+  Python (MediaPipe Lite0 + trozos, ~40 s por minuto de vídeo frente a ~9 min en el Chromium sin
+  GPU) y el sonido (volumen, banda del silbato). Pistas: córner = jugadores juntos (dispersión
+  −1,7 σ); gol = volumen alto + mucho movimiento antes + se separan después; tiro = volumen alto
+  antes. Detector sencillo (medido en la misma 1ª parte, optimista): tiros 10/19 encontrados
+  proponiendo 19 (47 % aciertan); córners 3/6 proponiendo 12; goles 2/4 proponiendo 8. Falta
+  probarlo en la 2ª parte (que la marque) antes de meterlo en la app como «posibles …» con ✓/×.
 - **Cámaras de Darío:** XbotGo Chameleon (soporte que gira el móvil siguiendo la jugada) y más
   adelante una Falcon, en campo de F7. Con cámara que se mueve, las posiciones exactas en el campo
   son mucho más difíciles: priorizar etiquetado manual/en directo y visión artificial como ayuda.
