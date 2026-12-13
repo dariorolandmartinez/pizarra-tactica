@@ -87,6 +87,41 @@ describe("estadísticas", () => {
     expect(r.paradas).toBe(1);
   });
 
+  it("un partido entero: tiros a puerta y fuera, córners y goles de los dos, por partes", () => {
+    // 1ª parte en dos vídeos de 15 min: lo marcado en el segundo vídeo va del minuto 15 al 30.
+    const partidoCompleto = [
+      ev(1, 100, "tiroPuerta", undefined, 9),
+      ev(1, 300, "tiroFuera", undefined, 10),
+      ev(1, 400, "corner"),
+      ev(1, 950, "gol", undefined, 9),
+      ev(1, 1200, "corner"),
+      ev(1, 1300, "tiroRivalFuera"),
+      ev(1, 1700, "parada", undefined, 1),
+      ev(2, 200, "cornerRival"),
+      ev(2, 210, "golRival"),
+      ev(2, 600, "tiroFuera", undefined, 11),
+      ev(2, 900, "tiroPuerta", undefined, 8),
+      ev(2, 1000, "gol", undefined, 8),
+    ];
+    const largo = { ...partido, duracionParte: [1800, 1500] as const };
+    const total = resumen(largo, partidoCompleto);
+    expect(total.goles).toEqual({ nosotros: 2, rival: 1 });
+    expect(total.tiros.nosotros).toEqual({ total: 6, aPuerta: 4 });
+    expect(total.tiros.rival).toEqual({ total: 3, aPuerta: 2 });
+    expect(total.corners).toEqual({ nosotros: 2, rival: 1 });
+    expect(total.paradas).toBe(1);
+    const primera = resumen(largo, partidoCompleto, 1);
+    expect(primera.goles).toEqual({ nosotros: 1, rival: 0 });
+    expect(primera.tiros.nosotros).toEqual({ total: 3, aPuerta: 2 });
+    expect(primera.tiros.rival).toEqual({ total: 2, aPuerta: 1 });
+    expect(primera.corners).toEqual({ nosotros: 2, rival: 0 });
+    const segunda = resumen(largo, partidoCompleto, 2);
+    expect(segunda.goles).toEqual({ nosotros: 1, rival: 1 });
+    expect(segunda.tiros.nosotros).toEqual({ total: 3, aPuerta: 2 });
+    expect(segunda.corners).toEqual({ nosotros: 0, rival: 1 });
+    expect(marcador(partidoCompleto)).toEqual({ nosotros: 2, rival: 1 });
+  });
+
   it("tiempo de recuperación tras pérdida", () => {
     expect(tiemposDeRecuperacion(eventos, 1)).toEqual([3, 10]);
     expect(resumen(conDuracion, eventos, 1).recuperacionMedia).toBe(6.5);

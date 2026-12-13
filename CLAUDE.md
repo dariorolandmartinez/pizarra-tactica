@@ -541,6 +541,16 @@ siempre. Portátil: V, A, P, espacio, Ctrl+Z / Ctrl+Shift+Z, rueda para zoom.
   jugadas, clips de jugada, lo visto y análisis; los clips de Clips se quedan;
   `borrarTodosLosClips`: clips y carpetas). Dejan marca de borrado, así que con la cuenta de
   Google se borran también en los otros dispositivos al sincronizar.
+- **Una parte en varios vídeos (Darío, 13-dic-2026: «tengo dos archivos de la primera parte y
+  uno de la segunda»):** al elegir el vídeo de una parte se pueden elegir varios a la vez; se
+  ordenan por nombre (como los numera la cámara) y cuentan como uno seguido
+  (`store/videosPartido`: `VideoParte = { trozos[], duracion }`, duraciones con Mediabunny;
+  `core/partidos/trozos`: tiempo de la parte ↔ vídeo y segundo dentro de él). Las jugadas guardan
+  el tiempo de la parte entera. Etiquetar enseña «La 1ª parte está en 2 vídeos» con un botón por
+  vídeo, la barra cubre la parte entera y al acabar un vídeo sigue el siguiente. La IA mira los
+  vídeos uno detrás de otro y une lo visto (`core/vision/unir`: tiempos sumados, giro de la
+  cámara continuo, recortes con prefijo `parte.n`). Los clips de jugada salen del vídeo donde
+  está la jugada (si el tramo cruza al otro vídeo, se corta en el borde: `tramoDeParte`).
 - **Cámaras de Darío:** XbotGo Chameleon (soporte que gira el móvil siguiendo la jugada) y más
   adelante una Falcon, en campo de F7. Con cámara que se mueve, las posiciones exactas en el campo
   son mucho más difíciles: priorizar etiquetado manual/en directo y visión artificial como ayuda.

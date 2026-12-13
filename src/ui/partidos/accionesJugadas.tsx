@@ -9,7 +9,7 @@ import { carpetaPorNombre, guardarClip } from "@/storage/clips";
 import { jugadasConVideo, videoDeJugada } from "@/storage/partidos";
 import { useCambiosPartido } from "@/store/cambiosPartido";
 import { tipoDeArchivo, useMedia } from "@/store/media";
-import { useVideosPartido, type VideoParte } from "@/store/videosPartido";
+import { tramoDeParte, useVideosPartido, type VideoParte } from "@/store/videosPartido";
 import { Boton } from "../Boton";
 import { fechaCorta } from "./comun";
 
@@ -61,9 +61,12 @@ export function useAccionesJugadas(partido: Partido, carpetaClips?: string) {
       setParteSinVideo(e.parte);
       return;
     }
+    const tramo = tramoDeMomento(momento, v.duracion || duracion(e.parte));
+    // Si la parte está en varios vídeos, se abre el de la jugada.
+    const enArchivo = tramoDeParte(v, tramo.inicio, tramo.fin, e.t);
     abrir(
-      v.archivo,
-      tramoDeMomento(momento, duracion(e.parte)),
+      enArchivo.archivo,
+      { inicio: enArchivo.inicio, fin: enArchivo.fin },
       { partidoId: partido.id, carpeta },
       {
         reproducir: true,
@@ -85,15 +88,19 @@ export function useAccionesJugadas(partido: Partido, carpetaClips?: string) {
         const e = m[0]!;
         const { inicio, fin } = tramoDeMomento(m, duracion(e.parte));
         const recortado = await videoDeJugada(e.id);
-        const archivo = videos[e.parte]?.archivo;
+        const videoParte = videos[e.parte];
+        const enArchivo = videoParte ? tramoDeParte(videoParte, inicio, fin, e.t) : null;
+        const archivo = enArchivo?.archivo;
         let blob: Blob;
         let miniatura: Blob | null;
         if (recortado) {
           blob = recortado.video;
           miniatura = recortado.miniatura;
-        } else if (archivo) {
-          blob = await recortarVideo(archivo, inicio, fin);
-          miniatura = await miniaturaDeVideo(archivo, e.t).catch(() => null);
+        } else if (enArchivo) {
+          blob = await recortarVideo(enArchivo.archivo, enArchivo.inicio, enArchivo.fin);
+          miniatura = await miniaturaDeVideo(enArchivo.archivo, e.t - enArchivo.desde).catch(
+            () => null,
+          );
         } else {
           faltaVideo ??= e.parte;
           setProgreso({ hechos: i + 1, total: momentos.length });
@@ -137,12 +144,13 @@ export function useAccionesJugadas(partido: Partido, carpetaClips?: string) {
         id={idEntrada}
         type="file"
         accept="video/*"
+        multiple
         className="hidden"
         onChange={(ev) => {
-          const f = ev.target.files?.[0];
+          const fs = [...(ev.target.files ?? [])].filter((f) => tipoDeArchivo(f) === "video");
           ev.target.value = "";
-          if (f && parteSinVideo && tipoDeArchivo(f) === "video") {
-            fijarVideo(partido.id, parteSinVideo, f);
+          if (fs.length && parteSinVideo) {
+            void fijarVideo(partido.id, parteSinVideo, fs);
             setParteSinVideo(null);
           }
         }}
@@ -150,7 +158,8 @@ export function useAccionesJugadas(partido: Partido, carpetaClips?: string) {
       {parteSinVideo && (
         <div className="flex flex-wrap items-center gap-2 rounded-2xl bg-amber-400/10 p-3 text-[14px] ring-1 ring-amber-300/25">
           <span className="mr-auto">
-            Para ver o recortar, elige el vídeo de la {parteSinVideo}ª parte.
+            Para ver o recortar, elige el vídeo de la {parteSinVideo}ª parte (si son varios
+            archivos, elígelos todos a la vez).
           </span>
           <label
             htmlFor={idEntrada}

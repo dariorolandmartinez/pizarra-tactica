@@ -19,7 +19,8 @@ import {
   type TipoEvento,
 } from "@/core/partidos/partido";
 import { tipoDeArchivo } from "@/store/media";
-import { useVideosPartido } from "@/store/videosPartido";
+import { useVideosPartido, type VideoParte } from "@/store/videosPartido";
+import { iniciosDeTrozos, trozoEn } from "@/core/partidos/trozos";
 import { Boton } from "../Boton";
 import { IconoAdelante5, IconoAtras5, IconoPausa, IconoPlay } from "../iconos";
 import { relojMs } from "../reloj";
@@ -102,6 +103,20 @@ export function Etiquetar({
   const [reproduciendo, setReproduciendo] = useState(false);
   const [tiempo, setTiempo] = useState(0);
   const [duracion, setDuracion] = useState(0);
+  // La parte puede venir en varios vídeos seguidos: se ve uno cada vez y el tiempo de las
+  // jugadas es el de la parte entera (lo que va antes de este vídeo + su tiempo).
+  const [eleccion, setEleccion] = useState<{ v: VideoParte | undefined; i: number }>({
+    v: undefined,
+    i: 0,
+  });
+  const indice = eleccion.v === video ? eleccion.i : 0;
+  const trozos = video?.trozos ?? [];
+  const trozo = trozos[indice];
+  const duraciones = trozos.map((t) => t.duracion);
+  const desde = iniciosDeTrozos(duraciones)[indice] ?? 0;
+  const total = (video?.duracion || 0) > 0 ? video!.duracion : duracion;
+  /** Al cambiar de vídeo, adónde ir cuando cargue. */
+  const pendiente = useRef<{ t: number; reproducir: boolean } | null>(null);
   const [velocidad, setVelocidad] = useState<number>(1);
   const [reloj, setReloj] = useState(relojMs);
   const [aviso, setAviso] = useState<string | null>(null);
@@ -114,7 +129,23 @@ export function Etiquetar({
   }, [crono.desde]);
 
   const ahora = (): number =>
-    fuente === "video" ? (videoRef.current?.currentTime ?? 0) : tiempoCrono(crono, relojMs());
+    fuente === "video"
+      ? desde + (videoRef.current?.currentTime ?? 0)
+      : tiempoCrono(crono, relojMs());
+
+  /** Ir al segundo `t` de la parte (cambia de vídeo si hace falta). */
+  const irA = (t: number, reproducir?: boolean) => {
+    const v = videoRef.current;
+    if (!v || !video) return;
+    const destino = Math.min(Math.max(0, t), total || Infinity);
+    const r = trozoEn(duraciones, destino);
+    if (r.indice === indice) {
+      v.currentTime = r.local;
+      return;
+    }
+    pendiente.current = { t: r.local, reproducir: reproducir ?? !v.paused };
+    setEleccion({ v: video, i: r.indice });
+  };
 
   const deLaParte = eventos.filter((e) => e.parte === parte);
   const ultima = deLaParte.reduce<Evento | null>((u, e) => (!u || e.t >= u.t ? e : u), null);
@@ -144,10 +175,7 @@ export function Etiquetar({
     }
   };
 
-  const saltar = (s: number) => {
-    const v = videoRef.current;
-    if (v) v.currentTime = Math.min(Math.max(0, v.currentTime + s), v.duration || 0);
-  };
+  const saltar = (s: number) => irA(ahora() + s);
 
   useEffect(() => {
     if (!aviso) return;
@@ -230,19 +258,21 @@ export function Etiquetar({
             id={idEntrada}
             type="file"
             accept="video/*"
+            multiple
             className="hidden"
+            aria-label={`Vídeos de la ${parte}ª parte`}
             onChange={(e) => {
-              const f = e.target.files?.[0];
+              const fs = [...(e.target.files ?? [])].filter((f) => tipoDeArchivo(f) === "video");
               e.target.value = "";
-              if (f && tipoDeArchivo(f) === "video") fijarVideo(partido.id, parte, f);
+              if (fs.length) void fijarVideo(partido.id, parte, fs);
             }}
           />
-          {video ? (
+          {video && trozo ? (
             <>
               <div className="relative overflow-hidden rounded-2xl bg-black">
                 <video
                   ref={videoRef}
-                  src={video.url}
+                  src={trozo.url}
                   playsInline
                   preload="auto"
                   className="max-h-[46dvh] w-full object-contain"
@@ -250,12 +280,26 @@ export function Etiquetar({
                     const v = e.currentTarget;
                     setDuracion(v.duration);
                     v.playbackRate = velocidad;
-                    if (partido.duracionParte[parte - 1] !== v.duration) {
-                      alDuracion(parte, v.duration);
+                    const parteEntera = video.duracion > 0 ? video.duracion : v.duration;
+                    if (partido.duracionParte[parte - 1] !== parteEntera) {
+                      alDuracion(parte, parteEntera);
+                    }
+                    const p = pendiente.current;
+                    pendiente.current = null;
+                    if (p) {
+                      v.currentTime = p.t;
+                      if (p.reproducir) void v.play().catch(() => undefined);
                     }
                   }}
-                  onTimeUpdate={(e) => setTiempo(e.currentTarget.currentTime)}
-                  onSeeked={(e) => setTiempo(e.currentTarget.currentTime)}
+                  onEnded={() => {
+                    // Al acabar un vídeo sigue con el siguiente de la parte.
+                    if (indice < trozos.length - 1) {
+                      pendiente.current = { t: 0, reproducir: true };
+                      setEleccion({ v: video, i: indice + 1 });
+                    }
+                  }}
+                  onTimeUpdate={(e) => setTiempo(desde + e.currentTarget.currentTime)}
+                  onSeeked={(e) => setTiempo(desde + e.currentTarget.currentTime)}
                   onPlay={() => setReproduciendo(true)}
                   onPause={() => setReproduciendo(false)}
                 />
@@ -297,18 +341,13 @@ export function Etiquetar({
                   type="range"
                   aria-label="Posición del vídeo"
                   min={0}
-                  max={duracion || 0}
+                  max={total || 0}
                   step={0.1}
-                  value={Math.min(tiempo, duracion || 0)}
-                  onChange={(e) => {
-                    const v = videoRef.current;
-                    if (v) v.currentTime = Number(e.target.value);
-                  }}
+                  value={Math.min(tiempo, total || 0)}
+                  onChange={(e) => irA(Number(e.target.value))}
                   className="h-11 min-w-[120px] flex-1 accent-amber-400"
                 />
-                <span className="w-12 text-[13px] tabular-nums text-white/55">
-                  {minuto(duracion)}
-                </span>
+                <span className="w-12 text-[13px] tabular-nums text-white/55">{minuto(total)}</span>
                 <button
                   type="button"
                   aria-label={`Velocidad ${velocidad}×`}
@@ -326,15 +365,41 @@ export function Etiquetar({
                   htmlFor={idEntrada}
                   className="ml-auto cursor-pointer rounded-xl px-3 py-2 text-[13px] text-white/60 hover:bg-white/10"
                 >
-                  Cambiar vídeo
+                  {trozos.length > 1 ? "Cambiar vídeos" : "Cambiar vídeo"}
                 </label>
               </div>
+              {trozos.length > 1 && (
+                <div className="flex flex-wrap items-center gap-1.5" data-testid="trozos-parte">
+                  <span className="text-[13px] text-white/55">
+                    La {parte}ª parte está en {trozos.length} vídeos:
+                  </span>
+                  {trozos.map((t, i) => (
+                    <button
+                      key={t.url}
+                      type="button"
+                      onClick={() => irA(iniciosDeTrozos(duraciones)[i] ?? 0, false)}
+                      aria-pressed={i === indice}
+                      title={t.archivo.name}
+                      className={`min-h-9 rounded-lg px-2.5 text-[13px] font-semibold ${
+                        i === indice ? "bg-white/15 text-white" : "text-white/60 hover:bg-white/10"
+                      }`}
+                    >
+                      {i + 1}.{" "}
+                      {t.archivo.name.length > 22
+                        ? `${t.archivo.name.slice(0, 20)}…`
+                        : t.archivo.name}{" "}
+                      <span className="tabular-nums opacity-70">{minuto(t.duracion)}</span>
+                    </button>
+                  ))}
+                </div>
+              )}
             </>
           ) : (
             <div className="flex flex-col items-center gap-3 rounded-2xl bg-white/5 p-6 text-center">
               <p className="text-[15px] text-white/70">
-                Elige el vídeo de la {parte}ª parte (de la galería o de los archivos). No se copia:
-                la app lo usa mientras etiquetas.
+                Elige el vídeo de la {parte}ª parte (de la galería o de los archivos). Si la cámara
+                la cortó en varios archivos, elígelos todos a la vez: se ponen seguidos por su
+                nombre. No se copian: la app los usa mientras etiquetas.
               </p>
               <label
                 htmlFor={idEntrada}

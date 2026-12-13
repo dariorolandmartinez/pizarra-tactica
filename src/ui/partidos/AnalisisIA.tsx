@@ -30,6 +30,7 @@ import {
 } from "@/core/vision/entrenar";
 import { AJUSTES_POR_DEFECTO, type AjustesPosesion } from "@/core/vision/posesion";
 import { useVideosPartido } from "@/store/videosPartido";
+import { unirLoVisto, type VistoDeUnVideo } from "@/core/vision/unir";
 import type { Calidad } from "@/vision/analizarVideo";
 import { mantenerPantallaEncendida } from "@/export/guardar";
 import { useCambiosPartido } from "@/store/cambiosPartido";
@@ -247,8 +248,8 @@ export function AnalisisIA({
         ),
       );
       setInformes([...nuevosInformes]);
-      const archivo = delPartido ? videos[v.parte]?.archivo : undefined;
-      if (archivo) {
+      const videoParte = delPartido ? videos[v.parte] : undefined;
+      if (videoParte) {
         const conVideo = await idsConVideo(partido.id);
         const faltan = nuevos.filter((e) => esJugada(e) && !conVideo.has(e.id));
         if (faltan.length > 0) {
@@ -258,7 +259,7 @@ export function AnalisisIA({
             quedanS: null,
             recorte: { hechos: 0, total: faltan.length },
           });
-          await recortarJugadas(archivo, partido.id, faltan, v.duracion, {
+          await recortarJugadas(videoParte, partido.id, faltan, {
             ...(senal ? { senal } : {}),
             alProgreso: (h, t) =>
               setProgreso({
@@ -287,17 +288,28 @@ export function AnalisisIA({
       for (const parte of partes) {
         setProgreso({ parte, f: 0, quedanS: null });
         const inicio = relojMs();
-        const lo = await analizarVideo(videos[parte]!.archivo, {
-          calidad,
-          prefijo: String(parte),
-          senal: control.signal,
-          alProgreso: (f) => {
-            const pasado = (relojMs() - inicio) / 1000;
-            // La estimación solo es fiable cuando ya va algo avanzado.
-            const quedanS = f > 0.03 && pasado > 10 ? (pasado * (1 - f)) / f : null;
-            setProgreso({ parte, f, quedanS });
-          },
-        });
+        const { trozos, duracion: total } = videos[parte]!;
+        // La parte puede venir en varios vídeos: se miran uno detrás de otro y se unen.
+        const vistos: VistoDeUnVideo[] = [];
+        let hecho = 0;
+        for (const [k, trozo] of trozos.entries()) {
+          const visto = await analizarVideo(trozo.archivo, {
+            calidad,
+            prefijo: trozos.length > 1 ? `${parte}.${k + 1}` : String(parte),
+            senal: control.signal,
+            alProgreso: (fv) => {
+              const f =
+                total > 0 ? (hecho + fv * trozo.duracion) / total : (k + fv) / trozos.length;
+              const pasado = (relojMs() - inicio) / 1000;
+              // La estimación solo es fiable cuando ya va algo avanzado.
+              const quedanS = f > 0.03 && pasado > 10 ? (pasado * (1 - f)) / f : null;
+              setProgreso({ parte, f, quedanS });
+            },
+          });
+          vistos.push(visto);
+          hecho += visto.duracion || trozo.duracion;
+        }
+        const lo = unirLoVisto(vistos);
         const vision: VisionParte = {
           id: `${partido.id}|${parte}`,
           partidoId: partido.id,

@@ -521,6 +521,49 @@ test("añadir de golpe vídeos ya recortados (XbotGo) a los clips del partido", 
   await expect(page.getByTestId("clip-partido")).toHaveCount(1);
 });
 
+test("una parte en dos vídeos: se ponen seguidos, se etiqueta en el segundo y la IA mira los dos", async ({
+  page,
+}) => {
+  test.setTimeout(240000);
+  await page.goto("/#/partidos");
+  await page.getByRole("button", { name: "+ Nuevo partido" }).click();
+  await page.getByRole("textbox", { name: "Rival" }).fill("Dos vídeos");
+  await page.getByRole("button", { name: "Crear y empezar" }).click();
+  await page.getByTestId("partido").waitFor();
+  const datos = fs.readFileSync(path.join(MEDIOS, "clip.mp4"));
+  const [selector] = await Promise.all([
+    page.waitForEvent("filechooser"),
+    page.getByText("Elegir vídeo de la 1ª parte").click(),
+  ]);
+  // Elegidos en desorden: se ordenan por el nombre que les pone la cámara.
+  await selector.setFiles([
+    { name: "VID_002.mp4", mimeType: "video/mp4", buffer: datos },
+    { name: "VID_001.mp4", mimeType: "video/mp4", buffer: datos },
+  ]);
+  const trozos = page.getByTestId("trozos-parte");
+  await expect(trozos).toContainText("está en 2 vídeos");
+  await expect(trozos.getByRole("button").first()).toContainText("1. VID_001.mp4");
+  await expect(page.getByTestId("partido")).toContainText("0:04");
+
+  // En el segundo vídeo, el segundo 1 es el 0:03 de la parte.
+  await trozos.getByRole("button", { name: /2\. VID_002/ }).click();
+  await expect(trozos.getByRole("button", { name: /2\. VID_002/ })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  const video = page.getByTestId("partido").locator("video");
+  await expect.poll(() => video.evaluate((v: HTMLVideoElement) => v.duration)).toBeGreaterThan(1);
+  await irA(video, 1);
+  await page.keyboard.press("t");
+  await expect(page.getByTestId("ultima-jugada")).toContainText("0:03");
+
+  // La IA mira los dos vídeos de la parte seguidos.
+  await page.getByRole("button", { name: /Analizar la 1ª parte con IA/ }).click();
+  const informe = page.getByTestId("informe-ia");
+  await expect(informe).toBeVisible({ timeout: 200000 });
+  await expect(informe).toContainText("Fotogramas analizados");
+});
+
 test("analizar con IA: carga el modelo, mira el vídeo y da su informe", async ({ page }) => {
   test.setTimeout(240000);
   await page.goto("/#/partidos");

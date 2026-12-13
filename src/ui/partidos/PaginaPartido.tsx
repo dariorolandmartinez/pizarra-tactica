@@ -99,9 +99,7 @@ export function PaginaPartido({ id }: { id: string }) {
     // Marcada con el vídeo: se recorta ya su clip, para verla aunque luego no esté el vídeo.
     const v = videoDeParte(id, e.parte);
     if (fuente === "video" && v && esJugada(e)) {
-      void recortarJugadas(v.archivo, id, [e], partido.duracionParte[e.parte - 1]).then(() =>
-        useCambiosPartido.getState().avisar(),
-      );
+      void recortarJugadas(v, id, [e]).then(() => useCambiosPartido.getState().avisar());
     }
   };
   const cambiar = (e: Evento) => {
