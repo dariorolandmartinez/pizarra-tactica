@@ -551,6 +551,17 @@ siempre. Portátil: V, A, P, espacio, Ctrl+Z / Ctrl+Shift+Z, rueda para zoom.
   vídeos uno detrás de otro y une lo visto (`core/vision/unir`: tiempos sumados, giro de la
   cámara continuo, recortes con prefijo `parte.n`). Los clips de jugada salen del vídeo donde
   está la jugada (si el tramo cruza al otro vídeo, se corta en el borde: `tramoDeParte`).
+- **Botonera encima del vídeo (Darío, 13-dic-2026):** en Etiquetar «Con vídeo», el botón
+  «Marcar sobre el vídeo» abre dos columnas encima de la imagen (Mi equipo a la izquierda, Rival a
+  la derecha, botones pequeños con fondo translúcido; se recuerda abierta en `localStorage`
+  «botonera-video»). Botón de pantalla completa del marco (vídeo + botonera + controles abajo).
+  Tocar el vídeo lo pausa o lo reanuda.
+- **Tiros, córners y goles NO los detecta la IA** (se lo pregunta Darío): hace falta ver el balón
+  (lo ve en ~1 de 16 imágenes) y la portería. Se marcan con la botonera; las cuentas por partes
+  están probadas (`partidos.test.ts`, «un partido entero»). Plan propuesto: que la IA proponga
+  «posibles córners/goles/tiros» aprendiendo de lo que él marca en partidos analizados con IA
+  (lo visto + sus marcas = ejemplos; `vision` no viaja con Google, entrenar en el mismo PC) y él
+  confirme ✓/×. Hace falta un partido suyo marcado entero para construirlo y medir aciertos.
 - **Cámaras de Darío:** XbotGo Chameleon (soporte que gira el móvil siguiendo la jugada) y más
   adelante una Falcon, en campo de F7. Con cámara que se mueve, las posiciones exactas en el campo
   son mucho más difíciles: priorizar etiquetado manual/en directo y visión artificial como ayuda.

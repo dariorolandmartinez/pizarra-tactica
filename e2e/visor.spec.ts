@@ -521,6 +521,37 @@ test("añadir de golpe vídeos ya recortados (XbotGo) a los clips del partido", 
   await expect(page.getByTestId("clip-partido")).toHaveCount(1);
 });
 
+test("botonera encima del vídeo: mi equipo y rival sin bajar a los botones", async ({ page }) => {
+  await page.goto("/#/partidos");
+  await page.getByRole("button", { name: "+ Nuevo partido" }).click();
+  await page.getByRole("textbox", { name: "Rival" }).fill("Baza");
+  await page.getByRole("button", { name: "Crear y empezar" }).click();
+  await page.getByTestId("partido").waitFor();
+  const [selector] = await Promise.all([
+    page.waitForEvent("filechooser"),
+    page.getByText("Elegir vídeo de la 1ª parte").click(),
+  ]);
+  await selector.setFiles(path.join(MEDIOS, "clip.mp4"));
+  const video = page.getByTestId("partido").locator("video");
+  await expect.poll(() => video.evaluate((v: HTMLVideoElement) => v.duration)).toBeGreaterThan(1);
+  await page.getByRole("button", { name: "Marcar sobre el vídeo" }).click();
+  const nosotros = page.getByTestId("botonera-video-nosotros");
+  const rival = page.getByTestId("botonera-video-rival");
+  await expect(nosotros).toBeVisible();
+  await expect(rival).toContainText("Rival · Baza");
+  await irA(video, 1);
+  await nosotros.getByRole("button", { name: "Marcar Tiro fuera" }).click();
+  await expect(page.getByTestId("ultima-jugada")).toContainText("Tiro fuera");
+  await rival.getByRole("button", { name: "Marcar Córner en contra (rival)" }).click();
+  await expect(page.getByTestId("ultima-jugada")).toContainText("Córner en contra");
+  await rival.getByRole("button", { name: /Gol rival/ }).click();
+  await expect(page.getByTestId("ultima-jugada")).toContainText("Gol rival");
+  // Se queda abierta la próxima vez.
+  await page.reload();
+  await page.getByTestId("partido").waitFor();
+  expect(await page.evaluate(() => localStorage.getItem("botonera-video"))).toBe("1");
+});
+
 test("una parte en dos vídeos: se ponen seguidos, se etiqueta en el segundo y la IA mira los dos", async ({
   page,
 }) => {

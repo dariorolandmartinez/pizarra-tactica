@@ -59,6 +59,42 @@ function BotonJugada({
   );
 }
 
+/** En la columna «Rival» sobra decir «rival» en cada botón. */
+const NOMBRE_SOBRE_VIDEO: Partial<Record<TipoEvento, string>> = {
+  golRival: "Gol",
+  parada: "Tiro a puerta (parada)",
+  tiroRivalFuera: "Tiro fuera",
+  cornerRival: "Córner",
+  balonLargoRival: "Balón largo",
+};
+
+/** Botón pequeño de la botonera que va encima del vídeo. */
+function BotonSobreVideo({
+  tipo,
+  lado,
+  onClick,
+}: {
+  tipo: TipoEvento;
+  lado: "nosotros" | "rival";
+  onClick: () => void;
+}) {
+  const def = EVENTOS[tipo];
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-label={`Marcar ${def.nombre}${lado === "rival" ? " (rival)" : ""}`}
+      className={`min-h-9 shrink-0 rounded-lg px-2 text-left text-[13px] leading-tight font-semibold text-white ring-1 backdrop-blur-sm transition-colors ${
+        lado === "nosotros"
+          ? "bg-sky-900/70 ring-sky-300/40 hover:bg-sky-700/80 active:bg-sky-600"
+          : "bg-red-950/70 ring-red-300/40 hover:bg-red-800/80 active:bg-red-700"
+      }`}
+    >
+      {NOMBRE_SOBRE_VIDEO[tipo] ?? def.nombre}
+    </button>
+  );
+}
+
 function Grupo({ titulo, children }: { titulo: string; children: ReactNode }) {
   return (
     <section className="flex flex-col gap-1.5">
@@ -117,6 +153,27 @@ export function Etiquetar({
   const total = (video?.duracion || 0) > 0 ? video!.duracion : duracion;
   /** Al cambiar de vídeo, adónde ir cuando cargue. */
   const pendiente = useRef<{ t: number; reproducir: boolean } | null>(null);
+  // Botonera encima del vídeo (se recuerda si se dejó abierta) y pantalla completa con ella.
+  const marcoRef = useRef<HTMLDivElement>(null);
+  const [botoneraVideo, setBotoneraVideo] = useState(
+    () => typeof localStorage !== "undefined" && localStorage.getItem("botonera-video") === "1",
+  );
+  const [completa, setCompleta] = useState(false);
+  useEffect(() => {
+    const cambio = () => setCompleta(document.fullscreenElement === marcoRef.current);
+    document.addEventListener("fullscreenchange", cambio);
+    return () => document.removeEventListener("fullscreenchange", cambio);
+  }, []);
+  const alternarBotoneraVideo = () => {
+    setBotoneraVideo((v) => {
+      localStorage.setItem("botonera-video", v ? "0" : "1");
+      return !v;
+    });
+  };
+  const alternarCompleta = () => {
+    if (document.fullscreenElement) void document.exitFullscreen().catch(() => undefined);
+    else void marcoRef.current?.requestFullscreen().catch(() => undefined);
+  };
   const [velocidad, setVelocidad] = useState<number>(1);
   const [reloj, setReloj] = useState(relojMs);
   const [aviso, setAviso] = useState<string | null>(null);
@@ -269,13 +326,23 @@ export function Etiquetar({
           />
           {video && trozo ? (
             <>
-              <div className="relative overflow-hidden rounded-2xl bg-black">
+              <div
+                ref={marcoRef}
+                className={`relative overflow-hidden bg-black ${
+                  completa ? "flex h-full w-full items-center" : "rounded-2xl"
+                }`}
+              >
                 <video
                   ref={videoRef}
                   src={trozo.url}
                   playsInline
                   preload="auto"
-                  className="max-h-[46dvh] w-full object-contain"
+                  onClick={alternar}
+                  className={
+                    completa
+                      ? "h-full w-full object-contain"
+                      : "max-h-[46dvh] w-full object-contain"
+                  }
                   onLoadedMetadata={(e) => {
                     const v = e.currentTarget;
                     setDuracion(v.duration);
@@ -304,9 +371,109 @@ export function Etiquetar({
                   onPause={() => setReproduciendo(false)}
                 />
                 {aviso && (
-                  <span className="pointer-events-none absolute top-2 left-1/2 -translate-x-1/2 rounded-full bg-slate-800/95 text-white ring-1 ring-white/15 backdrop-blur px-3 py-1 text-[13px] font-semibold">
+                  <span className="pointer-events-none absolute top-2 left-1/2 z-10 -translate-x-1/2 rounded-full bg-slate-800/95 text-white ring-1 ring-white/15 backdrop-blur px-3 py-1 text-[13px] font-semibold">
                     {aviso}
                   </span>
+                )}
+                <div className="absolute top-2 right-2 flex gap-1.5">
+                  <button
+                    type="button"
+                    onClick={alternarBotoneraVideo}
+                    aria-expanded={botoneraVideo}
+                    className="min-h-9 rounded-lg bg-black/65 px-2.5 text-[13px] font-semibold text-white ring-1 ring-white/25 backdrop-blur-sm hover:bg-black/80"
+                  >
+                    {botoneraVideo ? "Ocultar botones" : "Marcar sobre el vídeo"}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={alternarCompleta}
+                    aria-label={completa ? "Salir de pantalla completa" : "Pantalla completa"}
+                    className="grid h-9 w-9 place-items-center rounded-lg bg-black/65 text-white ring-1 ring-white/25 backdrop-blur-sm hover:bg-black/80"
+                  >
+                    <svg
+                      viewBox="0 0 24 24"
+                      width="18"
+                      height="18"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2"
+                      strokeLinecap="round"
+                      aria-hidden="true"
+                    >
+                      {completa ? (
+                        <path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5" />
+                      ) : (
+                        <path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" />
+                      )}
+                    </svg>
+                  </button>
+                </div>
+                {botoneraVideo && (
+                  <>
+                    <div
+                      className="absolute top-2 bottom-2 left-2 flex w-[30%] max-w-44 flex-col gap-1 overflow-y-auto"
+                      data-testid="botonera-video-nosotros"
+                    >
+                      <span className="text-[11px] font-bold tracking-wide text-sky-200 uppercase drop-shadow">
+                        Mi equipo
+                      </span>
+                      {BOTONERA_NOSOTROS.map((t) => (
+                        <BotonSobreVideo
+                          key={t}
+                          tipo={t}
+                          lado="nosotros"
+                          onClick={() => registrar(t)}
+                        />
+                      ))}
+                    </div>
+                    <div
+                      className="absolute top-12 right-2 bottom-2 flex w-[30%] max-w-44 flex-col gap-1 overflow-y-auto"
+                      data-testid="botonera-video-rival"
+                    >
+                      <span className="truncate text-[11px] font-bold tracking-wide text-red-200 uppercase drop-shadow">
+                        Rival · {partido.rival}
+                      </span>
+                      {BOTONERA_RIVAL.map((t) => (
+                        <BotonSobreVideo
+                          key={t}
+                          tipo={t}
+                          lado="rival"
+                          onClick={() => registrar(t)}
+                        />
+                      ))}
+                    </div>
+                  </>
+                )}
+                {completa && (
+                  <div className="absolute bottom-3 left-1/2 flex -translate-x-1/2 items-center gap-1 rounded-xl bg-black/70 px-2 py-1 ring-1 ring-white/20 backdrop-blur-sm">
+                    <button
+                      type="button"
+                      aria-label="Atrás 5 segundos"
+                      onClick={() => saltar(-5)}
+                      className="grid h-10 w-10 place-items-center rounded-lg text-white hover:bg-white/10"
+                    >
+                      <IconoAtras5 />
+                    </button>
+                    <button
+                      type="button"
+                      aria-label={reproduciendo ? "Pausa" : "Reproducir"}
+                      onClick={alternar}
+                      className="grid h-10 w-10 place-items-center rounded-full bg-amber-400 text-white"
+                    >
+                      {reproduciendo ? <IconoPausa /> : <IconoPlay />}
+                    </button>
+                    <button
+                      type="button"
+                      aria-label="Adelante 5 segundos"
+                      onClick={() => saltar(5)}
+                      className="grid h-10 w-10 place-items-center rounded-lg text-white hover:bg-white/10"
+                    >
+                      <IconoAdelante5 />
+                    </button>
+                    <span className="px-1 text-[13px] text-white/85 tabular-nums">
+                      {minuto(tiempo)} / {minuto(total)}
+                    </span>
+                  </div>
                 )}
               </div>
               <div className="flex flex-wrap items-center gap-1">
