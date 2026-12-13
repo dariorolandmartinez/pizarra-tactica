@@ -573,6 +573,13 @@ siempre. Portátil: V, A, P, espacio, Ctrl+Z / Ctrl+Shift+Z, rueda para zoom.
   antes. Detector sencillo (medido en la misma 1ª parte, optimista): tiros 10/19 encontrados
   proponiendo 19 (47 % aciertan); córners 3/6 proponiendo 12; goles 2/4 proponiendo 8. Falta
   probarlo en la 2ª parte (que la marque) antes de meterlo en la app como «posibles …» con ✓/×.
+  **2ª parte marcada (goles 4, córners 7, tiros 16) y examen cruzado** (aprende con una parte,
+  se examina con la otra; regresión logística sobre los rasgos en 8 ventanas de −20 a +45 s):
+  córners SÍ (proponiendo el doble encuentra 4/7 y 4/6; al azar <1), tiros flojo (6/16 y 11/19
+  frente a 4,6 y 6,4 al azar), goles NO (0/4 en los dos sentidos). Lo que sirve para córners
+  sale de lo que la app ya ve (personas por fotograma: pocos visibles y muy juntos, de −6 a
+  +2 s): se puede meter sin el sonido. Siguiente paso acordado con Darío: meterlo en la app como
+  «posibles córners» (y tiros/goles en pruebas) con ✓/× que lo entrenen partido a partido.
 - **Cámaras de Darío:** XbotGo Chameleon (soporte que gira el móvil siguiendo la jugada) y más
   adelante una Falcon, en campo de F7. Con cámara que se mueve, las posiciones exactas en el campo
   son mucho más difíciles: priorizar etiquetado manual/en directo y visión artificial como ayuda.
