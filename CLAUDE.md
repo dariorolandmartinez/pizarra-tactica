@@ -597,6 +597,18 @@ siempre. Portátil: V, A, P, espacio, Ctrl+Z / Ctrl+Shift+Z, rueda para zoom.
   «memoria-posibles» (viaja con Google y en el archivo de memoria, campo `posibles`). Darío
   avisa de que la grabación fue mala (cámara baja; la XbotGo se iba al balón del partido de
   atrás): el modelo inicial se irá corrigiendo con sus partidos nuevos.
+- **Referencia: pitch-replay (Darío lo propuso, 15-dic-2026;
+  https://github.com/Sujar-Henry/pitch-replay, MIT, Python):** convierte datos de tracking en
+  una repetición 2D con estadísticas (posesión, pases aproximados, forma del equipo, control del
+  espacio, línea defensiva, velocidades, mapas de calor) y trae un extractor opcional de vídeo de
+  TV (calibración del campo a mano con ≥ 4 puntos por fotograma clave, RF-DETR + PyTorch,
+  ByteTrack, colores CIELAB por jugador seguido, camino del balón limitado por velocidad, cortes
+  de cámara por histograma y césped). No reconoce eventos (ni tiros ni córners) y pide plano
+  general continuo. No sirve de base (escritorio + GPU; nosotros web gratis en tablet/móvil),
+  pero se pueden copiar ideas (reescritas en TS, citando la licencia MIT): equipo por jugador
+  seguido (votación) en vez de por fotograma, descartar imágenes que no son el campo, filtrar el
+  balón por trayectoria, y a futuro una vista 2D/pizarra desde el vídeo con calibración manual
+  si graba desde un punto fijo y alto.
 - **Cámaras de Darío:** XbotGo Chameleon (soporte que gira el móvil siguiendo la jugada) y más
   adelante una Falcon, en campo de F7. Con cámara que se mueve, las posiciones exactas en el campo
   son mucho más difíciles: priorizar etiquetado manual/en directo y visión artificial como ayuda.
