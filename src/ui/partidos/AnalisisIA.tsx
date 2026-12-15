@@ -94,6 +94,11 @@ function informeDe(
     parte,
     lineas: [
       `Fotogramas analizados: ${r.fotogramas}; balón visto en el ${pct(r.conBalon)}; ${r.mediaJugadores.toFixed(1).replace(".", ",")} jugadores de media por imagen.`,
+      ...(r.ajenos >= 0.01
+        ? [
+            `No eran tu partido (cámara en otro campo o sin césped): ${pct(r.ajenos)} de las imágenes; no cuentan.`,
+          ]
+        : []),
       ejemplos > 0
         ? `Equipos: aprendidos de ${ejemplos} jugadores que le has enseñado${recordados ? " (en otro partido con estas camisetas)" : ""}.`
         : "Equipos: adivinados por los colores (enséñale quién es quién para que acierte más).",

@@ -18,6 +18,7 @@ import {
 } from "./posesion";
 import type { Evento, TipoEvento } from "../partidos/partido";
 import { campoPorGiro, centroDelGiro } from "./giro";
+import { equiposPorSeguimiento, fotogramasAjenos, seguirPersonas } from "./seguimiento";
 
 /**
  * Lo que la IA vio en el vídeo de una parte (lo lento, se hace una vez y se guarda) y su
@@ -40,6 +41,8 @@ export interface FotogramaVisto {
   readonly foco: { readonly x: number; readonly y: number };
   /** Giro acumulado de la cámara (anchos de imagen; positivo = hacia la derecha). */
   readonly giro?: number;
+  /** Parte de la imagen que es césped (0–1). Solo en los análisis nuevos. */
+  readonly cesped?: number;
 }
 
 /** Recorte de un jugador guardado para que Darío le diga a la IA de qué equipo es. */
@@ -83,6 +86,8 @@ export function modeloDeEquipos(
 export interface Interpretacion {
   readonly eventos: Evento[];
   readonly fotogramas: number;
+  /** Parte de las imágenes que no eran nuestro partido (no cuentan). */
+  readonly ajenos: number;
   readonly conBalon: number;
   readonly mediaJugadores: number;
   /** Fracción de las personas vistas que se asigna a cada equipo. */
@@ -100,18 +105,33 @@ export function interpretarParte(
   ataque?: "derecha" | "izquierda",
 ): Interpretacion {
   const sumas = new Map<EquipoVisto, [number, number, number, number]>();
-  const muestras: Muestra[] = vision.fotogramas.map((f) => ({
-    t: f.t,
-    balon: f.balon,
-    foco: f.foco,
-    jugadores: f.personas.map((p) => {
-      const equipo = p.color ? clasificarColor(p.color, modelo) : "otro";
-      if (p.color) {
-        const s = sumas.get(equipo) ?? [0, 0, 0, 0];
-        sumas.set(equipo, [s[0] + p.color[0], s[1] + p.color[1], s[2] + p.color[2], s[3] + 1]);
-      }
-      return { x: p.x, y: p.y, ancho: p.ancho, alto: p.alto, equipo };
+  // Equipo imagen a imagen (null si no se ve el color)…
+  const porImagen = vision.fotogramas.map((f) =>
+    f.personas.map((p) => {
+      if (!p.color) return null;
+      const equipo = clasificarColor(p.color, modelo);
+      const s = sumas.get(equipo) ?? [0, 0, 0, 0];
+      sumas.set(equipo, [s[0] + p.color[0], s[1] + p.color[1], s[2] + p.color[2], s[3] + 1]);
+      return equipo;
     }),
+  );
+  // …y por jugador seguido: cada pista vota su equipo.
+  const equipos = equiposPorSeguimiento(seguirPersonas(vision.fotogramas), porImagen);
+  // Las imágenes que no son nuestro partido no cuentan para la posesión.
+  const ajenos = fotogramasAjenos(vision.fotogramas, equipos);
+  const muestras: Muestra[] = vision.fotogramas.map((f, i) => ({
+    t: f.t,
+    balon: ajenos[i] ? null : f.balon,
+    foco: f.foco,
+    jugadores: ajenos[i]
+      ? []
+      : f.personas.map((p, j) => ({
+          x: p.x,
+          y: p.y,
+          ancho: p.ancho,
+          alto: p.alto,
+          equipo: equipos[i]![j]!,
+        })),
   }));
   const tramos = tramosDePosesion(muestras, ajustes);
   const sinCampo = eventosDeVision(
@@ -132,6 +152,7 @@ export function interpretarParte(
   return {
     eventos,
     fotogramas: vision.fotogramas.length,
+    ajenos: ajenos.filter(Boolean).length / n,
     conBalon: vision.fotogramas.filter((f) => f.balon).length / n,
     mediaJugadores: vision.fotogramas.reduce((s, f) => s + f.personas.length, 0) / n,
     reparto,

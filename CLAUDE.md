@@ -609,6 +609,16 @@ siempre. Portátil: V, A, P, espacio, Ctrl+Z / Ctrl+Shift+Z, rueda para zoom.
   seguido (votación) en vez de por fotograma, descartar imágenes que no son el campo, filtrar el
   balón por trayectoria, y a futuro una vista 2D/pizarra desde el vídeo con calibración manual
   si graba desde un punto fijo y alto.
+- **Ideas de pitch-replay aplicadas (15-dic-2026; Darío: «una app muy muy completa e ir
+  mejorándola año a año»; los análisis los hará en su PC con tarjeta gráfica):**
+  `core/vision/seguimiento`: `seguirPersonas` (cada persona de un fotograma a la siguiente,
+  compensando el giro de la cámara, ≤ 1,5 alturas, tamaño 0,6–1,6×, se pierde tras 1,2 s, no
+  une camisetas a > 70 de distancia RGB), `equiposPorSeguimiento` (cada pista vota su equipo:
+  ≥ 2 votos y > 50 %; los fotogramas sin color heredan el de su pista) y `fotogramasAjenos`
+  (casi sin césped —`FotogramaVisto.cesped`, nuevo en `analizarVideo`— o < 35 % de nuestros
+  equipos con ≥ 3 personas; mayoría en ±2 s): esas imágenes no cuentan para la posesión y el
+  informe dice qué parte eran. Lo ya analizado se beneficia al reinterpretar (sin `cesped`, solo
+  por equipos). Sin medir aún con su vídeo (el extractor de Python no guarda colores).
 - **Cámaras de Darío:** XbotGo Chameleon (soporte que gira el móvil siguiendo la jugada) y más
   adelante una Falcon, en campo de F7. Con cámara que se mueve, las posiciones exactas en el campo
   son mucho más difíciles: priorizar etiquetado manual/en directo y visión artificial como ayuda.

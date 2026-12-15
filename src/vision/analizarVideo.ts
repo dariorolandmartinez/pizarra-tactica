@@ -1,4 +1,4 @@
-import { colorCamisa, gananciasBlanco, type RGB } from "@/core/vision/color";
+import { colorCamisa, esCesped, gananciasBlanco, type RGB } from "@/core/vision/color";
 import { desplazamiento, perfilColumnas } from "@/core/vision/giro";
 import type { FotogramaVisto, PersonaVista, RecorteJugador } from "@/core/vision/interpretar";
 
@@ -54,15 +54,20 @@ function colorCamiseta(
 }
 
 /** Ganancias del balance de blancos del fotograma, con una copia pequeña (rápido). */
-function balanceDe(origen: CanvasImageSource, peq: Ctx): RGB {
+/** Balance de blancos de la imagen y qué parte de ella es césped (0–1). */
+function balanceDe(origen: CanvasImageSource, peq: Ctx): { ganancias: RGB; cesped: number } {
   try {
     peq.drawImage(origen, 0, 0, 64, 36);
     const d = peq.getImageData(0, 0, 64, 36).data;
     const pix: RGB[] = [];
     for (let i = 0; i < d.length; i += 4) pix.push([d[i]!, d[i + 1]!, d[i + 2]!]);
-    return gananciasBlanco(pix);
+    const ganancias = gananciasBlanco(pix);
+    const verdes = pix.filter((c) =>
+      esCesped([c[0] * ganancias[0], c[1] * ganancias[1], c[2] * ganancias[2]]),
+    ).length;
+    return { ganancias, cesped: verdes / (pix.length || 1) };
   } catch {
-    return [1, 1, 1];
+    return { ganancias: [1, 1, 1], cesped: 1 };
   }
 }
 
@@ -248,7 +253,7 @@ export async function analizarVideo(
         (b) =>
           b.h <= Math.max(mediana * 2.5, H * 0.04) && b.h >= H * 0.012 && b.y + b.h < H * 0.985,
       );
-      const ganancias = balanceDe(c, ctxPeq);
+      const { ganancias, cesped } = balanceDe(c, ctxPeq);
       const balonCaja = cajas.filter((b) => b.balon).sort((a, b) => b.score - a.score)[0];
       const balon = balonCaja
         ? { x: (balonCaja.x + balonCaja.w / 2) / W, y: (balonCaja.y + balonCaja.h / 2) / H }
@@ -274,7 +279,7 @@ export async function analizarVideo(
         if (calidad >= 0.3) giro -= dx / GW;
       }
       perfilPrevio = perfil;
-      brutos.push({ t: f.timestamp, balon, foco, personas: vistas, giro });
+      brutos.push({ t: f.timestamp, balon, foco, personas: vistas, giro, cesped });
       // En unos pocos momentos, recortes de los jugadores más grandes (los que mejor se ven).
       const objetivo = MOMENTOS_RECORTE[momento];
       if (objetivo !== undefined && duracion > 0 && f.timestamp >= objetivo * duracion) {
