@@ -90,7 +90,7 @@ export function PosiblesJugadas({
   if (!modelo || visiones.length === 0) return null;
 
   const responder = (p: Posible, tipo: TipoEvento) => {
-    alAnadir(crearEvento(partido.id, p.parte, p.t, tipo));
+    alAnadir({ ...crearEvento(partido.id, p.parte, p.t, tipo), propuesta: true });
   };
   const noEs = (p: Posible) => {
     const d: Descartada = { parte: p.parte, t: p.t, tipo: GRUPO[p.tipo][0]! };

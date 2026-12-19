@@ -609,6 +609,11 @@ siempre. Portátil: V, A, P, espacio, Ctrl+Z / Ctrl+Shift+Z, rueda para zoom.
   seguido (votación) en vez de por fotograma, descartar imágenes que no son el campo, filtrar el
   balón por trayectoria, y a futuro una vista 2D/pizarra desde el vídeo con calibración manual
   si graba desde un punto fijo y alto.
+- **Jugadas confirmadas de «posibles» (19-dic-2026):** llevan `Evento.propuesta = true` (para
+  medir luego con su copia en archivo cuántas encontró la IA). Darío NO quiere un marcador de
+  aciertos en la app: quiere que la IA proponga, decir él si cada una está bien y marcar él lo
+  que falte. Orden recomendado: responder primero a las propuestas y después marcar con la
+  botonera (si marca antes, las propuestas a ±10 s de sus marcas desaparecen).
 - **Ideas de pitch-replay aplicadas (15-dic-2026; Darío: «una app muy muy completa e ir
   mejorándola año a año»; los análisis los hará en su PC con tarjeta gráfica):**
   `core/vision/seguimiento`: `seguirPersonas` (cada persona de un fotograma a la siguiente,

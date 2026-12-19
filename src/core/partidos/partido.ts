@@ -224,6 +224,8 @@ export interface Evento {
   readonly entra?: number;
   /** El campo lo calculó la IA (por el giro de la cámara), no Darío. */
   readonly zonaAuto?: true;
+  /** La propuso la IA («posibles córners y tiros») y Darío dijo qué fue. */
+  readonly propuesta?: true;
 }
 
 export function crearPartido(
