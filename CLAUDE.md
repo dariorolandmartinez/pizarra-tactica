@@ -684,6 +684,28 @@ scripts/generar-iconos.mjs`). `postbuild` → `scripts/generar-sw.mjs` escribe `
   plantillas, exportar/importar sin pisar, y **migración**: una base v7 con ejercicio, partido,
   jugada, carpeta y clip con vídeo se abre con la app nueva y todo sigue (versión 80 con
   `plantillas`).
+- **Fase D · sesiones de entrenamiento (23-dic-2026, rama `sesiones-entrenamiento`):** sección
+  «Sesiones» en el menú (segunda, `ModuloSuite` «sesiones», rutas `#/sesiones` y
+  `#/sesiones/<id>`). `core/sesiones/sesion`: `Sesion` = { id, titulo, fecha (medianoche
+  local), equipo (texto libre), objetivo, jugadores, notas, ejercicios[{ ejercicioId, minutos,
+  material, reglas, consignas }], creada, actualizado }. Al añadir un ejercicio se rellena su
+  material contando su dibujo (`conteoDeEjercicio`: petos por color de la paleta y material por
+  tipo; 15 min por defecto); el material de la sesión es el **máximo** de cada cosa entre los
+  ejercicios (`conteoNecesario`, lo de uno sirve para el siguiente), no la suma. Reordenar con
+  ↑ ↓, quitar, tiempo total. Un ejercicio borrado de la pizarra sale como «(ejercicio
+  borrado)». Dexie **v9** añade solo `sesiones` («id, fecha, actualizado»), sellada, apuntada
+  como cambio y en la instantánea de Google/archivo (con borrados). Guardado 500 ms después de
+  cada cambio, al ocultar la página y antes de «Actualizar» (`registrarGuardador` en
+  `storage/autoguardado`). **PDF sin librerías** (`core/pdf/pdf`: A4, Helvetica/Helvetica-Bold
+  estándar en WinAnsi —acentos, ñ, ¿¡«»—, anchos de letra para partir líneas, JPEG con
+  DCTDecode, tabla xref) y maquetación en `core/sesiones/pdfSesion` (cabecera con fecha larga,
+  equipo, jugadores, nº de ejercicios y tiempo, objetivo, material y notas; cada ejercicio con
+  su título, minutos, dibujo del paso 1 —máx. 205 pt de alto, caben dos por página—,
+  descripción, material, reglas y consignas; pie «Página n de N»). `ui/sesiones/pdf`: dibujo con
+  `exportarImagen` (1400 px, fondo blanco → JPEG) y en táctil Compartir (WhatsApp), si no
+  descarga `sesion-<título>.pdf`. Comprobado con un lector de PDF real (poppler) en este
+  entorno. e2e `e2e/sesiones.spec.ts` (proyecto «sesiones») y la migración de
+  `plantillas.spec.ts` ahora prueba bases v7 y v8 → versión 90 con `sesiones`.
 - **Cámaras de Darío:** XbotGo Chameleon (soporte que gira el móvil siguiendo la jugada) y más
   adelante una Falcon, en campo de F7. Con cámara que se mueve, las posiciones exactas en el campo
   son mucho más difíciles: priorizar etiquetado manual/en directo y visión artificial como ayuda.
@@ -728,7 +750,8 @@ Orden cambiado a petición de Darío (8-dic-2026): primero la pizarra editable, 
 | 4    | **Suite táctica: menú, clips, partidos e IA que mira el vídeo** (guion de la Suite)                                                                    | **Implementado en `fase-4-suite`, pendiente de validación de Darío**: menú lateral con la pizarra dentro; Clips (recortar, dibujar, carpetas, descargar con dibujos); Partidos (botonera con vídeo o en directo, «Analizar con IA» que mira el vídeo, estadísticas, preguntas, patrones, informe, buscador con resumen de grupo, etiquetas, clips por jugada) y Jugadores |
 | 5    | **Fase A · instalable y sin conexión** (antigua 1)                                                                                                     | **Publicada y confirmada por Darío (23-dic-2026)**: manifiesto, iconos, programa que la guarda en el dispositivo, aviso de versión nueva, avisos de iPhone y prueba sin red                                                                                                                                                                                               |
 | 5b   | **Fase B · sincronización más clara**                                                                                                                  | **Publicada y confirmada por Darío (23-dic-2026)**                                                                                                                                                                                                                                                                                                                        |
-| 6    | **Fase C · plantillas y compartir** (antigua 6)                                                                                                        | **Publicada (23-dic-2026), pendiente de que Darío la pruebe**                                                                                                                                                                                                                                                                                                             |
+| 6    | **Fase C · plantillas y compartir** (antigua 6)                                                                                                        | **Publicada y confirmada por Darío (23-dic-2026)**                                                                                                                                                                                                                                                                                                                        |
+| 6b   | **Fase D · sesiones de entrenamiento**                                                                                                                 | **Hecha en la rama `sesiones-entrenamiento`, sin publicar: falta el permiso de Darío**                                                                                                                                                                                                                                                                                    |
 | 7    | Resto de campo, vistas y fichas (antiguas 2 y 3: perspectiva, carriles, lazo, menú radial)                                                             | Pendiente                                                                                                                                                                                                                                                                                                                                                                 |
 | 8    | Telestración avanzada (antigua 5: anclaje a jugadores, dibujo inteligente, zonas)                                                                      | Pendiente                                                                                                                                                                                                                                                                                                                                                                 |
 | 9    | Polígonos dinámicos y capas tácticas (antigua 6)                                                                                                       | Pendiente                                                                                                                                                                                                                                                                                                                                                                 |
@@ -762,14 +785,23 @@ tablet y PC, actualizar este archivo, pasos para probar y PARAR hasta que confir
 - [x] Si nunca he conectado la cuenta, pone «Sin cuenta de Google» y el botón me deja conectarla.
 - [x] Sin internet, al pulsar me dice que no hay conexión y los cambios siguen marcados como pendientes.
 
-### Fase C · criterios de aceptación (los comprueba Darío)
+### Fase C · criterios de aceptación (confirmados por Darío el 23-dic-2026: «Funciona bien»)
 
-- [ ] En un ejercicio, menú ⋯ → «Guardar como plantilla» guarda un sistema (la colocación) o la jugada entera.
-- [ ] En otro ejercicio, menú ⋯ → «Añadir un sistema» lo coloca de una vez (y «Deshacer» lo quita entero).
-- [ ] En Mis ejercicios → Plantillas veo mis plantillas, creo un ejercicio desde una, las renombro y las borro.
-- [ ] «Exportar a archivo» (menú de la tarjeta o del editor) me deja mandar el ejercicio por WhatsApp o guardarlo.
-- [ ] «Importar» con ese archivo lo añade como ejercicio nuevo, sin tocar el mío aunque se llame igual.
-- [ ] Mis ejercicios, partidos y clips de antes siguen ahí.
+- [x] En un ejercicio, menú ⋯ → «Guardar como plantilla» guarda un sistema (la colocación) o la jugada entera.
+- [x] En otro ejercicio, menú ⋯ → «Añadir un sistema» lo coloca de una vez (y «Deshacer» lo quita entero).
+- [x] En Mis ejercicios → Plantillas veo mis plantillas, creo un ejercicio desde una, las renombro y las borro.
+- [x] «Exportar a archivo» (menú de la tarjeta o del editor) me deja mandar el ejercicio por WhatsApp o guardarlo.
+- [x] «Importar» con ese archivo lo añade como ejercicio nuevo, sin tocar el mío aunque se llame igual.
+- [x] Mis ejercicios, partidos y clips de antes siguen ahí.
+
+### Fase D · criterios de aceptación (los comprueba Darío)
+
+- [ ] En el menú hay «Sesiones»; creo una sesión con título, fecha, equipo, objetivo y número de jugadores.
+- [ ] Añado ejercicios de mi pizarra y a cada uno le pongo minutos, material, reglas y consignas (el material sale ya rellenado de su dibujo).
+- [ ] Los reordeno con ↑ ↓, los quito, y veo el tiempo total y el material necesario de toda la sesión.
+- [ ] «PDF» me da un PDF limpio con el dibujo de cada ejercicio que puedo imprimir o mandar por WhatsApp.
+- [ ] Al cerrar y volver, la sesión sigue igual (y con la cuenta de Google pasa a mis otros aparatos).
+- [ ] Mis ejercicios, plantillas, partidos y clips de antes siguen ahí.
 
 ### Fase 4 · criterios de aceptación (los comprueba Darío)
 
