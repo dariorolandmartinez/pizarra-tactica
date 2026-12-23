@@ -99,7 +99,7 @@ test("carreras curvas, retardo y duración por jugador; se guardan y el vídeo s
   // Curvar la carrera del azul con el botón y después arrastrando el asa.
   await tocar(page, 40, 12);
   const panel = page.getByTestId("panel-carrera");
-  await expect(panel).toContainText("Carrera hasta el paso 2");
+  await expect(panel).toContainText("Carrera");
   await expect(page.getByRole("button", { name: "Curvar la carrera" })).toBeVisible();
   await asaEn(page, 30, 12);
   await page.getByRole("button", { name: "Curvar la carrera" }).click();

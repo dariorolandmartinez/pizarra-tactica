@@ -107,7 +107,10 @@ export function BarraPasos() {
               {formatoSegundos(paso.duracion)}
               {duracionTransicion(paso) > paso.duracion + 0.01 && (
                 // Alguien sale tarde o tarda más: el paso dura hasta que llega el último.
-                <span className="text-[11px] font-normal text-white/55" data-testid="duracion-real">
+                <span
+                  className="hidden text-[11px] font-normal text-white/55 sm:inline"
+                  data-testid="duracion-real"
+                >
                   (hasta {formatoSegundos(duracionTransicion(paso), 2)})
                 </span>
               )}

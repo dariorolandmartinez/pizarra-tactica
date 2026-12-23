@@ -124,7 +124,7 @@ function Ajuste({
   alMas: () => void;
 }) {
   const boton =
-    "grid h-11 w-9 place-items-center rounded-xl text-[20px] leading-none text-white/90 hover:bg-white/10 active:bg-white/20 disabled:opacity-30";
+    "grid h-11 w-8 place-items-center sm:w-9 rounded-xl text-[20px] leading-none text-white/90 hover:bg-white/10 active:bg-white/20 disabled:opacity-30";
   return (
     <div className="flex shrink-0 items-center rounded-xl bg-white/6">
       <button
@@ -137,7 +137,7 @@ function Ajuste({
       >
         −
       </button>
-      <div className="flex min-w-[68px] flex-col items-center leading-tight">
+      <div className="flex min-w-[60px] flex-col items-center leading-tight sm:min-w-[68px]">
         <span className="text-[10px] text-white/55">{titulo}</span>
         <span
           className="text-[13px] font-semibold whitespace-nowrap"
@@ -319,7 +319,7 @@ export function PanelSeleccion({ alEditarTexto }: { alEditarTexto: (id: string) 
           className="flex flex-wrap items-center justify-center gap-1 border-b border-white/10 pb-1.5"
         >
           <span className="px-1 text-[12px] text-white/60">
-            Carrera hasta el paso {pasoActual + 1}
+            Carrera<span className="hidden sm:inline"> hasta el paso {pasoActual + 1}</span>
           </span>
           {carrera.corre && (
             <BotonPanel
