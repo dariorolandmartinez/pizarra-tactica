@@ -1,5 +1,5 @@
 import type { Borrado, Instantanea, Registro } from "@/core/sincronizar/fusion";
-import { bd, CLAVE_BORRADOS, marcarSincronizando } from "./db";
+import { AJUSTES_SINCRONIZADOS, bd, CLAVE_BORRADOS, marcarSincronizando } from "./db";
 
 export { anotarBorrado } from "./db";
 
@@ -7,9 +7,6 @@ export { anotarBorrado } from "./db";
  * Los datos de este dispositivo como instantánea (para la nube o un archivo) y aplicar una
  * instantánea ya fusionada. Los vídeos de los clips van aparte (son grandes).
  */
-
-/** Ajustes que viajan entre dispositivos (la memoria de la IA y lo revisado). */
-const AJUSTES_SINCRONIZADOS = /^(memoria-|descartadas-)/;
 
 const aDatos = (blob: Blob) =>
   new Promise<string>((res, rej) => {

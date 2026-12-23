@@ -166,13 +166,73 @@ export function marcarSincronizando(si: boolean): void {
 }
 
 /** Cada registro guarda cuándo se cambió por última vez (para sincronizar entre dispositivos). */
-function sellarCambios(b: BaseDatos): void {
-  for (const tabla of [b.partidos, b.eventos, b.analisis, b.carpetas, b.clips, b.ajustes]) {
-    tabla.hook("creating", (_clave, obj) => {
-      if (!sincronizando) (obj as { actualizado?: number }).actualizado = Date.now();
-    });
-    tabla.hook("updating", () => (sincronizando ? undefined : { actualizado: Date.now() }));
+/** Ajustes que viajan entre dispositivos (la memoria de la IA y lo revisado). */
+export const AJUSTES_SINCRONIZADOS = /^(memoria-|descartadas-)/;
+const seSincroniza = (clave: unknown) =>
+  typeof clave === "string" && (AJUSTES_SINCRONIZADOS.test(clave) || clave === CLAVE_BORRADOS);
+
+/** Hora del último cambio hecho aquí que viaja con la cuenta (para avisar de «Cambios sin subir»). */
+const CLAVE_ULTIMO_CAMBIO = "sinc-ultimo-cambio";
+export const EVENTO_CAMBIO_LOCAL = "pizarra-cambio-local";
+
+export function anotarCambioLocal(): void {
+  try {
+    localStorage.setItem(CLAVE_ULTIMO_CAMBIO, String(Date.now()));
+    window.dispatchEvent(new Event(EVENTO_CAMBIO_LOCAL));
+  } catch {
+    // Sin localStorage (pruebas): no pasa nada.
   }
+}
+
+export function ultimoCambioLocal(): number {
+  try {
+    return Number(localStorage.getItem(CLAVE_ULTIMO_CAMBIO) ?? 0) || 0;
+  } catch {
+    return 0;
+  }
+}
+
+function sellarCambios(b: BaseDatos): void {
+  for (const tabla of [b.partidos, b.eventos, b.analisis, b.carpetas, b.clips]) {
+    tabla.hook("creating", (_clave, obj) => {
+      if (sincronizando) return;
+      (obj as { actualizado?: number }).actualizado = Date.now();
+      anotarCambioLocal();
+    });
+    tabla.hook("updating", () => {
+      if (sincronizando) return undefined;
+      anotarCambioLocal();
+      return { actualizado: Date.now() };
+    });
+    tabla.hook("deleting", () => {
+      if (!sincronizando) anotarCambioLocal();
+    });
+  }
+  // Ajustes: se sellan todos, pero solo cuentan como cambio los que viajan con la cuenta.
+  b.ajustes.hook("creating", (_clave, obj) => {
+    if (sincronizando) return;
+    (obj as { actualizado?: number }).actualizado = Date.now();
+    if (seSincroniza((obj as { clave?: unknown }).clave)) anotarCambioLocal();
+  });
+  b.ajustes.hook("updating", (_cambios, clave) => {
+    if (sincronizando) return undefined;
+    if (seSincroniza(clave)) anotarCambioLocal();
+    return { actualizado: Date.now() };
+  });
+  b.ajustes.hook("deleting", (clave) => {
+    if (!sincronizando && seSincroniza(clave)) anotarCambioLocal();
+  });
+  // Ejercicios (la fecha la pone el propio guardado). Las miniaturas no: se rehacen al abrir.
+  b.pizarras.hook("creating", () => {
+    if (!sincronizando) anotarCambioLocal();
+  });
+  b.pizarras.hook("updating", () => {
+    if (!sincronizando) anotarCambioLocal();
+    return undefined;
+  });
+  b.pizarras.hook("deleting", () => {
+    if (!sincronizando) anotarCambioLocal();
+  });
 }
 
 let instancia: BaseDatos | null = null;
