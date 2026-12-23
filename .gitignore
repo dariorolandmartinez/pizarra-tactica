@@ -47,3 +47,7 @@ next-env.d.ts
 
 # motor de visión copiado desde node_modules
 /public/mediapipe/
+
+# Datos de entrenamiento de la IA (vídeos, recortes y marcas de partidos: nunca al repositorio)
+datos-ia/
+__pycache__/

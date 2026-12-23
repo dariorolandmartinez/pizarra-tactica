@@ -1,8 +1,8 @@
 /**
  * Candidatos a balón: puntos claros y redondos sobre el césped.
  *
- * Es la misma receta con la que se entrenó la red (`ia/candidatos.py` fuera del repositorio) y
- * hay que mantenerlas iguales:
+ * Es la misma receta con la que se entrenó la red (`herramientas/ia-balon/candidatos.py`) y hay
+ * que mantenerlas iguales:
  * - m = canal mínimo de cada píxel (el blanco es alto en los tres canales; el césped, no).
  * - Escala 1 (balón de ~4–12 px): diferencia de gaussianas σ 1,6 − σ 4,0 a resolución entera.
  * - Escala 2 (~12–30 px): la misma diferencia sobre m reducida a la mitad (media de 2 × 2).
