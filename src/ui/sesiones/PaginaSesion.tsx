@@ -338,78 +338,87 @@ function TarjetaEjercicio({
       data-testid="ejercicio-sesion"
     >
       <div className="flex items-start gap-3">
-        <span className="mt-1 grid h-7 w-7 shrink-0 place-items-center rounded-full bg-amber-400 text-[14px] font-bold">
-          {i + 1}
-        </span>
         <button
           type="button"
           disabled={!doc}
           onClick={() => doc && navegar({ vista: "ejercicio", id: doc.id })}
-          className="h-[68px] w-[104px] shrink-0 overflow-hidden rounded-lg bg-[#2c5a3b] ring-1 ring-white/10 sm:h-[86px] sm:w-[132px]"
+          className="relative h-[72px] w-[108px] shrink-0 overflow-hidden rounded-lg bg-[#2c5a3b] ring-1 ring-white/10 sm:h-[86px] sm:w-[132px]"
           aria-label={`Abrir ${nombre} en la pizarra`}
         >
           {miniatura && (
             // eslint-disable-next-line @next/next/no-img-element
             <img src={miniatura} alt="" className="h-full w-full object-cover" draggable={false} />
           )}
+          <span className="absolute top-1 left-1 grid h-6 min-w-6 place-items-center rounded-full bg-amber-400 px-1 text-[13px] font-bold shadow">
+            {i + 1}
+          </span>
         </button>
-        <div className="flex min-w-0 flex-1 flex-col gap-1">
+        <div className="flex min-w-0 flex-1 flex-col gap-1.5">
           <span className="text-[16px] leading-snug font-semibold break-words">{nombre}</span>
-          <label className="flex items-center gap-2 text-[14px] text-white/70">
-            <input
-              type="number"
-              inputMode="numeric"
-              min={0}
-              aria-label={`Minutos de ${nombre}`}
-              value={e.minutos}
-              onChange={(ev) => {
-                const m = Math.max(0, Math.round(Number(ev.target.value) || 0));
-                alCambiar({ minutos: m });
-              }}
-              className={`${claseEntrada} w-20 text-center`}
-            />
-            min
-          </label>
-        </div>
-        <div className="flex shrink-0 flex-col gap-1 sm:flex-row">
-          <button
-            type="button"
-            aria-label={`Subir ${nombre}`}
-            disabled={i === 0}
-            onClick={() => alMover(-1)}
-            className="grid h-11 w-11 place-items-center rounded-xl bg-white/10 text-[18px] hover:bg-white/18 disabled:opacity-30"
-          >
-            ↑
-          </button>
-          <button
-            type="button"
-            aria-label={`Bajar ${nombre}`}
-            disabled={i === n - 1}
-            onClick={() => alMover(1)}
-            className="grid h-11 w-11 place-items-center rounded-xl bg-white/10 text-[18px] hover:bg-white/18 disabled:opacity-30"
-          >
-            ↓
-          </button>
-          <button
-            type="button"
-            aria-label={`Quitar ${nombre} de la sesión`}
-            onClick={alQuitar}
-            className="grid h-11 w-11 place-items-center rounded-xl text-[18px] text-white/70 hover:bg-white/10"
-          >
-            ✕
-          </button>
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+            <label className="flex items-center gap-2 text-[14px] text-white/70">
+              <input
+                type="number"
+                inputMode="numeric"
+                min={0}
+                aria-label={`Minutos de ${nombre}`}
+                value={e.minutos}
+                onChange={(ev) => {
+                  const m = Math.max(0, Math.round(Number(ev.target.value) || 0));
+                  alCambiar({ minutos: m });
+                }}
+                className={`${claseEntrada} w-16 px-1 text-center`}
+              />
+              min
+            </label>
+            <div className="ml-auto flex gap-1">
+              <button
+                type="button"
+                aria-label={`Subir ${nombre}`}
+                disabled={i === 0}
+                onClick={() => alMover(-1)}
+                className="grid h-11 w-10 place-items-center rounded-xl bg-white/10 text-[18px] hover:bg-white/18 disabled:opacity-30"
+              >
+                ↑
+              </button>
+              <button
+                type="button"
+                aria-label={`Bajar ${nombre}`}
+                disabled={i === n - 1}
+                onClick={() => alMover(1)}
+                className="grid h-11 w-10 place-items-center rounded-xl bg-white/10 text-[18px] hover:bg-white/18 disabled:opacity-30"
+              >
+                ↓
+              </button>
+              <button
+                type="button"
+                aria-label={`Quitar ${nombre} de la sesión`}
+                onClick={alQuitar}
+                className="grid h-11 w-10 place-items-center rounded-xl text-[18px] text-white/70 hover:bg-white/10"
+              >
+                ✕
+              </button>
+            </div>
+          </div>
         </div>
       </div>
       <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
         <Campo
           etiqueta="Material"
           valor={e.material}
+          ayuda="Petos, conos, balones…"
           alCambiar={(material) => alCambiar({ material })}
         />
-        <Campo etiqueta="Reglas" valor={e.reglas} alCambiar={(reglas) => alCambiar({ reglas })} />
+        <Campo
+          etiqueta="Reglas"
+          valor={e.reglas}
+          ayuda="Ej.: dos toques, el gol vale doble…"
+          alCambiar={(reglas) => alCambiar({ reglas })}
+        />
         <Campo
           etiqueta="Consignas"
           valor={e.consignas}
+          ayuda="Qué corregir: perfilarse, apoyos…"
           alCambiar={(consignas) => alCambiar({ consignas })}
         />
       </div>
@@ -420,20 +429,23 @@ function TarjetaEjercicio({
 function Campo({
   etiqueta,
   valor,
+  ayuda,
   alCambiar,
 }: {
   etiqueta: string;
   valor: string;
+  ayuda: string;
   alCambiar: (v: string) => void;
 }) {
   return (
     <label className="flex flex-col gap-1 text-[13px] text-white/60">
       {etiqueta}
       <textarea
-        rows={3}
+        rows={2}
         value={valor}
+        placeholder={ayuda}
         onChange={(e) => alCambiar(e.target.value)}
-        className={`${claseTexto} text-[15px]`}
+        className={`${claseTexto} text-[15px] sm:min-h-[5.5rem]`}
       />
     </label>
   );
@@ -517,7 +529,7 @@ function ElegirEjercicios({
           })}
         </ul>
       )}
-      <div className="sticky bottom-0 -mx-5 -mb-5 flex justify-end gap-2 bg-slate-900 px-5 pt-2 pb-5">
+      <div className="sticky bottom-0 -mx-5 -mb-5 flex justify-end gap-2 bg-slate-900 px-5 pt-2 pb-4">
         <Boton variante="fantasma" onClick={alCerrar}>
           Cancelar
         </Boton>

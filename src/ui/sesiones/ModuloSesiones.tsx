@@ -66,13 +66,13 @@ export function ModuloSesiones() {
             {sesiones.map((s) => (
               <div
                 key={s.id}
-                className="flex flex-col rounded-2xl bg-white/6 ring-1 ring-white/10"
+                className="relative flex flex-col rounded-2xl bg-white/6 ring-1 ring-white/10"
                 data-testid="tarjeta-sesion"
               >
                 <button
                   type="button"
                   onClick={() => navegar({ vista: "sesion", id: s.id })}
-                  className="flex flex-col gap-1 rounded-2xl p-4 pb-1 text-left hover:bg-white/10"
+                  className="flex flex-col gap-1 rounded-2xl p-4 pr-14 text-left hover:bg-white/10"
                 >
                   <span className="truncate text-[17px] font-semibold">{s.titulo}</span>
                   <span className="text-[13px] text-white/60">
@@ -84,7 +84,7 @@ export function ModuloSesiones() {
                     {textoMinutos(minutosTotales(s))}
                   </span>
                 </button>
-                <div className="flex justify-end px-2 pb-2">
+                <div className="absolute top-2 right-2">
                   <MenuPuntos
                     etiqueta={`Opciones de la sesión ${s.titulo}`}
                     opciones={[
