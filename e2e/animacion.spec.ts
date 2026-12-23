@@ -163,6 +163,7 @@ test("carreras curvas, retardo y duración por jugador; se guardan y el vídeo s
   await asaEn(page, 30, 12);
   // En el paso 1 no hay carrera que tocar.
   await page.getByRole("tab", { name: "Paso 1" }).click();
+  await campoListo(page);
   await tocar(page, 20, 12);
   await expect(page.getByTestId("panel-seleccion")).toBeVisible();
   await expect(panel).toHaveCount(0);
