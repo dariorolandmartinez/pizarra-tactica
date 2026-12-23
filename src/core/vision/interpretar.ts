@@ -41,8 +41,14 @@ export interface FotogramaVisto {
   readonly foco: { readonly x: number; readonly y: number };
   /** Giro acumulado de la cámara (anchos de imagen; positivo = hacia la derecha). */
   readonly giro?: number;
-  /** Parte de la imagen que es césped (0–1). Solo en los análisis nuevos. */
+  /**
+   * Parte de la imagen que es césped según la prueba del color de camiseta (0–1). Ya no se usa:
+   * el césped artificial a pleno sol salía como «flúor» y en el partido de Darío marcaba el 60 %
+   * de las imágenes como «sin césped».
+   */
   readonly cesped?: number;
+  /** Parte de la imagen que es verde (césped, también a pleno sol), 0–1. Desde el 24-dic-2026. */
+  readonly verde?: number;
 }
 
 /** Recorte de un jugador guardado para que Darío le diga a la IA de qué equipo es. */

@@ -3,13 +3,13 @@ import type { FotogramaVisto } from "./interpretar";
 import { equiposPorSeguimiento, fotogramasAjenos, seguirPersonas } from "./seguimiento";
 
 const p = (x: number, y = 0.4) => ({ x, y, ancho: 0.02, alto: 0.06, color: null });
-const f = (t: number, xs: number[], giro = 0, cesped?: number): FotogramaVisto => ({
+const f = (t: number, xs: number[], giro = 0, verde?: number): FotogramaVisto => ({
   t,
   personas: xs.map((x) => p(x)),
   balon: null,
   foco: { x: 0.5, y: 0.5 },
   giro,
-  ...(cesped !== undefined ? { cesped } : {}),
+  ...(verde !== undefined ? { verde } : {}),
 });
 
 describe("seguir jugadores", () => {
@@ -69,5 +69,14 @@ describe("imágenes que no son nuestro partido", () => {
     expect(ajenos[3]).toBe(false); // segundo 1: nuestro partido
     expect(ajenos[13]).toBe(true); // otro partido
     expect(ajenos[27]).toBe(true); // sin césped
+  });
+
+  it("no hace caso del «cesped» antiguo (el césped al sol salía como flúor)", () => {
+    const fs = Array.from({ length: 12 }, (_, i) => ({
+      ...f(i / 3, [0.1, 0.3, 0.5]),
+      cesped: 0.05,
+    }));
+    const eq = fs.map(() => ["nosotros", "rival", "nosotros"] as ("nosotros" | "rival")[]);
+    expect(fotogramasAjenos(fs, eq).some(Boolean)).toBe(false);
   });
 });

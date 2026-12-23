@@ -107,7 +107,8 @@ export function fotogramasAjenos(
   equipos: readonly (readonly EquipoVisto[])[],
 ): boolean[] {
   const raro = fotogramas.map((f, i) => {
-    if (f.cesped !== undefined && f.cesped < 0.2) return true;
+    // Solo con «verde» (análisis nuevos): el «cesped» antiguo confundía el césped al sol con flúor.
+    if (f.verde !== undefined && f.verde < 0.2) return true;
     const es = equipos[i] ?? [];
     if (es.length < 3) return false; // pocas personas: no se puede saber
     const nuestros = es.filter((e) => e !== "otro").length;

@@ -1,4 +1,4 @@
-import { colorCamisa, esCesped, gananciasBlanco, type RGB } from "@/core/vision/color";
+import { colorCamisa, gananciasBlanco, type RGB } from "@/core/vision/color";
 import { desplazamiento, perfilColumnas } from "@/core/vision/giro";
 import type { FotogramaVisto, PersonaVista, RecorteJugador } from "@/core/vision/interpretar";
 import { crearBuscadorBalon } from "./buscadorBalon";
@@ -56,21 +56,22 @@ function colorCamiseta(
   }
 }
 
-/** Ganancias del balance de blancos del fotograma, con una copia pequeña (rápido). */
-/** Balance de blancos de la imagen y qué parte de ella es césped (0–1). */
-function balanceDe(origen: CanvasImageSource, peq: Ctx): { ganancias: RGB; cesped: number } {
+/**
+ * Balance de blancos de la imagen (con una copia pequeña, rápido) y qué parte de ella es verde
+ * (0–1). El verde se mira en el color tal cual (verde > rojo + 8, verde > azul + 4, verde > 50,
+ * como el detector del balón): la prueba del color de camiseta toma el césped al sol por flúor.
+ */
+function balanceDe(origen: CanvasImageSource, peq: Ctx): { ganancias: RGB; verde: number } {
   try {
     peq.drawImage(origen, 0, 0, 64, 36);
     const d = peq.getImageData(0, 0, 64, 36).data;
     const pix: RGB[] = [];
     for (let i = 0; i < d.length; i += 4) pix.push([d[i]!, d[i + 1]!, d[i + 2]!]);
     const ganancias = gananciasBlanco(pix);
-    const verdes = pix.filter((c) =>
-      esCesped([c[0] * ganancias[0], c[1] * ganancias[1], c[2] * ganancias[2]]),
-    ).length;
-    return { ganancias, cesped: verdes / (pix.length || 1) };
+    const verdes = pix.filter(([r, g, b]) => g > r + 8 && g > b + 4 && g > 50).length;
+    return { ganancias, verde: verdes / (pix.length || 1) };
   } catch {
-    return { ganancias: [1, 1, 1], cesped: 1 };
+    return { ganancias: [1, 1, 1], verde: 1 };
   }
 }
 
@@ -256,7 +257,7 @@ export async function analizarVideo(
         (b) =>
           b.h <= Math.max(mediana * 2.5, H * 0.04) && b.h >= H * 0.012 && b.y + b.h < H * 0.985,
       );
-      const { ganancias, cesped } = balanceDe(c, ctxPeq);
+      const { ganancias, verde } = balanceDe(c, ctxPeq);
       // El balón, en otro hilo; como mucho 2 imágenes esperando (cada una ocupa ~3,7 MB).
       balones.push(buscador.buscar(c, W, H));
       if (balones.length > 2) await balones[balones.length - 3];
@@ -281,7 +282,7 @@ export async function analizarVideo(
         if (calidad >= 0.3) giro -= dx / GW;
       }
       perfilPrevio = perfil;
-      brutos.push({ t: f.timestamp, balon: null, foco, personas: vistas, giro, cesped });
+      brutos.push({ t: f.timestamp, balon: null, foco, personas: vistas, giro, verde });
       // En unos pocos momentos, recortes de los jugadores más grandes (los que mejor se ven).
       const objetivo = MOMENTOS_RECORTE[momento];
       if (objetivo !== undefined && duracion > 0 && f.timestamp >= objetivo * duracion) {
