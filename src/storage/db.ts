@@ -5,6 +5,7 @@ import type { AnalisisGuardado } from "@/core/analista/guardado";
 import type { Evento, Partido } from "@/core/partidos/partido";
 import type { VisionParte } from "@/core/vision/interpretar";
 import type { Campo, Pizarra, TipoEjercicio } from "@/core/model/pizarra";
+import type { Plantilla } from "@/core/model/plantillas";
 import { nuevoId } from "@/core/util/id";
 
 interface RegistroPizarra {
@@ -55,6 +56,7 @@ class BaseDatos extends Dexie {
   analisis!: EntityTable<AnalisisGuardado, "id">;
   videosJugada!: EntityTable<VideoJugada, "id">;
   vision!: EntityTable<VisionParte, "id">;
+  plantillas!: EntityTable<Plantilla, "id">;
 
   constructor() {
     super("pizarra-tactica");
@@ -138,6 +140,22 @@ class BaseDatos extends Dexie {
       videosJugada: "id, partidoId",
       vision: "id, partidoId",
     });
+    // v8: plantillas (sistemas y jugadas para reutilizar). Solo se añade una tabla.
+    this.version(8).stores({
+      pizarras: "id, modificada, tipo",
+      miniaturas: "id",
+      ajustes: "clave",
+      carpetas: "id, creada",
+      clips: "id, carpetaId, creado, partidoId",
+      videosClip: "id",
+      miniaturasClip: "id",
+      partidos: "id, fecha",
+      eventos: "id, partidoId",
+      analisis: "id, partidoId, creado",
+      videosJugada: "id, partidoId",
+      vision: "id, partidoId",
+      plantillas: "id, tipo, actualizado",
+    });
   }
 }
 
@@ -193,7 +211,7 @@ export function ultimoCambioLocal(): number {
 }
 
 function sellarCambios(b: BaseDatos): void {
-  for (const tabla of [b.partidos, b.eventos, b.analisis, b.carpetas, b.clips]) {
+  for (const tabla of [b.partidos, b.eventos, b.analisis, b.carpetas, b.clips, b.plantillas]) {
     tabla.hook("creating", (_clave, obj) => {
       if (sincronizando) return;
       (obj as { actualizado?: number }).actualizado = Date.now();
@@ -349,6 +367,20 @@ export async function pedirAlmacenamientoPersistente(): Promise<boolean | null> 
 /** Si en este dispositivo hay algo guardado (ejercicios, partidos o clips). */
 export async function hayDatosGuardados(): Promise<boolean> {
   const b = bd();
-  const [e, p, c] = await Promise.all([b.pizarras.count(), b.partidos.count(), b.clips.count()]);
-  return e + p + c > 0;
+  const [e, p, c, t] = await Promise.all([
+    b.pizarras.count(),
+    b.partidos.count(),
+    b.clips.count(),
+    b.plantillas.count(),
+  ]);
+  return e + p + c + t > 0;
+}
+
+/** Guarda un ejercicio que llega de un archivo: siempre nuevo, y sin repetir nombre. */
+export async function importarEjercicio(doc: Pizarra): Promise<Pizarra> {
+  const nombres = (await bd().pizarras.toArray()).map((r) => r.datos?.nombre ?? "");
+  const { nombreSinChocar } = await import("@/core/model/plantillas");
+  const nuevo: Pizarra = { ...doc, id: nuevoId(), nombre: nombreSinChocar(doc.nombre, nombres) };
+  await guardarEjercicio(nuevo);
+  return nuevo;
 }
