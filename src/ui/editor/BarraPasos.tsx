@@ -7,8 +7,8 @@ import { IconoAnadir, IconoBorrar, IconoPlay, IconoReloj, IconoStop } from "../i
 
 const DURACIONES = [0.5, 1, 1.5, 2, 3] as const;
 
-function formatoSegundos(s: number): string {
-  return `${s.toLocaleString("es", { maximumFractionDigits: 1 })} s`;
+function formatoSegundos(s: number, decimales = 1): string {
+  return `${s.toLocaleString("es", { maximumFractionDigits: decimales })} s`;
 }
 
 /** Línea de pasos de la animación: reproducir, ir a un paso, añadir, duración y borrar. */
@@ -108,7 +108,7 @@ export function BarraPasos() {
               {duracionTransicion(paso) > paso.duracion + 0.01 && (
                 // Alguien sale tarde o tarda más: el paso dura hasta que llega el último.
                 <span className="text-[11px] font-normal text-white/55" data-testid="duracion-real">
-                  (hasta {formatoSegundos(duracionTransicion(paso))})
+                  (hasta {formatoSegundos(duracionTransicion(paso), 2)})
                 </span>
               )}
             </button>

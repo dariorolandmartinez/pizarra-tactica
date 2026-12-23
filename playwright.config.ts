@@ -38,6 +38,16 @@ export default defineConfig({
       use: { ...devices["Desktop Chrome"], viewport: { width: 1440, height: 900 } },
     },
     {
+      name: "animacion-portatil",
+      testMatch: /animacion\.spec\.ts/,
+      use: { ...devices["Desktop Chrome"], viewport: { width: 1440, height: 900 } },
+    },
+    {
+      name: "animacion-movil",
+      testMatch: /animacion\.spec\.ts/,
+      use: { ...devices["Pixel 7"] },
+    },
+    {
       name: "sin-conexion",
       testMatch: /sinconexion\.spec\.ts/,
       use: { ...devices["Desktop Chrome"], viewport: { width: 1440, height: 900 } },
