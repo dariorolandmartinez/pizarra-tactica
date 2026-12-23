@@ -9,6 +9,14 @@ import {
 
 const ESPERA_MS = 600;
 
+/** Lo que haya pendiente de guardar ahora mismo (el ejercicio abierto). */
+const guardadores = new Set<() => Promise<void>>();
+
+/** Guarda ya todo lo pendiente (antes de actualizar la app, por ejemplo). */
+export async function guardarTodoYa(): Promise<void> {
+  await Promise.all([...guardadores].map((g) => g()));
+}
+
 /**
  * Abre el ejercicio `id` y guarda cada cambio (con un pequeño retardo, y al ocultar la página),
  * junto con su miniatura para la biblioteca. Devuelve una función que lo detiene.
@@ -43,6 +51,8 @@ export function iniciarAutoguardado(
     temporizador = setTimeout(() => void guardarAhora(), ESPERA_MS);
   });
 
+  guardadores.add(guardarAhora);
+
   const alOcultar = () => {
     if (document.visibilityState === "hidden") void guardarAhora();
   };
@@ -73,6 +83,7 @@ export function iniciarAutoguardado(
 
   return () => {
     activo = false;
+    guardadores.delete(guardarAhora);
     void guardarAhora();
     desuscribir();
     document.removeEventListener("visibilitychange", alOcultar);

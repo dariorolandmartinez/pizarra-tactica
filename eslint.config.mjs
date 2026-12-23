@@ -32,6 +32,8 @@ const eslintConfig = defineConfig([
     "test-results/**",
     "playwright-report/**",
     "public/mediapipe/**",
+    // Plantilla del programa de la app sin conexión: tiene huecos que se rellenan al compilar.
+    "scripts/sw-plantilla.js",
   ]),
 ]);
 
