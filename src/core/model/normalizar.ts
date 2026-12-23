@@ -89,6 +89,8 @@ function flecha(v: unknown): Flecha | null {
       ? { puntas: v.puntas as (typeof PUNTAS)[number] }
       : {}),
     ...(typeof v.paso === "string" ? { paso: v.paso } : {}),
+    ...(typeof v.desdeId === "string" ? { desdeId: v.desdeId } : {}),
+    ...(typeof v.hastaId === "string" ? { hastaId: v.hastaId } : {}),
   };
 }
 

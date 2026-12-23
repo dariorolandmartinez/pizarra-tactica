@@ -1,6 +1,15 @@
+import { esAnclable, radioAncla, resolverFlecha } from "../geometry/anclaje";
 import { puntoDeCarrera } from "../geometry/carrera";
 import { posicionEnPaso } from "../model/operaciones";
-import type { DibujoLibre, Flecha, Paso, Pizarra, Texto, Zona } from "../model/pizarra";
+import {
+  factorTamano,
+  type DibujoLibre,
+  type Flecha,
+  type Paso,
+  type Pizarra,
+  type Texto,
+  type Zona,
+} from "../model/pizarra";
 
 /**
  * Motor de la animación por pasos. Función pura: la usan la reproducción en pantalla y la
@@ -172,7 +181,24 @@ export function estadoAnimado(
   const dibujos = p.dibujos
     .map((d) => ({ d, alfa: alfaDe(d.paso, ids, k, u, transicion) }))
     .filter((x) => x.alfa > 0);
-  return { posiciones, flechas, textos, zonas, dibujos, paso: k };
+  return { posiciones, flechas: pegadas(p, posiciones, flechas), textos, zonas, dibujos, paso: k };
+}
+
+/** Las flechas pegadas a jugadores, con sus extremos donde están ellos en este momento. */
+function pegadas<T extends { readonly f: Flecha }>(
+  p: Pizarra,
+  posiciones: ReadonlyMap<string, { readonly x: number; readonly y: number }>,
+  lista: T[],
+): T[] {
+  if (!lista.some((x) => x.f.desdeId || x.f.hastaId)) return lista;
+  const factor = factorTamano(p.campo);
+  const elementos = new Map(p.elementos.map((e) => [e.id, e]));
+  const donde = (id: string) => {
+    const e = elementos.get(id);
+    const q = posiciones.get(id);
+    return e && q && esAnclable(e) ? { x: q.x, y: q.y, radio: radioAncla(e, factor) } : undefined;
+  };
+  return lista.map((x) => ({ ...x, f: resolverFlecha(x.f, donde) }));
 }
 
 /** Estado estático de un paso (lo que se ve al editar ese paso o al exportarlo como imagen). */
@@ -184,7 +210,11 @@ export function estadoDePaso(p: Pizarra, k: number): EstadoAnimado {
   const visible = (o: { paso?: string }) => o.paso === undefined || o.paso === id;
   return {
     posiciones,
-    flechas: p.flechas.filter(visible).map((f) => ({ f, alfa: 1 })),
+    flechas: pegadas(
+      p,
+      posiciones,
+      p.flechas.filter(visible).map((f) => ({ f, alfa: 1 })),
+    ),
     textos: p.textos.filter(visible).map((t) => ({ t, alfa: 1 })),
     zonas: p.zonas.filter(visible).map((z) => ({ z, alfa: 1 })),
     dibujos: p.dibujos.filter(visible).map((d) => ({ d, alfa: 1 })),

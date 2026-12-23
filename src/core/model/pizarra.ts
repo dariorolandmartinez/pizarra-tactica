@@ -109,6 +109,13 @@ export interface Flecha {
   readonly puntas?: Puntas;
   /** Paso (id) en el que se ve; sin él se ve en todos. */
   readonly paso?: string;
+  /**
+   * Elemento (jugador o balón) al que está pegado el inicio / el final: la flecha lo sigue al
+   * moverlo y en la animación (`core/geometry/anclaje`). `desde`/`hasta` guardan entonces su
+   * centro cuando se pegó.
+   */
+  readonly desdeId?: string;
+  readonly hastaId?: string;
 }
 
 export interface Texto {

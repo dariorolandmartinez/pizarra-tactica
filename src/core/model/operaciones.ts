@@ -165,8 +165,18 @@ export function crearFlecha(
   hasta: Vec2,
   color = "#ffffff",
   paso?: string,
+  anclas: { desdeId?: string | null; hastaId?: string | null } = {},
 ): Flecha {
-  return { id: nuevoId(), tipo, desde, hasta, color, ...(paso ? { paso } : {}) };
+  return {
+    id: nuevoId(),
+    tipo,
+    desde,
+    hasta,
+    color,
+    ...(paso ? { paso } : {}),
+    ...(anclas.desdeId ? { desdeId: anclas.desdeId } : {}),
+    ...(anclas.hastaId ? { hastaId: anclas.hastaId } : {}),
+  };
 }
 
 export function crearTexto(texto: string, pos: Vec2, color = "#ffffff"): Texto {
@@ -332,6 +342,11 @@ export const borrar =
     if (p.textos.some((x) => set.has(x.id))) p.textos = p.textos.filter((x) => !set.has(x.id));
     if (p.zonas.some((x) => set.has(x.id))) p.zonas = p.zonas.filter((x) => !set.has(x.id));
     if (p.dibujos.some((x) => set.has(x.id))) p.dibujos = p.dibujos.filter((x) => !set.has(x.id));
+    // Las flechas pegadas a lo que se borra se sueltan (se quedan donde estaba su centro).
+    for (const f of p.flechas) {
+      if (f.desdeId && set.has(f.desdeId)) delete (f as { desdeId?: string }).desdeId;
+      if (f.hastaId && set.has(f.hastaId)) delete (f as { hastaId?: string }).hastaId;
+    }
     for (const paso of p.pasos) {
       for (const id of Object.keys(paso.posiciones)) if (set.has(id)) delete paso.posiciones[id];
     }
@@ -386,7 +401,10 @@ export function duplicar(
         puntos: o.obj.puntos.map((q) => ({ x: q.x + d.x, y: q.y + d.y })),
       });
     } else {
-      const f = o.obj;
+      // La copia va suelta (pegada a los mismos jugadores quedaría encima de la original).
+      const { desdeId: _d, hastaId: _h, ...f } = o.obj;
+      void _d;
+      void _h;
       flechas.push({
         ...f,
         id: nuevoIdObj,
