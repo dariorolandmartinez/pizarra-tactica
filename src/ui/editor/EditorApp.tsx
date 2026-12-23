@@ -21,7 +21,7 @@ import {
   estaVacia,
   vaciar,
 } from "@/core/model/operaciones";
-import { factorTamano, type Pizarra, type Texto } from "@/core/model/pizarra";
+import { factorTamano, type Texto } from "@/core/model/pizarra";
 import { resolucionesPara } from "@/export/configuracion";
 import {
   aNombreDeArchivo,
@@ -33,6 +33,9 @@ import {
 import { instalarBloqueoGestos } from "@/input/bloqueoGestos";
 import { accionDeTecla, empujonEnMetros } from "@/input/teclado";
 import EditorKonva from "@/render/EditorKonva";
+import { crearMiniatura } from "@/render/miniatura";
+import { exportarEjercicio } from "../archivoEjercicio";
+import { DialogoAnadirSistema, DialogoGuardarPlantilla } from "./DialogosPlantilla";
 import { crearPintorVideo, exportarImagen, tamanoParaVista } from "@/render/pintarPizarra";
 import { cajaTexto } from "@/render/pintoresPizarra";
 import { iniciarAutoguardado } from "@/storage/autoguardado";
@@ -72,12 +75,6 @@ function encajarTexto(t: Texto, orientacion: OrientacionEfectiva): Texto {
     : { ...t, y: lim(t.y, campo.ancho) };
 }
 
-/** Miniatura apaisada para la tarjeta de la biblioteca. */
-function crearMiniatura(doc: Pizarra): Promise<Blob> {
-  const o = orientacionEfectiva("auto", 16, 10, rectVisible(doc.campo, doc.vista));
-  return exportarImagen(doc, o, 0, 480);
-}
-
 type DialogoTextoAbierto = { modo: "nuevo"; pos: Vec2 } | { modo: "editar"; id: string } | null;
 
 export default function EditorApp({ id }: { id: string }) {
@@ -93,6 +90,7 @@ export default function EditorApp({ id }: { id: string }) {
   const [ficha, setFicha] = useState(false);
   const [dialogoTexto, setDialogoTexto] = useState<DialogoTextoAbierto>(null);
   const [aviso, setAviso] = useState<{ texto: string; deshacer?: boolean } | null>(null);
+  const [plantilla, setPlantilla] = useState<"guardar" | "anadir" | null>(null);
 
   const [refContenedor, { ancho, alto }] = useTamano<HTMLDivElement>();
   const [refSuperior, { alto: altoSuperior }] = useTamano<HTMLDivElement>();
@@ -283,6 +281,13 @@ export default function EditorApp({ id }: { id: string }) {
             alExportarImagen={() => void alExportarImagen()}
             alExportarVideo={alExportarVideo}
             alVaciar={alVaciar}
+            alGuardarPlantilla={() => setPlantilla("guardar")}
+            alAnadirSistema={() => setPlantilla("anadir")}
+            alExportarArchivo={() =>
+              void exportarEjercicio(usePizarra.getState().doc).then(
+                (t) => t && setAviso({ texto: t }),
+              )
+            }
           />
         </div>
       </div>
@@ -351,6 +356,24 @@ export default function EditorApp({ id }: { id: string }) {
       </div>
 
       {selectorCampo && <SelectorCampo alCerrar={() => setSelectorCampo(false)} />}
+      {plantilla === "guardar" && (
+        <DialogoGuardarPlantilla
+          alCerrar={() => setPlantilla(null)}
+          alGuardada={(texto) => {
+            setPlantilla(null);
+            setAviso({ texto });
+          }}
+        />
+      )}
+      {plantilla === "anadir" && (
+        <DialogoAnadirSistema
+          alCerrar={() => setPlantilla(null)}
+          alAnadido={(texto) => {
+            setPlantilla(null);
+            setAviso({ texto, deshacer: true });
+          }}
+        />
+      )}
       {asistente && (
         <DialogoAsistente
           alCerrar={() => setAsistente(false)}

@@ -83,6 +83,9 @@ export function BarraSuperior({
   alExportarImagen,
   alExportarVideo,
   alVaciar,
+  alGuardarPlantilla,
+  alAnadirSistema,
+  alExportarArchivo,
 }: {
   alVolver: () => void;
   alAbrirFicha: () => void;
@@ -90,6 +93,9 @@ export function BarraSuperior({
   alExportarImagen: () => void;
   alExportarVideo: () => void;
   alVaciar: () => void;
+  alGuardarPlantilla: () => void;
+  alAnadirSistema: () => void;
+  alExportarArchivo: () => void;
 }) {
   const doc = usePizarra((s) => s.doc);
   const hayPasado = usePizarra((s) => s.pasado.length > 0);
@@ -216,6 +222,13 @@ export function BarraSuperior({
             <ElementoMenu onClick={cerrarY(alAbrirFicha)}>Nombre y descripción…</ElementoMenu>
             <ElementoMenu onClick={cerrarY(alAbrirCampo)}>
               Campo: {campo} · {vista}…
+            </ElementoMenu>
+            <ElementoMenu onClick={cerrarY(alAnadirSistema)}>Añadir un sistema…</ElementoMenu>
+            <ElementoMenu onClick={cerrarY(alGuardarPlantilla)}>
+              Guardar como plantilla…
+            </ElementoMenu>
+            <ElementoMenu onClick={cerrarY(alExportarArchivo)}>
+              Exportar a archivo (para otro entrenador)
             </ElementoMenu>
             <ElementoMenu onClick={cerrarY(alVaciar)} peligro>
               Vaciar pizarra
