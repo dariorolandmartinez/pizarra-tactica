@@ -825,6 +825,63 @@ async function googleDePrueba(page: Page, drive: Map<string, { nombre: string; d
   });
 }
 
+test("sincronización visible: «Cambios sin subir», sincronizar desde el menú, el editor y sin red", async ({
+  browser,
+}) => {
+  const drive = new Map<string, { nombre: string; datos: Buffer }>();
+  const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+  const page = await ctx.newPage();
+  await googleDePrueba(page, drive);
+  await page.goto("/#/partidos");
+  const estado = page.getByTestId("estado-sinc");
+  await expect(estado).toContainText("Sin cuenta de Google");
+
+  // Conectar desde el menú (sin ir a Ajustes).
+  await estado.getByRole("button", { name: "Conectar con Google" }).click();
+  await expect(estado).toContainText("Todo subido");
+  await expect(estado).toContainText("Última sincronización: ahora mismo");
+
+  // Un cambio: avisa de que hay cambios sin subir.
+  await page.getByRole("button", { name: "+ Nuevo partido" }).click();
+  await page.getByRole("textbox", { name: "Rival" }).fill("Albolote");
+  await page.getByRole("button", { name: "Crear y empezar" }).click();
+  await page.getByTestId("partido").waitFor();
+  await expect(estado).toContainText("Cambios sin subir");
+  await estado.getByRole("button", { name: "Sincronizar" }).click();
+  await expect(estado).toContainText("Todo subido");
+  expect([...drive.values()].some((f) => f.datos.toString().includes("Albolote"))).toBe(true);
+
+  // Desde el editor de un ejercicio (pantalla completa, sin menú lateral).
+  await page.goto("/#/");
+  await page.getByRole("button", { name: "Nuevo entrenamiento" }).click();
+  await page.getByLabel("Nombre").fill("Rondo");
+  await page.getByRole("button", { name: "Crear y empezar" }).click();
+  await page.getByTestId("editor").waitFor();
+  await page.getByRole("button", { name: "Menú" }).click();
+  const enEditor = page.getByTestId("estado-sinc-editor");
+  await expect(enEditor).toContainText("Cambios sin subir");
+  await enEditor.getByRole("menuitem", { name: "Sincronizar" }).click();
+  await expect(enEditor).toContainText("Todo subido");
+
+  // En el móvil va en la barra de arriba.
+  await page.goto("/#/partidos");
+  await page.setViewportSize({ width: 412, height: 900 });
+  await expect(page.getByTestId("estado-sinc-barra")).toContainText("Subido");
+
+  // Sin internet: lo dice y los cambios siguen pendientes.
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await ctx.setOffline(true);
+  await page.getByRole("button", { name: "+ Nuevo partido" }).click();
+  await page.getByRole("textbox", { name: "Rival" }).fill("Peligros");
+  await page.getByRole("button", { name: "Crear y empezar" }).click();
+  await page.getByTestId("partido").waitFor();
+  await estado.getByRole("button", { name: "Sincronizar" }).click();
+  await expect(estado).toContainText("Sin conexión");
+  await expect(estado).toContainText("Cambios sin subir");
+  await ctx.setOffline(false);
+  await ctx.close();
+});
+
 test("cuenta de Google: dos dispositivos se sincronizan (crear y borrar)", async ({ browser }) => {
   const drive = new Map<string, { nombre: string; datos: Buffer }>();
   const dispositivo = async () => {
