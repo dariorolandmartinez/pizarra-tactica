@@ -1,11 +1,14 @@
 import { colorCamisa, esCesped, gananciasBlanco, type RGB } from "@/core/vision/color";
 import { desplazamiento, perfilColumnas } from "@/core/vision/giro";
 import type { FotogramaVisto, PersonaVista, RecorteJugador } from "@/core/vision/interpretar";
+import { crearBuscadorBalon } from "./buscadorBalon";
 
 /**
  * La IA que mira el vídeo (gratis y en el dispositivo): MediaPipe Object Detector (EfficientDet,
- * Apache 2.0) detecta personas y balón en los fotogramas que se van decodificando con
- * Mediabunny, con el color de la camiseta de cada uno. Devuelve lo visto (se guarda y se
+ * Apache 2.0) detecta las personas en los fotogramas que se van decodificando con Mediabunny,
+ * con el color de la camiseta de cada uno, y el detector propio del balón
+ * (`core/vision/balon`, en otro hilo) busca el balón: el «sports ball» de MediaPipe casi nunca
+ * lo veía con la cámara de Darío y confundía la marca blanca del césped. Devuelve lo visto (se guarda y se
  * interpreta aparte, al instante: core/vision/interpretar) y unos recortes de jugadores para que
  * Darío le enseñe a la IA quién es de cada equipo.
  */
@@ -89,7 +92,6 @@ interface Caja {
   readonly y: number;
   readonly w: number;
   readonly h: number;
-  readonly balon: boolean;
   readonly score: number;
 }
 interface Deteccion {
@@ -172,7 +174,7 @@ export async function analizarVideo(
       runningMode: "IMAGE",
       scoreThreshold: 0.2,
       maxResults: 50,
-      categoryAllowlist: ["person", "sports ball"],
+      categoryAllowlist: ["person"],
     });
   let detector: Awaited<ReturnType<typeof crear>>;
   try {
@@ -180,6 +182,8 @@ export async function analizarVideo(
   } catch {
     detector = await crear("CPU");
   }
+  const buscador = crearBuscadorBalon();
+  const balones: Promise<{ x: number; y: number } | null>[] = [];
 
   try {
     const input = new mb.Input({ source: new mb.BlobSource(archivo), formats: mb.ALL_FORMATS });
@@ -232,7 +236,6 @@ export async function analizarVideo(
             y: oy + b.originY * esc,
             w: b.width * esc,
             h: b.height * esc,
-            balon: cat.categoryName === "sports ball",
             score: cat.score,
           });
         }
@@ -244,7 +247,7 @@ export async function analizarVideo(
         ctxTrozo.drawImage(c, t.x, t.y, t.w, t.h, 0, 0, t.w, t.h);
         anadir(detector.detect(trozo), t.x, t.y, 1);
       }
-      const personas = sinRepetidas(cajas.filter((b) => !b.balon));
+      const personas = sinRepetidas(cajas);
       // Fuera los que están muy cerca de la cámara (entrenador, banquillo): mucho más grandes.
       const alturas = personas.map((b) => b.h).sort((a, b) => a - b);
       const mediana = alturas[Math.floor(alturas.length / 2)] ?? 0;
@@ -254,10 +257,9 @@ export async function analizarVideo(
           b.h <= Math.max(mediana * 2.5, H * 0.04) && b.h >= H * 0.012 && b.y + b.h < H * 0.985,
       );
       const { ganancias, cesped } = balanceDe(c, ctxPeq);
-      const balonCaja = cajas.filter((b) => b.balon).sort((a, b) => b.score - a.score)[0];
-      const balon = balonCaja
-        ? { x: (balonCaja.x + balonCaja.w / 2) / W, y: (balonCaja.y + balonCaja.h / 2) / H }
-        : null;
+      // El balón, en otro hilo; como mucho 2 imágenes esperando (cada una ocupa ~3,7 MB).
+      balones.push(buscador.buscar(c, W, H));
+      if (balones.length > 2) await balones[balones.length - 3];
       const piesY = enCampo.map((b) => (b.y + b.h) / H).sort((a, b) => a - b);
       const foco = { x: 0.5, y: piesY[Math.floor(piesY.length / 2)] ?? 0.5 };
       const vistas: PersonaVista[] = enCampo.map((b) => ({
@@ -279,7 +281,7 @@ export async function analizarVideo(
         if (calidad >= 0.3) giro -= dx / GW;
       }
       perfilPrevio = perfil;
-      brutos.push({ t: f.timestamp, balon, foco, personas: vistas, giro, cesped });
+      brutos.push({ t: f.timestamp, balon: null, foco, personas: vistas, giro, cesped });
       // En unos pocos momentos, recortes de los jugadores más grandes (los que mejor se ven).
       const objetivo = MOMENTOS_RECORTE[momento];
       if (objetivo !== undefined && duracion > 0 && f.timestamp >= objetivo * duracion) {
@@ -305,9 +307,12 @@ export async function analizarVideo(
       await esperar();
     }
 
+    const vistos = await Promise.all(balones);
+    const fotogramas = brutos.map((f, i) => ({ ...f, balon: vistos[i] ?? null }));
     opciones.alProgreso?.(1);
-    return { duracion, fotogramas: brutos, recortes };
+    return { duracion, fotogramas, recortes };
   } finally {
     detector.close();
+    buscador.cerrar();
   }
 }
