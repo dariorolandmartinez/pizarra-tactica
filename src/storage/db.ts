@@ -285,3 +285,10 @@ export async function pedirAlmacenamientoPersistente(): Promise<boolean | null> 
   }
   return null;
 }
+
+/** Si en este dispositivo hay algo guardado (ejercicios, partidos o clips). */
+export async function hayDatosGuardados(): Promise<boolean> {
+  const b = bd();
+  const [e, p, c] = await Promise.all([b.pizarras.count(), b.partidos.count(), b.clips.count()]);
+  return e + p + c > 0;
+}

@@ -14,6 +14,7 @@ import { guardarAjuste, leerAjuste } from "@/storage/db";
 import { aplicarInstantanea, instantaneaLocal } from "@/storage/sincronizacion";
 import { useCambiosPartido } from "@/store/cambiosPartido";
 import { Boton } from "../Boton";
+import { InstalarApp } from "./InstalarApp";
 import { haceCuanto } from "../fechas";
 import { claseEntrada } from "../partidos/comun";
 import { MemoriaIAArchivo } from "../partidos/ModuloPartidos";
@@ -32,6 +33,7 @@ export function ModuloAjustes() {
         <h1 className="hidden text-[26px] leading-tight font-bold tracking-tight md:block">
           Ajustes
         </h1>
+        <InstalarApp />
         <CuentaGoogle />
         <CopiaEnArchivo />
         <section className="flex flex-col gap-2">
