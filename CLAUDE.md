@@ -823,6 +823,24 @@ scripts/generar-iconos.mjs`). `postbuild` → `scripts/generar-sw.mjs` escribe `
     hasta que se reanalice la parte.
   - Siguiente: más rondas de enseñanza con partidos nuevos (mejor con cámara alta), seguir el
     balón en el tiempo y, con el balón, pases, tiros y salidas de balón.
+- **Flechas pegadas a jugadores (24-dic-2026, rama `flechas-ancladas`; Darío: «sigue con el
+  resto»; una de las seis apuestas: dibujos anclados por id):** `Flecha.desdeId`/`hastaId`
+  (opcionales, sin cambio de base de datos; `normalizar` los conserva). `core/geometry/anclaje`
+  (puro, con pruebas): solo jugadores (porteros incluidos) y balón (`esAnclable`, radio 1,6 m /
+  0,75 m × `factorTamano` × escala, como `render/pintores`); `resolverFlecha` pone cada extremo
+  pegado en el centro del elemento en ese momento, lo saca al borde de la ficha (si las fichas no
+  se tocan) y mueve la curva con el segmento (gira y se estira); sin el elemento, se queda como
+  estaba. Se aplica en `estadoDePaso` y `estadoAnimado` → editor, reproducción, vídeo, imagen,
+  presentación, miniatura y PDF lo heredan. Al dibujar una flecha que empieza o acaba sobre un
+  jugador/balón (holgura 10 px) se pega y sale de su centro (`anclaEn`, `candidatosAncla`);
+  `desde`/`hasta` guardan el centro al pegarla. Asas: `cambiosAlEditar` (el extremo que no se
+  mueve sigue pegado; el que se mueve se pega a lo que haya debajo o queda suelto). Panel:
+  «Pegada a jugadores: soltar» (icono de cadena rota, `soltarFlecha` la deja como se ve). Una
+  flecha pegada no se arrastra entera. Al borrar el jugador se suelta; al duplicarla, la copia
+  va suelta. Las flechas siguen siendo de su paso (dibujada en el paso 1, solo se ve en el 1).
+  Pendiente: con la flecha seleccionada, su asa del extremo tapa un poco al jugador (Esc o tocar
+  el césped para moverlo); durante el arrastre del jugador la flecha se actualiza al soltarlo.
+  e2e `e2e/flechas.spec.ts` (proyectos «flechas-portatil» y «flechas-movil»).
 - **Cámaras de Darío:** XbotGo Chameleon (soporte que gira el móvil siguiendo la jugada) y más
   adelante una Falcon, en campo de F7. Con cámara que se mueve, las posiciones exactas en el campo
   son mucho más difíciles: priorizar etiquetado manual/en directo y visión artificial como ayuda.
@@ -878,6 +896,7 @@ Orden cambiado a petición de Darío (8-dic-2026): primero la pizarra editable, 
 | 6e   | **Presentar una sesión entera**                                                                                                                        | **Publicada y confirmada por Darío (23-dic-2026)**                                                                                                                                                                                                                                                                                                                        |
 | 6f   | **Capas tácticas automáticas**                                                                                                                         | **Publicada (23-dic-2026), pendiente de que Darío la pruebe**                                                                                                                                                                                                                                                                                                             |
 | 6g   | **IA del balón**                                                                                                                                       | **Publicada (23-dic-2026), pendiente de que Darío la pruebe**                                                                                                                                                                                                                                                                                                             |
+| 6h   | **Flechas pegadas a jugadores**                                                                                                                        | **Hecha en `flechas-ancladas` (24-dic-2026), pendiente de publicar**                                                                                                                                                                                                                                                                                                      |
 | 7    | Resto de campo, vistas y fichas (antiguas 2 y 3: perspectiva, carriles, lazo, menú radial)                                                             | Pendiente                                                                                                                                                                                                                                                                                                                                                                 |
 | 8    | Telestración avanzada (antigua 5: anclaje a jugadores, dibujo inteligente, zonas)                                                                      | Pendiente                                                                                                                                                                                                                                                                                                                                                                 |
 | 9    | Polígonos dinámicos y capas tácticas (antigua 6)                                                                                                       | Pendiente                                                                                                                                                                                                                                                                                                                                                                 |
@@ -972,6 +991,14 @@ objetivo real de la app»): ver «IA del balón».
 - [ ] La mayoría de las veces que pone el círculo, está en el balón (no en la marca blanca del césped ni en las botas).
 - [ ] La posesión, las pérdidas y las recuperaciones de la IA se parecen más a lo que pasó que antes.
 - [ ] Mis partidos, jugadas, clips y lo que le enseñé a la IA siguen ahí.
+
+### Flechas pegadas a jugadores · criterios de aceptación (los comprueba Darío)
+
+- [ ] Dibujo un pase que empieza en un jugador y acaba en otro: la flecha sale del borde de cada ficha.
+- [ ] Muevo cualquiera de los dos y la flecha le sigue (también curvada).
+- [ ] En el panel de la flecha, la cadena rota la suelta y se queda donde está.
+- [ ] Al reproducir, en el vídeo, la imagen y al presentar, la flecha va pegada a los jugadores.
+- [ ] Mis ejercicios de antes se ven igual (sus flechas siguen sueltas).
 
 ### Fase 4 · criterios de aceptación (los comprueba Darío)
 
