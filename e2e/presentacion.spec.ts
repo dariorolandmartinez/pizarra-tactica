@@ -141,3 +141,94 @@ test("presentar paso a paso: avanzar, volver, repetir, todo seguido, velocidad y
   await expect(pres).toHaveCount(0);
   await expect(page.getByTestId("biblioteca")).toBeVisible();
 });
+
+/** Ejercicio con un jugador azul y, si se pide, un segundo paso en el que corre. */
+async function ejercicio(page: Page, nombre: string, conPaso: boolean) {
+  await page.goto("/");
+  await page.getByTestId("biblioteca").waitFor();
+  await page
+    .getByRole("button", { name: /^(\+ Nuevo|Nuevo entrenamiento)$/ })
+    .first()
+    .click();
+  await page.getByLabel("Nombre").fill(nombre);
+  await page.getByRole("button", { name: "Crear y empezar" }).click();
+  await page.getByTestId("editor").waitFor();
+  await page.waitForFunction(() => window.Konva?.stages.length > 0);
+  await page.getByTestId("paleta").getByRole("button", { name: "Azul", exact: true }).click();
+  const p = await aPantalla(page, 15, 20);
+  await page.mouse.click(p.x, p.y);
+  await page.getByTestId("paleta").getByRole("button", { name: "Mover" }).click();
+  if (conPaso) {
+    await page.getByRole("button", { name: "Añadir paso" }).click();
+    await arrastrar(page, [15, 20], [30, 20]);
+  }
+  await page.waitForTimeout(900);
+}
+
+test("presentar una sesión: portada, ficha de cada ejercicio y su campo paso a paso", async ({
+  page,
+}) => {
+  await ejercicio(page, "Rondo 4 contra 2", true);
+  await ejercicio(page, "Partido final", false);
+  await page.goto("/#/sesiones");
+  await page.getByRole("button", { name: "+ Nueva sesión" }).click();
+  await page.getByLabel("Título").fill("Martes · posesión");
+  await page.getByLabel("Objetivo").fill("Conservar y salir tras robo");
+  await page.getByRole("button", { name: "Crear sesión" }).click();
+  await page.getByRole("button", { name: "+ Añadir ejercicios" }).click();
+  const lista = page.getByTestId("lista-elegir-ejercicios");
+  await lista.getByText("Rondo 4 contra 2").click();
+  await lista.getByText("Partido final").click();
+  await page.getByRole("button", { name: "Añadir 2" }).click();
+  await page.getByTestId("ejercicio-sesion").first().getByLabel("Reglas").fill("Dos toques");
+  await page.waitForTimeout(700);
+
+  await page.getByRole("button", { name: "Presentar", exact: true }).click();
+  const pres = page.getByTestId("presentacion");
+  const indicador = page.getByTestId("paso-presentacion");
+  await expect(page.getByTestId("portada-sesion")).toContainText("Martes · posesión");
+  await expect(page.getByTestId("portada-sesion")).toContainText("Conservar y salir tras robo");
+  await expect(page.getByTestId("portada-sesion")).toContainText("Partido final");
+  await expect(indicador).toHaveText("Portada");
+
+  // Ficha del primero, su campo paso a paso y la ficha del segundo.
+  await page.keyboard.press("ArrowRight");
+  await expect(page.getByTestId("ficha-ejercicio")).toContainText("Ejercicio 1 de 2 · 15 min");
+  await expect(page.getByTestId("ficha-ejercicio")).toContainText("Dos toques");
+  await page.keyboard.press("ArrowRight");
+  await expect(page.getByTestId("pantalla-texto")).toHaveCount(0);
+  await expect(indicador).toHaveText("Ejercicio 1 de 2 · Paso 1 de 2");
+  await page.keyboard.press("ArrowRight");
+  await expect(pres).toHaveAttribute("data-moviendo", "si");
+  await expect(pres).toHaveAttribute("data-moviendo", "no", { timeout: 5000 });
+  await expect(indicador).toHaveText("Ejercicio 1 de 2 · Paso 2 de 2");
+  await page.keyboard.press("ArrowRight");
+  await expect(page.getByTestId("ficha-ejercicio")).toContainText("Partido final");
+  await expect(indicador).toHaveText("Ejercicio 2 de 2");
+
+  // Volver desde la ficha: al último paso del ejercicio anterior.
+  await page.keyboard.press("ArrowLeft");
+  await expect(indicador).toHaveText("Ejercicio 1 de 2 · Paso 2 de 2");
+  await expect(pres).toHaveAttribute("data-pantalla", "3");
+
+  // Hasta el final y se queda ahí; Inicio vuelve a la portada; Esc sale a la sesión.
+  await page.keyboard.press("ArrowRight");
+  await page.keyboard.press("ArrowRight");
+  await expect(indicador).toHaveText("Ejercicio 2 de 2 · Paso 1 de 1");
+  await page.keyboard.press("ArrowRight");
+  await expect(pres).toHaveAttribute("data-pantalla", "5");
+  await page.keyboard.press("Home");
+  await expect(page.getByTestId("portada-sesion")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(pres).toHaveCount(0);
+  await expect(page.getByTestId("pagina-sesion")).toBeVisible();
+
+  // También desde la lista de sesiones.
+  await page.getByRole("button", { name: "← Sesiones" }).click();
+  await page.getByRole("button", { name: "Opciones de la sesión Martes · posesión" }).click();
+  await page.getByRole("menuitem", { name: "Presentar" }).click();
+  await expect(page.getByTestId("portada-sesion")).toContainText("Rondo 4 contra 2");
+  await page.keyboard.press("Escape");
+  await expect(pres).toHaveCount(0);
+  await expect(page.getByTestId("modulo-sesiones")).toBeVisible();
+});
