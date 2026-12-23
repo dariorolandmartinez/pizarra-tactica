@@ -1,6 +1,6 @@
-import { lerp } from "../geometry/vec";
+import { puntoDeCarrera } from "../geometry/carrera";
 import { posicionEnPaso } from "../model/operaciones";
-import type { DibujoLibre, Flecha, Pizarra, Texto, Zona } from "../model/pizarra";
+import type { DibujoLibre, Flecha, Paso, Pizarra, Texto, Zona } from "../model/pizarra";
 
 /**
  * Motor de la animación por pasos. Función pura: la usan la reproducción en pantalla y la
@@ -9,6 +9,10 @@ import type { DibujoLibre, Flecha, Pizarra, Texto, Zona } from "../model/pizarra
  * Línea de tiempo: espera inicial en el paso 1 → transición al paso 2 → espera → … → espera final.
  * Las flechas y textos de un paso se ven mientras se muestra ese paso y se desvanecen durante la
  * transición al siguiente; los del paso siguiente aparecen al final de la transición.
+ *
+ * Cada elemento puede tener en un paso su carrera propia (Fase E): curva, retardo y duración. Si
+ * alguno sale tarde o tarda más que el paso, la transición se alarga hasta que llega el último.
+ * Sin esos datos todo se mueve como antes (recto, a la vez, durante la duración del paso).
  */
 export interface Tiempos {
   readonly esperaInicial: number;
@@ -26,6 +30,22 @@ export interface Tramo {
   readonly paso: number;
 }
 
+/** Cuándo empieza y cuánto tarda en moverse un elemento dentro de la transición hacia `paso`. */
+export function tiempoDeCarrera(paso: Paso, id: string): { retardo: number; duracion: number } {
+  const o = paso.posiciones[id];
+  return { retardo: o?.retardo ?? 0, duracion: o?.duracion ?? paso.duracion };
+}
+
+/** Duración real de la transición hacia un paso: la del paso o lo que tarde el último en llegar. */
+export function duracionTransicion(paso: Paso): number {
+  let fin = paso.duracion;
+  for (const o of Object.values(paso.posiciones)) {
+    if (o.retardo === undefined && o.duracion === undefined) continue;
+    fin = Math.max(fin, (o.retardo ?? 0) + (o.duracion ?? paso.duracion));
+  }
+  return fin;
+}
+
 export function lineaDeTiempo(p: Pick<Pizarra, "pasos">, tiempos: Tiempos = TIEMPOS): Tramo[] {
   const tramos: Tramo[] = [];
   let t = 0;
@@ -36,7 +56,7 @@ export function lineaDeTiempo(p: Pick<Pizarra, "pasos">, tiempos: Tiempos = TIEM
   };
   empujar("espera", n === 1 ? tiempos.esperaFinal : tiempos.esperaInicial, 0);
   for (let k = 1; k < n; k++) {
-    empujar("transicion", p.pasos[k]!.duracion, k);
+    empujar("transicion", duracionTransicion(p.pasos[k]!), k);
     empujar("espera", k === n - 1 ? tiempos.esperaFinal : tiempos.espera, k);
   }
   return tramos;
@@ -120,24 +140,24 @@ export function estadoAnimado(
   const transicion = tramo.tipo === "transicion" && t < tramo.fin;
   const k = tramo.paso;
   const u = transicion ? (t - tramo.inicio) / (tramo.fin - tramo.inicio) : 1;
-  const s = suavizar(u);
+  const dentro = t - tramo.inicio;
 
   const posiciones = new Map<string, PosicionAnimada>();
   const destino = porPaso[k]!;
   const origen = transicion ? porPaso[k - 1]! : destino;
+  const paso = p.pasos[k]!;
   for (const e of p.elementos) {
     const a = origen.get(e.id)!;
     const b = destino.get(e.id)!;
-    posiciones.set(
-      e.id,
-      transicion
-        ? {
-            x: lerp(a.x, b.x, s),
-            y: lerp(a.y, b.y, s),
-            rotacion: lerpAngulo(a.rotacion, b.rotacion, s),
-          }
-        : b,
-    );
+    if (!transicion) {
+      posiciones.set(e.id, b);
+      continue;
+    }
+    // Cada uno con su retardo y su duración (sin ellos: a la vez, toda la transición).
+    const { retardo, duracion } = tiempoDeCarrera(paso, e.id);
+    const s = suavizar(duracion > 0 ? (dentro - retardo) / duracion : 1);
+    const punto = puntoDeCarrera(a, b, paso.posiciones[e.id]?.curva, s);
+    posiciones.set(e.id, { ...punto, rotacion: lerpAngulo(a.rotacion, b.rotacion, s) });
   }
   const ids = p.pasos.map((x) => x.id);
   const flechas = p.flechas

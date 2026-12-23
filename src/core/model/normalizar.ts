@@ -151,7 +151,19 @@ function paso(v: unknown, ids: ReadonlySet<string>): Paso | null {
       const pos = vec(p);
       if (!pos || !ids.has(id)) continue;
       const rot = esObj(p) ? num(p.rotacion, NaN) : NaN;
-      posiciones[id] = Number.isFinite(rot) ? { ...pos, rotacion: rot } : pos;
+      let o: PosicionPaso = Number.isFinite(rot) ? { ...pos, rotacion: rot } : pos;
+      // Carrera (Fase E): curva, retardo y duración propios. Sin ellos, se mueve como siempre.
+      if (esObj(p)) {
+        const curva = vec(p.curva);
+        if (curva && Math.abs(curva.x) <= 500 && Math.abs(curva.y) <= 500 && (curva.x || curva.y))
+          o = { ...o, curva };
+        const retardo = num(p.retardo, NaN);
+        if (Number.isFinite(retardo) && retardo > 0) o = { ...o, retardo: Math.min(10, retardo) };
+        const dur = num(p.duracion, NaN);
+        if (Number.isFinite(dur) && dur > 0)
+          o = { ...o, duracion: Math.min(10, Math.max(0.1, dur)) };
+      }
+      posiciones[id] = o;
     }
   }
   const duracion = Math.min(10, Math.max(0.2, num(v.duracion, DURACION_PASO_S)));

@@ -96,9 +96,47 @@ export const moverEnPaso =
     const paso = p.pasos[indice]!;
     const previa = paso.posiciones[id];
     const rotacion = pos.rotacion ?? previa?.rotacion;
-    const nueva: PosicionPaso =
-      rotacion === undefined ? { x: pos.x, y: pos.y } : { x: pos.x, y: pos.y, rotacion };
+    // La carrera (curva, retardo, duración) se conserva al mover la llegada.
+    const nueva: PosicionPaso = {
+      ...previa,
+      x: pos.x,
+      y: pos.y,
+      ...(rotacion === undefined ? {} : { rotacion }),
+    };
     paso.posiciones[id] = nueva;
+  };
+
+export interface CambiosCarrera {
+  /** null = recta. */
+  readonly curva?: Vec2 | null;
+  /** null = sale al empezar. */
+  readonly retardo?: number | null;
+  /** null = la duración del paso. */
+  readonly duracion?: number | null;
+}
+
+/** Cambia la carrera de un elemento hacia el paso `indice` (≥ 1): curva, retardo y duración. */
+export const cambiarCarrera =
+  (id: string, indice: number, cambios: CambiosCarrera): Receta =>
+  (p) => {
+    const e = p.elementos.find((x) => x.id === id);
+    if (!e || indice <= 0 || indice >= p.pasos.length) return;
+    const paso = p.pasos[indice]!;
+    const actual = paso.posiciones[id] ?? posicionEnPaso(p, e, indice);
+    const o: { -readonly [K in keyof PosicionPaso]: PosicionPaso[K] } = { ...actual };
+    if (cambios.curva !== undefined) {
+      if (cambios.curva === null || (!cambios.curva.x && !cambios.curva.y)) delete o.curva;
+      else o.curva = { x: cambios.curva.x, y: cambios.curva.y };
+    }
+    if (cambios.retardo !== undefined) {
+      if (cambios.retardo === null || cambios.retardo <= 0) delete o.retardo;
+      else o.retardo = Math.min(10, cambios.retardo);
+    }
+    if (cambios.duracion !== undefined) {
+      if (cambios.duracion === null) delete o.duracion;
+      else o.duracion = Math.min(10, Math.max(0.1, cambios.duracion));
+    }
+    paso.posiciones[id] = o;
   };
 
 /** Elemento nuevo a partir de un preset de la paleta (los jugadores reciben el dorsal libre). */
@@ -389,7 +427,10 @@ export const cambiarCampo =
       if (f.control) f.control = esc(f.control);
     }
     for (const paso of p.pasos) {
-      for (const o of Object.values(paso.posiciones)) Object.assign(o, esc(o));
+      for (const o of Object.values(paso.posiciones)) {
+        Object.assign(o, esc(o));
+        if (o.curva) o.curva = esc(o.curva);
+      }
     }
     p.campo = { ...nuevo };
   };

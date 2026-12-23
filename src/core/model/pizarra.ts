@@ -55,6 +55,15 @@ export interface PosicionPaso {
   readonly x: number;
   readonly y: number;
   readonly rotacion?: number;
+  /**
+   * Carrera curva hasta esta posición: cuánto se aparta su punto medio de la línea recta (m).
+   * Va pegada a la carrera: si cambian el inicio o el final, la curva los sigue.
+   */
+  readonly curva?: Vec2;
+  /** Segundos que espera antes de empezar a moverse en este paso (por defecto, 0). */
+  readonly retardo?: number;
+  /** Segundos que tarda en moverse (por defecto, la duración del paso). */
+  readonly duracion?: number;
 }
 
 /**
