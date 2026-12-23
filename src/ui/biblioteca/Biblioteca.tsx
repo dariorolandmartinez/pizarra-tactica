@@ -26,7 +26,16 @@ import { DialogoFicha, type DatosFicha } from "../editor/DialogoFicha";
 import { haceCuanto } from "../fechas";
 import { SelectorMedia } from "../analisis/SelectorMedia";
 import { exportarEjercicio, importarArchivoEjercicio } from "../archivoEjercicio";
-import { IconoDuplicar, IconoBorrar, IconoDescargar, IconoMas, IconoMedia } from "../iconos";
+import {
+  IconoDuplicar,
+  IconoBorrar,
+  IconoDescargar,
+  IconoMas,
+  IconoMedia,
+  IconoPresentar,
+} from "../iconos";
+import { Presentacion } from "../presentacion/Presentacion";
+import type { Pizarra } from "@/core/model/pizarra";
 import { Modal } from "../Modal";
 import { navegar } from "../rutas";
 import { Plantillas } from "./Plantillas";
@@ -43,10 +52,12 @@ function Tarjeta({
   miniatura,
   alDuplicar,
   alExportar,
+  alPresentar,
   alBorrar,
 }: {
   e: ResumenEjercicio;
   miniatura: string | undefined;
+  alPresentar: () => void;
   alDuplicar: () => void;
   alExportar: () => void;
   alBorrar: () => void;
@@ -109,6 +120,17 @@ function Tarjeta({
               className="flex min-h-11 items-center gap-2 rounded-xl px-3 text-[15px] text-white hover:bg-white/10"
               onClick={() => {
                 setMenu(false);
+                alPresentar();
+              }}
+            >
+              <IconoPresentar /> Presentar
+            </button>
+            <button
+              role="menuitem"
+              type="button"
+              className="flex min-h-11 items-center gap-2 rounded-xl px-3 text-[15px] text-white hover:bg-white/10"
+              onClick={() => {
+                setMenu(false);
                 alDuplicar();
               }}
             >
@@ -151,6 +173,7 @@ export default function Biblioteca() {
   const [nuevo, setNuevo] = useState<TipoEjercicio | null>(null);
   const [campoInicial, setCampoInicial] = useState<DatosFicha["campo"]>("f7");
   const [aBorrar, setABorrar] = useState<ResumenEjercicio | null>(null);
+  const [presentar, setPresentar] = useState<Pizarra | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [aviso, setAviso] = useState<string | null>(null);
   const [nPlantillas, setNPlantillas] = useState(0);
@@ -354,6 +377,9 @@ export default function Biblioteca() {
                     if (doc) setAviso(await exportarEjercicio(doc));
                   })
                 }
+                alPresentar={() =>
+                  void cargarEjercicio(e.id).then((doc) => doc && setPresentar(doc))
+                }
                 alBorrar={() => setABorrar(e)}
               />
             ))}
@@ -382,6 +408,7 @@ export default function Biblioteca() {
           alAceptar={(d) => void crear(d)}
         />
       )}
+      {presentar && <Presentacion doc={presentar} alSalir={() => setPresentar(null)} />}
       {aBorrar && (
         <Modal titulo="¿Borrar ejercicio?" alCerrar={() => setABorrar(null)}>
           <p className="text-white/75">

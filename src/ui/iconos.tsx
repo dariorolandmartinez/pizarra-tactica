@@ -147,6 +147,34 @@ export const IconoPlay = () => (
     <path d="M7 4.5v15l12-7.5z" fill="currentColor" />
   </Icono>
 );
+export const IconoPresentar = () => (
+  <Icono>
+    <rect x="2.5" y="4" width="19" height="13" rx="1.5" />
+    <path d="M10 7.8v5.4l4.5-2.7z" fill="currentColor" />
+    <path d="M8 21h8M12 17v4" />
+  </Icono>
+);
+export const IconoAnterior = () => (
+  <Icono>
+    <path d="M15 6l-6 6 6 6" />
+  </Icono>
+);
+export const IconoSiguiente = () => (
+  <Icono>
+    <path d="M9 6l6 6-6 6" />
+  </Icono>
+);
+export const IconoRepetir = () => (
+  <Icono>
+    <path d="M4 12a8 8 0 1 0 2.4-5.7" />
+    <path d="M4 4v4.5h4.5" />
+  </Icono>
+);
+export const IconoSeguido = () => (
+  <Icono>
+    <path d="M4 5.5v13l8-6.5zM12 5.5v13l8-6.5z" fill="currentColor" />
+  </Icono>
+);
 export const IconoStop = () => (
   <Icono>
     <rect x="6" y="6" width="12" height="12" rx="1.5" fill="currentColor" />

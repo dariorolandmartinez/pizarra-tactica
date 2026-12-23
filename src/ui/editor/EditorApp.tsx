@@ -55,6 +55,7 @@ import { Pista } from "./Pista";
 import { DialogoAsistente } from "./DialogoAsistente";
 import { IconoAsistente } from "../iconos";
 import { SelectorCampo } from "./SelectorCampo";
+import { Presentacion } from "../presentacion/Presentacion";
 
 const HOLGURA = 8;
 /** Franja reservada encima de la paleta para el panel de selección o la pista. */
@@ -91,6 +92,7 @@ export default function EditorApp({ id }: { id: string }) {
   const [dialogoTexto, setDialogoTexto] = useState<DialogoTextoAbierto>(null);
   const [aviso, setAviso] = useState<{ texto: string; deshacer?: boolean } | null>(null);
   const [plantilla, setPlantilla] = useState<"guardar" | "anadir" | null>(null);
+  const [presentando, setPresentando] = useState(false);
 
   const [refContenedor, { ancho, alto }] = useTamano<HTMLDivElement>();
   const [refSuperior, { alto: altoSuperior }] = useTamano<HTMLDivElement>();
@@ -288,6 +290,11 @@ export default function EditorApp({ id }: { id: string }) {
                 (t) => t && setAviso({ texto: t }),
               )
             }
+            alPresentar={() => {
+              const s = usePizarra.getState();
+              if (s.reproduciendo) s.fijarReproduciendo(false);
+              setPresentando(true);
+            }}
           />
         </div>
       </div>
@@ -356,6 +363,7 @@ export default function EditorApp({ id }: { id: string }) {
       </div>
 
       {selectorCampo && <SelectorCampo alCerrar={() => setSelectorCampo(false)} />}
+      {presentando && <Presentacion doc={doc} alSalir={() => setPresentando(false)} />}
       {plantilla === "guardar" && (
         <DialogoGuardarPlantilla
           alCerrar={() => setPlantilla(null)}

@@ -13,6 +13,7 @@ import {
   IconoDeshacer,
   IconoImagen,
   IconoMas,
+  IconoPresentar,
   IconoRehacer,
   IconoVideo,
   IconoVolver,
@@ -86,6 +87,7 @@ export function BarraSuperior({
   alGuardarPlantilla,
   alAnadirSistema,
   alExportarArchivo,
+  alPresentar,
 }: {
   alVolver: () => void;
   alAbrirFicha: () => void;
@@ -96,6 +98,7 @@ export function BarraSuperior({
   alGuardarPlantilla: () => void;
   alAnadirSistema: () => void;
   alExportarArchivo: () => void;
+  alPresentar: () => void;
 }) {
   const doc = usePizarra((s) => s.doc);
   const hayPasado = usePizarra((s) => s.pasado.length > 0);
@@ -178,6 +181,11 @@ export function BarraSuperior({
             </BotonIcono>
           )}
         </SelectorMedia>
+        <span className="hidden sm:flex">
+          <BotonIcono etiqueta="Presentar" onClick={alPresentar} conTexto="Presentar">
+            <IconoPresentar />
+          </BotonIcono>
+        </span>
         <span className="hidden items-center gap-0.5 sm:flex">
           <BotonIcono etiqueta="Guardar imagen" onClick={alExportarImagen} conTexto="Imagen">
             <IconoImagen />
@@ -219,6 +227,9 @@ export function BarraSuperior({
             role="menu"
             className="absolute top-full right-0 z-50 mt-2 flex w-64 flex-col gap-1 rounded-2xl bg-slate-900 p-2 text-white shadow-2xl ring-1 ring-white/10"
           >
+            <ElementoMenu onClick={cerrarY(alPresentar)}>
+              Presentar (pantalla completa)
+            </ElementoMenu>
             <ElementoMenu onClick={cerrarY(alAbrirFicha)}>Nombre y descripción…</ElementoMenu>
             <ElementoMenu onClick={cerrarY(alAbrirCampo)}>
               Campo: {campo} · {vista}…
