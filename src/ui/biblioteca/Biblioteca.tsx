@@ -9,8 +9,10 @@ import {
   nombreCampo,
   type TipoEjercicio,
 } from "@/core/model/pizarra";
+import { listarPlantillas } from "@/storage/plantillas";
 import {
   borrarEjercicio,
+  cargarEjercicio,
   duplicarEjercicio,
   guardarAjuste,
   guardarEjercicio,
@@ -23,11 +25,13 @@ import { Boton } from "../Boton";
 import { DialogoFicha, type DatosFicha } from "../editor/DialogoFicha";
 import { haceCuanto } from "../fechas";
 import { SelectorMedia } from "../analisis/SelectorMedia";
-import { IconoDuplicar, IconoBorrar, IconoMas, IconoMedia } from "../iconos";
+import { exportarEjercicio, importarArchivoEjercicio } from "../archivoEjercicio";
+import { IconoDuplicar, IconoBorrar, IconoDescargar, IconoMas, IconoMedia } from "../iconos";
 import { Modal } from "../Modal";
 import { navegar } from "../rutas";
+import { Plantillas } from "./Plantillas";
 
-type Filtro = "todos" | TipoEjercicio;
+type Filtro = "todos" | TipoEjercicio | "plantillas";
 
 const COLOR_TIPO: Record<TipoEjercicio, string> = {
   entrenamiento: "bg-sky-400/20 text-sky-200",
@@ -38,11 +42,13 @@ function Tarjeta({
   e,
   miniatura,
   alDuplicar,
+  alExportar,
   alBorrar,
 }: {
   e: ResumenEjercicio;
   miniatura: string | undefined;
   alDuplicar: () => void;
+  alExportar: () => void;
   alBorrar: () => void;
 }) {
   const [menu, setMenu] = useState(false);
@@ -111,6 +117,17 @@ function Tarjeta({
             <button
               role="menuitem"
               type="button"
+              className="flex min-h-11 items-center gap-2 rounded-xl px-3 text-[15px] text-white hover:bg-white/10"
+              onClick={() => {
+                setMenu(false);
+                alExportar();
+              }}
+            >
+              <IconoDescargar /> Exportar a archivo
+            </button>
+            <button
+              role="menuitem"
+              type="button"
               className="flex min-h-11 items-center gap-2 rounded-xl px-3 text-[15px] text-red-200 hover:bg-white/10"
               onClick={() => {
                 setMenu(false);
@@ -135,11 +152,18 @@ export default function Biblioteca() {
   const [campoInicial, setCampoInicial] = useState<DatosFicha["campo"]>("f7");
   const [aBorrar, setABorrar] = useState<ResumenEjercicio | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [aviso, setAviso] = useState<string | null>(null);
+  const [nPlantillas, setNPlantillas] = useState(0);
 
   const recargar = useCallback(async () => {
     try {
-      const [lista, minis] = await Promise.all([listarEjercicios(), obtenerMiniaturas()]);
+      const [lista, minis, plantillas] = await Promise.all([
+        listarEjercicios(),
+        obtenerMiniaturas(),
+        listarPlantillas(),
+      ]);
       setEjercicios(lista);
+      setNPlantillas(plantillas.length);
       setMiniaturas((previas) => {
         previas.forEach((u) => URL.revokeObjectURL(u));
         return new Map([...minis].map(([id, b]) => [id, URL.createObjectURL(b)]));
@@ -165,8 +189,9 @@ export default function Biblioteca() {
       todos: l.length,
       entrenamiento: l.filter((e) => e.tipo === "entrenamiento").length,
       tactica: l.filter((e) => e.tipo === "tactica").length,
+      plantillas: nPlantillas,
     };
-  }, [ejercicios]);
+  }, [ejercicios, nPlantillas]);
 
   const visibles = useMemo(() => {
     const q = busqueda.trim().toLowerCase();
@@ -193,7 +218,20 @@ export default function Biblioteca() {
     { id: "todos", etiqueta: "Todos" },
     { id: "entrenamiento", etiqueta: TIPOS_EJERCICIO.entrenamiento.plural },
     { id: "tactica", etiqueta: TIPOS_EJERCICIO.tactica.plural },
+    { id: "plantillas", etiqueta: "Plantillas" },
   ];
+
+  const importar = async (f: File) => {
+    setError(null);
+    const nuevo = await importarArchivoEjercicio(f).catch(() => null);
+    if (!nuevo) {
+      setError("Ese archivo no es un ejercicio de esta app.");
+      return;
+    }
+    setAviso(`Importado como ejercicio nuevo: «${nuevo.nombre}».`);
+    setFiltro("todos");
+    await recargar();
+  };
 
   return (
     <div
@@ -216,6 +254,20 @@ export default function Biblioteca() {
               </Boton>
             )}
           </SelectorMedia>
+          <label className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-xl bg-white/8 px-3 text-[15px] font-semibold hover:bg-white/14">
+            Importar
+            <input
+              type="file"
+              accept=".pizarra,.json,application/json"
+              className="hidden"
+              aria-label="Importar ejercicio de un archivo"
+              onChange={(e) => {
+                const f = e.target.files?.[0];
+                e.target.value = "";
+                if (f) void importar(f);
+              }}
+            />
+          </label>
           <Boton
             variante="principal"
             onClick={() => setNuevo(filtro === "tactica" ? "tactica" : "entrenamiento")}
@@ -225,7 +277,10 @@ export default function Biblioteca() {
         </header>
 
         <div className="flex flex-wrap items-center gap-2">
-          <div role="tablist" className="flex gap-1 rounded-2xl bg-white/6 p-1">
+          <div
+            role="tablist"
+            className="flex max-w-full gap-1 overflow-x-auto overscroll-x-contain rounded-2xl bg-white/6 p-1"
+          >
             {pestanas.map((p) => (
               <button
                 key={p.id}
@@ -233,7 +288,7 @@ export default function Biblioteca() {
                 type="button"
                 aria-selected={filtro === p.id}
                 onClick={() => setFiltro(p.id)}
-                className={`min-h-10 rounded-xl px-3 text-[14px] font-semibold transition-colors ${
+                className={`min-h-10 shrink-0 rounded-xl px-3 text-[14px] font-semibold whitespace-nowrap transition-colors ${
                   filtro === p.id ? "bg-white/15 text-white" : "text-white/65 hover:bg-white/8"
                 }`}
               >
@@ -255,8 +310,20 @@ export default function Biblioteca() {
         </div>
 
         {error && <p className="rounded-xl bg-red-500/15 p-3 text-[14px] text-red-200">{error}</p>}
+        {aviso && (
+          <p
+            role="status"
+            className="rounded-xl bg-emerald-500/10 p-3 text-[14px] text-emerald-200"
+          >
+            {aviso}
+          </p>
+        )}
 
-        {ejercicios === null ? (
+        {filtro === "plantillas" ? (
+          <Plantillas
+            alCambiar={() => void listarPlantillas().then((l) => setNPlantillas(l.length))}
+          />
+        ) : ejercicios === null ? (
           <p className="py-16 text-center text-white/60">Cargando…</p>
         ) : ejercicios.length === 0 ? (
           <section className="flex flex-col items-center gap-4 rounded-3xl bg-white/5 px-6 py-14 text-center">
@@ -282,6 +349,11 @@ export default function Biblioteca() {
                 e={e}
                 miniatura={miniaturas.get(e.id)}
                 alDuplicar={() => void duplicarEjercicio(e.id).then(recargar)}
+                alExportar={() =>
+                  void cargarEjercicio(e.id).then(async (doc) => {
+                    if (doc) setAviso(await exportarEjercicio(doc));
+                  })
+                }
                 alBorrar={() => setABorrar(e)}
               />
             ))}
