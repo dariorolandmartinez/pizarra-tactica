@@ -10,11 +10,15 @@ nada** y lee también `AGENTS.md` (Next.js 16.5 tiene cambios respecto a lo que 
 1. **Una fase cada vez.** Al terminarla: qué se ha hecho, cómo probarlo en la tablet y en el
    portátil (pasos concretos) y la lista de criterios de aceptación. No empezar la siguiente hasta
    que Darío confirme todos los criterios.
-2. **Git:** commits pequeños y descriptivos. Una rama por fase (`fase-0-prototipo`, `fase-1-pwa`…)
-   que se fusiona en `main` cuando Darío la aprueba. Etiqueta por fase aprobada (`v0.0`, `v0.1`…).
+2. **Git:** commits pequeños y descriptivos. **Desde el 23-dic-2026 (orden de Darío):** se trabaja
+   en ramas que NO empiecen por `fase-` (no publican) y **nunca se sube nada a `main` sin su
+   permiso** (`main` y todas las `fase-*` publican en la misma web). Etiqueta por fase aprobada.
 3. **Despliegue continuo:** cada push a `main` publica en GitHub Pages (workflow
-   `.github/workflows/desplegar.yml`). Las ramas `fase-*` también publican, para probar la fase
-   en revisión.
+   `.github/workflows/desplegar.yml`); las ramas `fase-*` también publican (en la misma URL).
+   Para que Darío pruebe en sus aparatos hay que publicar: pedir permiso antes.
+   3b. **Datos de Darío:** no se pueden perder ejercicios, partidos ni clips guardados; si cambia la
+   base de datos, migración y prueba con datos antiguos. Repositorio público: nada de vídeos,
+   nombres ni datos de niños.
 4. **Calidad:** TypeScript estricto, ESLint, Prettier. Vitest para toda la lógica pura (motor,
    geometría, migraciones). Nada de lógica de negocio dentro de componentes de React.
 5. **Coste cero:** sin servicios de pago, sin cuentas obligatorias, sin servidor propio.
@@ -624,6 +628,29 @@ siempre. Portátil: V, A, P, espacio, Ctrl+Z / Ctrl+Shift+Z, rueda para zoom.
   equipos con ≥ 3 personas; mayoría en ±2 s): esas imágenes no cuentan para la posesión y el
   informe dice qué parte eran. Lo ya analizado se beneficia al reinterpretar (sin `cesped`, solo
   por equipos). Sin medir aún con su vídeo (el extractor de Python no guarda colores).
+- **Fase A · app instalable y sin conexión (23-dic-2026, rama `pwa-sin-conexion`):** sin
+  dependencias nuevas (no Serwist). `app/manifest.ts` (estático, rutas relativas al manifiesto:
+  valen con y sin `/pizarra-tactica/`), iconos en `public/iconos/` y `app/icon.png` /
+  `app/apple-icon.png` (dibujados en `scripts/icono.svg`, PNG con `node
+scripts/generar-iconos.mjs`). `postbuild` → `scripts/generar-sw.mjs` escribe `out/sw.js` desde
+  `scripts/sw-plantilla.js` con la lista de archivos de esa versión (≈ 52 archivos, 2,6 MB; fuera
+  `mediapipe/`, mapas y 404) y una versión = huella de su contenido. El programa guarda todo al
+  instalarse (la primera vez se activa solo), sirve desde lo guardado (navegaciones → su
+  `index.html`, el resto ignorando `?…`) y guarda al usarlos los archivos de la IA de vídeo
+  (`/mediapipe/*` y los modelos de storage.googleapis.com, caché «pizarra-ia-video» que no se
+  borra al actualizar). Versión nueva: se queda esperando; `src/pwa/app.ts` (registro, busca
+  versiones al volver a la app y cada hora, guarda la oferta de instalación de Chrome) y
+  `ui/pwa/AvisosPwa` (arriba: «Hay una versión nueva» · Actualizar / Luego). «Actualizar» guarda
+  antes lo pendiente (`guardarTodoYa` en `storage/autoguardado`) y solo entonces recarga; nunca
+  se recarga sola. iPhone/iPad (`core/pwa/plataforma`): la app instalada no comparte datos con
+  Safari → en Safari con datos, aviso de hacer copia antes de instalar; instalada y vacía, aviso
+  de cargar la copia (se ven una vez, `localStorage` «aviso-ios-visto»). Ajustes → «Instalar la
+  app» (botón de Chrome, pasos de iPhone y «Lista para usar sin conexión»). e2e
+  `e2e/sinconexion.spec.ts` (proyecto «sin-conexion»): corta la red, recarga, crea ejercicio con
+  el asistente, anima, exporta imagen y vídeo y vuelve a abrir; y versión nueva publicada en una
+  copia de la web en su propio servidor (Playwright no intercepta la descarga de `sw.js`).
+  Probado aquí con la ruta `/pizarra-tactica/`; en iPhone real lo comprueba Darío (no hay
+  Safari en este entorno, solo simulación).
 - **Cámaras de Darío:** XbotGo Chameleon (soporte que gira el móvil siguiendo la jugada) y más
   adelante una Falcon, en campo de F7. Con cámara que se mueve, las posiciones exactas en el campo
   son mucho más difíciles: priorizar etiquetado manual/en directo y visión artificial como ayuda.
@@ -638,8 +665,9 @@ siempre. Portátil: V, A, P, espacio, Ctrl+Z / Ctrl+Shift+Z, rueda para zoom.
   GitHub Pages gratis). Todo el trabajo se sube aquí: es la copia permanente.
 - Web: https://dariorolandmartinez.github.io/pizarra-tactica/ · prototipo de la Fase 0 en
   https://dariorolandmartinez.github.io/pizarra-tactica/prototipo/
-- `main` tiene todo hasta el asistente (fusionado el 9-dic-2026, commit 6eac5ed, etiqueta local
-  `v0.3`: el proxy de este entorno no deja subir etiquetas).
+- `main` = `fase-4-suite` (fusionada con permiso de Darío el 23-dic-2026, commit 8f63246). Antes:
+  todo hasta el asistente (9-dic-2026, 6eac5ed, etiqueta local `v0.3`: el proxy de este entorno
+  no deja subir etiquetas).
 - Pages con origen «GitHub Actions». El entorno `github-pages` permite desplegar desde `main` y
   `fase-*` (la rama de la fase en revisión publica en la misma URL hasta que se fusiona en `main`).
 
@@ -664,7 +692,7 @@ Orden cambiado a petición de Darío (8-dic-2026): primero la pizarra editable, 
 | 2    | **Biblioteca y animación por pasos** (nueva)                                                                                                           | **Implementada en `fase-2-biblioteca-animacion`, pendiente de validación de Darío**: «Mis ejercicios» (entrenamientos y tácticas con nombre y descripción), pasos con movimiento, perfil del jugador, reproducir y vídeo MP4. Recoge partes de las antiguas fases 4, 7, 8 y 9                                                                                             |
 | 3    | **Asistente gratuito** (nuevo; sustituye a la antigua fase de IA de pago)                                                                              | **Implementado en `fase-3-asistente`, pendiente de validación de Darío**: frase escrita o dictada y botones que colocan salida de balón, presión, ataque contra defensa, partido, rondo, posesión y modo libre (grupos de jugadores y material en círculo, sueltos, en fila…), con sistemas y presión a pares                                                             |
 | 4    | **Suite táctica: menú, clips, partidos e IA que mira el vídeo** (guion de la Suite)                                                                    | **Implementado en `fase-4-suite`, pendiente de validación de Darío**: menú lateral con la pizarra dentro; Clips (recortar, dibujar, carpetas, descargar con dibujos); Partidos (botonera con vídeo o en directo, «Analizar con IA» que mira el vídeo, estadísticas, preguntas, patrones, informe, buscador con resumen de grupo, etiquetas, clips por jugada) y Jugadores |
-| 5    | Esqueleto PWA instalable (antigua 1)                                                                                                                   | Pendiente                                                                                                                                                                                                                                                                                                                                                                 |
+| 5    | **Fase A · instalable y sin conexión** (antigua 1)                                                                                                     | **Hecha en la rama `pwa-sin-conexion` (sin publicar), pendiente de que Darío la pruebe**: manifiesto, iconos, programa que la guarda en el dispositivo, aviso de versión nueva, avisos de iPhone y prueba sin red                                                                                                                                                         |
 | 6    | Plantillas y formaciones, exportar/importar `.pizarra` (resto de la antigua 4)                                                                         | Pendiente                                                                                                                                                                                                                                                                                                                                                                 |
 | 7    | Resto de campo, vistas y fichas (antiguas 2 y 3: perspectiva, carriles, lazo, menú radial)                                                             | Pendiente                                                                                                                                                                                                                                                                                                                                                                 |
 | 8    | Telestración avanzada (antigua 5: anclaje a jugadores, dibujo inteligente, zonas)                                                                      | Pendiente                                                                                                                                                                                                                                                                                                                                                                 |
@@ -672,6 +700,25 @@ Orden cambiado a petición de Darío (8-dic-2026): primero la pizarra editable, 
 | 10   | Control fino de la animación (resto de la antigua 8: trayectorias curvas, retardo por jugador, pausas con texto, velocidad, bucle, grabar arrastrando) | Pendiente                                                                                                                                                                                                                                                                                                                                                                 |
 | 11   | Vídeo avanzado (resto de la antigua 9: textos y pausas incrustados, codificar en Worker, cancelar)                                                     | Pendiente                                                                                                                                                                                                                                                                                                                                                                 |
 | 12   | Pulido y modo presentación                                                                                                                             | Pendiente                                                                                                                                                                                                                                                                                                                                                                 |
+
+### Plan de Darío (23-dic-2026): fases A–F, una cada vez
+
+A sin conexión e instalable · B sincronización más clara («Cambios sin subir», fecha de la
+última, botón en cualquier sección) · C plantillas y ejercicio suelto en archivo (al importar
+nunca sobrescribir) · D sesiones de entrenamiento (ejercicios con minutos, material, reglas y
+consignas; reordenar; tiempo total; PDF) · E animación más real (carreras curvas, retardo y
+duración por jugador; lo antiguo igual) · F modo presentación (pantalla completa, paso a paso,
+lento). **No hacer ahora más IA de vídeo** (espera partidos con la cámara alta y centrada). En
+cada fase: decir qué y dudas, hacerlo, `npm run verificar` + `npm run e2e`, capturas en móvil,
+tablet y PC, actualizar este archivo, pasos para probar y PARAR hasta que confirme.
+
+### Fase A · criterios de aceptación (los comprueba Darío)
+
+- [ ] Desde Chrome (Android/PC) puedo instalarla y se abre a pantalla completa con su icono.
+- [ ] Tras abrirla una vez con internet, sin conexión abre, veo y edito ejercicios, uso el asistente, animo y exporto imagen y vídeo.
+- [ ] Lo pesado de la IA de vídeo no se descarga al instalarla (solo al analizar).
+- [ ] Cuando hay versión nueva sale «Hay una versión nueva» con «Actualizar»; no se recarga sola mientras edito y al actualizar no pierdo nada.
+- [ ] En iPhone se instala con «Añadir a pantalla de inicio» y la app me avisa de hacer copia antes (y de cargarla en la instalada).
 
 ### Fase 4 · criterios de aceptación (los comprueba Darío)
 
