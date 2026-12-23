@@ -651,6 +651,18 @@ scripts/generar-iconos.mjs`). `postbuild` → `scripts/generar-sw.mjs` escribe `
   copia de la web en su propio servidor (Playwright no intercepta la descarga de `sw.js`).
   Probado aquí con la ruta `/pizarra-tactica/`; en iPhone real lo comprueba Darío (no hay
   Safari en este entorno, solo simulación).
+- **Fase B · sincronización más clara (23-dic-2026, rama `sincronizacion-clara`):** cada cambio
+  hecho aquí que viaja con la cuenta apunta su hora en `localStorage` «sinc-ultimo-cambio»
+  (`anotarCambioLocal` desde los hooks de Dexie de pizarras, partidos, eventos, análisis,
+  carpetas, clips y los ajustes que viajan —`AJUSTES_SINCRONIZADOS` + «sinc-borrados»—; no las
+  miniaturas, que se rehacen al abrir; nada mientras se aplica una sincronización; también al
+  cargar una copia en archivo). `core/sincronizar/estado`: sin cuenta / pendiente (último
+  cambio > inicio de la última sincronización buena) / al día. `sincronizar/estado.ts`: estado
+  común (zustand `useSinc`) y `sincronizarAhora` (sin red avisa y no lo intenta; la última
+  sincronización guarda la hora de INICIO, así lo cambiado durante ella sigue pendiente).
+  `ui/sinc/EstadoSinc`: bloque al pie del menú lateral, chip en la barra del móvil («Sin
+  subir / Subido / Sin cuenta» + nube) y bloque en el menú ⋯ del editor. Ajustes usa el mismo
+  estado. Sigue siendo a mano: Google exige un gesto para su ventana de permiso.
 - **Cámaras de Darío:** XbotGo Chameleon (soporte que gira el móvil siguiendo la jugada) y más
   adelante una Falcon, en campo de F7. Con cámara que se mueve, las posiciones exactas en el campo
   son mucho más difíciles: priorizar etiquetado manual/en directo y visión artificial como ayuda.
@@ -693,7 +705,8 @@ Orden cambiado a petición de Darío (8-dic-2026): primero la pizarra editable, 
 | 2    | **Biblioteca y animación por pasos** (nueva)                                                                                                           | **Implementada en `fase-2-biblioteca-animacion`, pendiente de validación de Darío**: «Mis ejercicios» (entrenamientos y tácticas con nombre y descripción), pasos con movimiento, perfil del jugador, reproducir y vídeo MP4. Recoge partes de las antiguas fases 4, 7, 8 y 9                                                                                             |
 | 3    | **Asistente gratuito** (nuevo; sustituye a la antigua fase de IA de pago)                                                                              | **Implementado en `fase-3-asistente`, pendiente de validación de Darío**: frase escrita o dictada y botones que colocan salida de balón, presión, ataque contra defensa, partido, rondo, posesión y modo libre (grupos de jugadores y material en círculo, sueltos, en fila…), con sistemas y presión a pares                                                             |
 | 4    | **Suite táctica: menú, clips, partidos e IA que mira el vídeo** (guion de la Suite)                                                                    | **Implementado en `fase-4-suite`, pendiente de validación de Darío**: menú lateral con la pizarra dentro; Clips (recortar, dibujar, carpetas, descargar con dibujos); Partidos (botonera con vídeo o en directo, «Analizar con IA» que mira el vídeo, estadísticas, preguntas, patrones, informe, buscador con resumen de grupo, etiquetas, clips por jugada) y Jugadores |
-| 5    | **Fase A · instalable y sin conexión** (antigua 1)                                                                                                     | **Publicada (23-dic-2026), pendiente de que Darío la pruebe**: manifiesto, iconos, programa que la guarda en el dispositivo, aviso de versión nueva, avisos de iPhone y prueba sin red                                                                                                                                                                                    |
+| 5    | **Fase A · instalable y sin conexión** (antigua 1)                                                                                                     | **Publicada y confirmada por Darío (23-dic-2026)**: manifiesto, iconos, programa que la guarda en el dispositivo, aviso de versión nueva, avisos de iPhone y prueba sin red                                                                                                                                                                                               |
+| 5b   | **Fase B · sincronización más clara**                                                                                                                  | **Hecha en la rama `sincronizacion-clara` (sin publicar), pendiente de que Darío la pruebe**                                                                                                                                                                                                                                                                              |
 | 6    | Plantillas y formaciones, exportar/importar `.pizarra` (resto de la antigua 4)                                                                         | Pendiente                                                                                                                                                                                                                                                                                                                                                                 |
 | 7    | Resto de campo, vistas y fichas (antiguas 2 y 3: perspectiva, carriles, lazo, menú radial)                                                             | Pendiente                                                                                                                                                                                                                                                                                                                                                                 |
 | 8    | Telestración avanzada (antigua 5: anclaje a jugadores, dibujo inteligente, zonas)                                                                      | Pendiente                                                                                                                                                                                                                                                                                                                                                                 |
@@ -713,13 +726,20 @@ lento). **No hacer ahora más IA de vídeo** (espera partidos con la cámara alt
 cada fase: decir qué y dudas, hacerlo, `npm run verificar` + `npm run e2e`, capturas en móvil,
 tablet y PC, actualizar este archivo, pasos para probar y PARAR hasta que confirme.
 
-### Fase A · criterios de aceptación (los comprueba Darío)
+### Fase A · criterios de aceptación (confirmados por Darío el 23-dic-2026: «Funciona bien»)
 
-- [ ] Desde Chrome (Android/PC) puedo instalarla y se abre a pantalla completa con su icono.
-- [ ] Tras abrirla una vez con internet, sin conexión abre, veo y edito ejercicios, uso el asistente, animo y exporto imagen y vídeo.
-- [ ] Lo pesado de la IA de vídeo no se descarga al instalarla (solo al analizar).
-- [ ] Cuando hay versión nueva sale «Hay una versión nueva» con «Actualizar»; no se recarga sola mientras edito y al actualizar no pierdo nada.
-- [ ] En iPhone se instala con «Añadir a pantalla de inicio» y la app me avisa de hacer copia antes (y de cargarla en la instalada).
+- [x] Desde Chrome (Android/PC) puedo instalarla y se abre a pantalla completa con su icono.
+- [x] Tras abrirla una vez con internet, sin conexión abre, veo y edito ejercicios, uso el asistente, animo y exporto imagen y vídeo.
+- [x] Lo pesado de la IA de vídeo no se descarga al instalarla (solo al analizar).
+- [x] Cuando hay versión nueva sale «Hay una versión nueva» con «Actualizar»; no se recarga sola mientras edito y al actualizar no pierdo nada.
+- [x] En iPhone se instala con «Añadir a pantalla de inicio» y la app me avisa de hacer copia antes (y de cargarla en la instalada).
+
+### Fase B · criterios de aceptación (los comprueba Darío)
+
+- [ ] En el menú (en el móvil, arriba a la derecha) veo si tengo «Cambios sin subir» o «Todo subido» y cuándo fue la última sincronización.
+- [ ] Desde cualquier sección, y desde el menú ⋯ del editor de un ejercicio, sincronizo con un botón sin ir a Ajustes.
+- [ ] Si nunca he conectado la cuenta, pone «Sin cuenta de Google» y el botón me deja conectarla.
+- [ ] Sin internet, al pulsar me dice que no hay conexión y los cambios siguen marcados como pendientes.
 
 ### Fase 4 · criterios de aceptación (los comprueba Darío)
 
