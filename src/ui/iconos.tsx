@@ -363,6 +363,12 @@ export const IconoClips = () => (
     <path d="M3 9h18M7 5l2 4M12 5l2 4M17 5l2 4" />
   </Icono>
 );
+export const IconoSesion = () => (
+  <Icono>
+    <rect x="5" y="4" width="14" height="17" rx="2" />
+    <path d="M9 4V3h6v1M9 10h6M9 14h6M9 18h4" />
+  </Icono>
+);
 export const IconoCamiseta = () => (
   <Icono>
     <path d="M8 3 4 5 2 10l4 1.5V21h12v-9.5L22 10l-2-5-4-2a4 4 0 0 1-8 0z" />

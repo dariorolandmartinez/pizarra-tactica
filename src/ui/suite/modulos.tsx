@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { IconoAjustes, IconoCampo, IconoClips, IconoGrafica } from "../iconos";
+import { IconoAjustes, IconoCampo, IconoClips, IconoGrafica, IconoSesion } from "../iconos";
 import type { ModuloSuite, Ruta } from "../rutas";
 
 export type IdModulo = "pizarra" | ModuloSuite;
@@ -28,6 +28,17 @@ export const MODULOS: readonly Modulo[] = [
     grupo: "principal",
     icono: IconoCampo,
     ruta: { vista: "biblioteca" },
+  },
+  {
+    id: "sesiones",
+    nombre: "Sesiones",
+    descripcion:
+      "Junta ejercicios en una sesión con minutos, material y consignas, y sácala en PDF.",
+    incluye: [],
+    estado: "listo",
+    grupo: "principal",
+    icono: IconoSesion,
+    ruta: { vista: "modulo", modulo: "sesiones" },
   },
   {
     id: "partidos",
@@ -80,6 +91,12 @@ export const MODULOS: readonly Modulo[] = [
  */
 export function moduloDeRuta(r: Ruta): Modulo {
   const id: IdModulo =
-    r.vista === "modulo" ? r.modulo : r.vista === "partido" ? "partidos" : "pizarra";
+    r.vista === "modulo"
+      ? r.modulo
+      : r.vista === "partido"
+        ? "partidos"
+        : r.vista === "sesion"
+          ? "sesiones"
+          : "pizarra";
   return MODULOS.find((m) => m.id === id) ?? MODULOS[0]!;
 }

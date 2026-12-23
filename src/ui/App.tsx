@@ -9,6 +9,8 @@ import { ModuloJugadores } from "./partidos/ModuloJugadores";
 import { ModuloPartidos } from "./partidos/ModuloPartidos";
 import { PaginaPartido } from "./partidos/PaginaPartido";
 import { useRuta } from "./rutas";
+import { ModuloSesiones } from "./sesiones/ModuloSesiones";
+import { PaginaSesion } from "./sesiones/PaginaSesion";
 import { moduloDeRuta } from "./suite/modulos";
 import { PaginaModulo } from "./suite/PaginaModulo";
 import { Suite } from "./suite/Suite";
@@ -29,6 +31,10 @@ export default function App() {
             <Biblioteca />
           ) : ruta.vista === "partido" ? (
             <PaginaPartido key={ruta.id} id={ruta.id} />
+          ) : ruta.vista === "sesion" ? (
+            <PaginaSesion key={ruta.id} id={ruta.id} />
+          ) : ruta.modulo === "sesiones" ? (
+            <ModuloSesiones />
           ) : ruta.modulo === "clips" ? (
             <ModuloClips />
           ) : ruta.modulo === "partidos" ? (
