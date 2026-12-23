@@ -3,6 +3,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { IconoCerrar, IconoMenu } from "../iconos";
 import { hashDe, type Ruta } from "../rutas";
+import { EstadoSinc } from "../sinc/EstadoSinc";
 import { MODULOS, moduloDeRuta, type Modulo } from "./modulos";
 
 function Enlace({
@@ -69,7 +70,10 @@ function MenuLateral({ activo, alElegir }: { activo: Modulo; alElegir: () => voi
           <Enlace key={m.id} modulo={m} activo={m.id === activo.id} alElegir={alElegir} />
         ))}
       </nav>
-      <p className="mt-auto px-2 text-[12px] text-white/40">Se guarda en este dispositivo.</p>
+      <div className="mt-auto flex flex-col gap-2">
+        <EstadoSinc forma="menu" />
+        <p className="px-2 text-[12px] text-white/40">Se guarda en este dispositivo.</p>
+      </div>
     </div>
   );
 }
@@ -111,7 +115,8 @@ export function Suite({ ruta, children }: { ruta: Ruta; children: ReactNode }) {
           >
             <IconoMenu />
           </button>
-          <span className="truncate text-[16px] font-semibold">{activo.nombre}</span>
+          <span className="min-w-0 truncate text-[16px] font-semibold">{activo.nombre}</span>
+          <EstadoSinc forma="barra" />
         </div>
         <main className="relative min-h-0 flex-1">{children}</main>
       </div>

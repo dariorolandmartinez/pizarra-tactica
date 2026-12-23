@@ -4,6 +4,7 @@ import { useState, type ReactNode } from "react";
 import { TIPOS_EJERCICIO, nombreCampo } from "@/core/model/pizarra";
 import { usePizarra } from "@/store/pizarra";
 import { SelectorMedia } from "../analisis/SelectorMedia";
+import { EstadoSinc } from "../sinc/EstadoSinc";
 import {
   IconoCampo,
   IconoExportar,
@@ -223,8 +224,11 @@ export function BarraSuperior({
             <p className="px-3 pt-1 pb-1 text-[12px] text-white/50">
               {guardado === "error"
                 ? "No se ha podido guardar en este dispositivo."
-                : "Se guarda solo en este dispositivo."}
+                : "Se guarda en este dispositivo."}
             </p>
+            <div className="border-t border-white/10 pt-1">
+              <EstadoSinc forma="editor" />
+            </div>
           </div>
         </>
       )}
