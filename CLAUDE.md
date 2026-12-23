@@ -745,6 +745,21 @@ scripts/generar-iconos.mjs`). `postbuild` → `scripts/generar-sw.mjs` escribe `
   móvil) y desde el menú de cada tarjeta de Mis ejercicios. Para pruebas, la capa lleva
   `data-paso` (1…N) y `data-moviendo` (si/no). e2e `e2e/presentacion.spec.ts` (proyectos
   «presentacion-portatil» y «presentacion-movil»). Idea pendiente: presentar una sesión entera.
+- **Presentar una sesión entera (23-dic-2026, rama `presentar-sesiones`; Darío lo eligió tras
+  el plan A–F):** `core/engine/diapositivas` (puro, con pruebas): varias pantallas seguidas,
+  cada una un campo (su ejercicio) o de texto (null); `avanzar` recorre los pasos del campo y al
+  acabar pasa a la pantalla siguiente; `retroceder` hace el camino al revés (de una ficha al
+  último paso del ejercicio anterior); `irA`, y repetir / todo seguido / velocidad solo en un
+  campo. `ui/presentacion/Presentacion` pasa a ser `Presentador` (pantallas + título) y
+  `Presentacion` = un ejercicio suelto (una pantalla de campo, igual que en la Fase F).
+  Indicador «Ejercicio 2 de 5 · Paso 1 de 3» (en un ejercicio suelto, «Paso 1 de 3»); las
+  pantallas de texto se pueden desplazar con el dedo. `ui/presentacion/pantallasSesion`:
+  portada (título, fecha larga, equipo, jugadores, objetivo, lista con minutos y total) y, por
+  ejercicio, ficha con letra grande (Ejercicio n de N · minutos, nombre, descripción, material,
+  reglas, consignas) y su campo; un ejercicio borrado sale solo con su ficha. Botón «Presentar»
+  en la página de la sesión y en el menú de cada sesión de la lista. Para pruebas:
+  `data-pantalla`, `portada-sesion`, `ficha-ejercicio`, `pantalla-texto`. e2e en
+  `e2e/presentacion.spec.ts` (portátil y móvil).
 - **Cámaras de Darío:** XbotGo Chameleon (soporte que gira el móvil siguiendo la jugada) y más
   adelante una Falcon, en campo de F7. Con cámara que se mueve, las posiciones exactas en el campo
   son mucho más difíciles: priorizar etiquetado manual/en directo y visión artificial como ayuda.
@@ -795,6 +810,7 @@ Orden cambiado a petición de Darío (8-dic-2026): primero la pizarra editable, 
 | 6b   | **Fase D · sesiones de entrenamiento**                                                                                                                 | **Publicada y confirmada por Darío (23-dic-2026)**                                                                                                                                                                                                                                                                                                                        |
 | 6c   | **Fase E · animación más real**                                                                                                                        | **Publicada y confirmada por Darío (23-dic-2026)**                                                                                                                                                                                                                                                                                                                        |
 | 6d   | **Fase F · modo presentación**                                                                                                                         | **Publicada y confirmada por Darío (23-dic-2026)**                                                                                                                                                                                                                                                                                                                        |
+| 6e   | **Presentar una sesión entera**                                                                                                                        | **Hecha en la rama `presentar-sesiones`, sin publicar: falta el permiso de Darío**                                                                                                                                                                                                                                                                                        |
 | 7    | Resto de campo, vistas y fichas (antiguas 2 y 3: perspectiva, carriles, lazo, menú radial)                                                             | Pendiente                                                                                                                                                                                                                                                                                                                                                                 |
 | 8    | Telestración avanzada (antigua 5: anclaje a jugadores, dibujo inteligente, zonas)                                                                      | Pendiente                                                                                                                                                                                                                                                                                                                                                                 |
 | 9    | Polígonos dinámicos y capas tácticas (antigua 6)                                                                                                       | Pendiente                                                                                                                                                                                                                                                                                                                                                                 |
@@ -812,9 +828,9 @@ duración por jugador; lo antiguo igual) · F modo presentación (pantalla compl
 lento). **No hacer ahora más IA de vídeo** (espera partidos con la cámara alta y centrada). En
 cada fase: decir qué y dudas, hacerlo, `npm run verificar` + `npm run e2e`, capturas en móvil,
 tablet y PC, actualizar este archivo, pasos para probar y PARAR hasta que confirme.
-**Plan A–F completo y confirmado por Darío el 23-dic-2026.** Lo siguiente lo decide él (ideas
-apuntadas: presentar una sesión entera seguida; fases pendientes 7–12; IA de vídeo cuando grabe
-con la cámara alta y centrada).
+**Plan A–F completo y confirmado por Darío el 23-dic-2026.** Después eligió «presentar
+sesiones» (hecho, ver abajo). Otras ideas apuntadas: fases pendientes 7–12; IA de vídeo cuando
+grabe con la cámara alta y centrada.
 
 ### Fase A · criterios de aceptación (confirmados por Darío el 23-dic-2026: «Funciona bien»)
 
@@ -864,6 +880,14 @@ con la cámara alta y centrada).
 - [x] Al tocar la pantalla o mover el ratón aparecen los controles: anterior, paso n de N, siguiente, repetir, todo seguido y velocidad (Normal, Lenta, Muy lenta); se esconden solos.
 - [x] Con «Lenta» o «Muy lenta» el movimiento va más despacio (y la app recuerda la que elegí).
 - [x] La pantalla no se apaga mientras presento; ✕, Esc o el botón atrás del móvil me devuelven donde estaba.
+
+### Presentar una sesión · criterios de aceptación (los comprueba Darío)
+
+- [ ] En una sesión (y en el menú de cada sesión de la lista) «Presentar» abre la portada: título, fecha, equipo, jugadores, objetivo, ejercicios con sus minutos y el total.
+- [ ] Al avanzar sale la ficha de cada ejercicio con letra grande (minutos, descripción, material, reglas y consignas) y después su campo paso a paso.
+- [ ] Al terminar los pasos de un ejercicio, el siguiente toque pasa a la ficha del siguiente; al volver se recorre al revés.
+- [ ] Arriba veo «Ejercicio 2 de 5 · Paso 1 de 3»; velocidad, repetir y todo seguido funcionan como al presentar un ejercicio.
+- [ ] Presentar un ejercicio suelto sigue igual que antes.
 
 ### Fase 4 · criterios de aceptación (los comprueba Darío)
 
