@@ -12,6 +12,7 @@ import {
 } from "@/core/geometry/camaraEditor";
 import { limitarAlCampo } from "@/core/geometry/campo";
 import { simplificar } from "@/core/geometry/simplificar";
+import { anclaEn, cambiosAlEditar, candidatosAncla } from "@/core/geometry/anclaje";
 import { holgurasTactiles } from "@/core/geometry/tactil";
 import { controlDesdeMedio, muestrear, puntoMedio, type Trazo } from "@/core/geometry/flechas";
 import { curvaDesdeMedio, medioDeCarrera, muestrearCarrera } from "@/core/geometry/carrera";
@@ -80,6 +81,8 @@ const ZOOM_MAX = 6;
 /** Radio mínimo de la zona táctil en píxeles (objetivo de 44 px). */
 const TACTIL_PX = 22;
 const UMBRAL_TOQUE_PX = 8;
+/** Holgura (px de pantalla) para pegar una flecha a un jugador al empezarla o acabarla en él. */
+const HOLGURA_ANCLA_PX = 10;
 /** Ángulos a los que «se pega» el giro con el tirador. */
 const GIROS_IMAN = [0, 45, 90, 135, 180, 225, 270, 315];
 const ESQUINAS = ["top-left", "top-right", "bottom-left", "bottom-right"];
@@ -391,12 +394,22 @@ export default function EditorKonva({ ancho, alto, camara, alPedirTexto }: Props
     if (dibujo) {
       const d = Math.hypot(dibujo.hasta.x - dibujo.desde.x, dibujo.hasta.y - dibujo.desde.y);
       if (d >= 1.2 * factor) {
+        // Si empieza o acaba sobre un jugador (o el balón), se pega a él y sale de su centro.
+        const cand = candidatosAncla(doc.elementos, estado.posiciones, factor);
+        const desdeId = anclaEn(dibujo.desde, cand, HOLGURA_ANCLA_PX / px);
+        const hastaId = anclaEn(dibujo.hasta, cand, HOLGURA_ANCLA_PX / px);
+        const centro = (id: string | null, p0: Vec2) => {
+          const c = cand.find((x) => x.id === id);
+          return c ? { x: c.x, y: c.y } : p0;
+        };
+        const otroHasta = hastaId !== desdeId ? hastaId : null;
         const f = crearFlecha(
           dibujo.tipo,
-          dibujo.desde,
-          dibujo.hasta,
+          centro(desdeId, dibujo.desde),
+          centro(otroHasta, dibujo.hasta),
           COLOR_FLECHA[dibujo.tipo],
           doc.pasos[pasoActual]?.id,
+          { desdeId, hastaId: otroHasta },
         );
         aplicar(anadirFlecha(f), f.id);
       }
@@ -441,6 +454,10 @@ export default function EditorKonva({ ancho, alto, camara, alPedirTexto }: Props
   };
 
   const flechaSel = seleccionado?.clase === "flecha" ? seleccionado.obj : null;
+  // Como se ve ahora (si está pegada a jugadores, con sus extremos donde están ellos).
+  const flechaVista = flechaSel
+    ? (estado.flechas.find((x) => x.f.id === flechaSel.id)?.f ?? flechaSel)
+    : null;
   const trazoDe = (f: Flecha): Flecha =>
     edicion?.id === f.id ? { ...f, ...edicion.trazo, control: edicion.trazo.control } : f;
 
@@ -550,7 +567,7 @@ export default function EditorKonva({ ancho, alto, camara, alPedirTexto }: Props
                 id={f.id}
                 name="objeto"
                 listening={objetosEscuchan}
-                draggable={editable}
+                draggable={editable && !f0.desdeId && !f0.hastaId}
                 perfectDrawEnabled={false}
                 stroke="#000"
                 strokeWidth={Math.max(2.2 * factor, minM * 1.6)}
@@ -664,19 +681,24 @@ export default function EditorKonva({ ancho, alto, camara, alPedirTexto }: Props
             />
           )}
 
-          {flechaSel && herramienta.tipo === "mover" && (
+          {flechaSel && flechaVista && herramienta.tipo === "mover" && (
             <AsasFlecha
-              f={trazoDe(flechaSel)}
+              f={trazoDe(flechaVista)}
               px={px}
               alCambiar={(trazo) => setEdicion({ id: flechaSel.id, trazo })}
               alConfirmar={(trazo) => {
                 setEdicion(null);
                 aplicar(
-                  actualizarFlecha(flechaSel.id, {
-                    desde: trazo.desde,
-                    hasta: trazo.hasta,
-                    control: trazo.control,
-                  }),
+                  actualizarFlecha(
+                    flechaSel.id,
+                    cambiosAlEditar(
+                      flechaSel,
+                      flechaVista,
+                      trazo,
+                      candidatosAncla(doc.elementos, estado.posiciones, factor),
+                      HOLGURA_ANCLA_PX / px,
+                    ),
+                  ),
                 );
               }}
             />

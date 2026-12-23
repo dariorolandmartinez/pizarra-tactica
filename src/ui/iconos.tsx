@@ -137,6 +137,12 @@ export const IconoRecta = () => (
     <path d="M4 20 20 4" />
   </Icono>
 );
+/** Cadena rota: soltar una flecha de los jugadores a los que está pegada. */
+export const IconoSoltar = () => (
+  <Icono>
+    <path d="M9 15 7.5 16.5a3 3 0 0 1-4.2-4.2L6 9.6a3 3 0 0 1 4.2 0M15 9l1.5-1.5a3 3 0 0 1 4.2 4.2L18 14.4a3 3 0 0 1-4.2 0M4 4l3 3M20 20l-3-3" />
+  </Icono>
+);
 export const IconoCheck = () => (
   <Icono>
     <path d="M20 6 9 17l-5-5" />

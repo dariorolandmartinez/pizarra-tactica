@@ -19,6 +19,8 @@ import {
 import { curvaPorDefecto } from "@/core/geometry/carrera";
 import { factorTamano, puntasPorDefecto, type Puntas, type TipoFlecha } from "@/core/model/pizarra";
 import { controlCurvaPorDefecto } from "@/core/geometry/flechas";
+import { soltarFlecha } from "@/core/geometry/anclaje";
+import { estadoDePaso } from "@/core/engine/animacion";
 import { usePizarra } from "@/store/pizarra";
 import {
   IconoAgrandar,
@@ -28,6 +30,7 @@ import {
   IconoGirarIzq,
   IconoRecta,
   IconoReducir,
+  IconoSoltar,
   IconoTexto,
   IconoCapas,
   IconoCurvar,
@@ -482,6 +485,19 @@ export function PanelSeleccion({ alEditarTexto }: { alEditarTexto: (id: string) 
                 <IconoSinPunta />
               )}
             </BotonPanel>
+            {(o.obj.desdeId || o.obj.hastaId) && (
+              <BotonPanel
+                etiqueta="Pegada a jugadores: soltar"
+                onClick={() => {
+                  const vista =
+                    estadoDePaso(doc, pasoActual).flechas.find((x) => x.f.id === o.obj.id)?.f ??
+                    o.obj;
+                  aplicar(actualizarFlecha(seleccion, soltarFlecha(vista)));
+                }}
+              >
+                <IconoSoltar />
+              </BotonPanel>
+            )}
             {o.obj.control ? (
               <BotonPanel
                 etiqueta="Enderezar"
