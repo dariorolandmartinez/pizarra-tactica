@@ -752,7 +752,7 @@ Orden cambiado a petición de Darío (8-dic-2026): primero la pizarra editable, 
 | 5    | **Fase A · instalable y sin conexión** (antigua 1)                                                                                                     | **Publicada y confirmada por Darío (23-dic-2026)**: manifiesto, iconos, programa que la guarda en el dispositivo, aviso de versión nueva, avisos de iPhone y prueba sin red                                                                                                                                                                                               |
 | 5b   | **Fase B · sincronización más clara**                                                                                                                  | **Publicada y confirmada por Darío (23-dic-2026)**                                                                                                                                                                                                                                                                                                                        |
 | 6    | **Fase C · plantillas y compartir** (antigua 6)                                                                                                        | **Publicada y confirmada por Darío (23-dic-2026)**                                                                                                                                                                                                                                                                                                                        |
-| 6b   | **Fase D · sesiones de entrenamiento**                                                                                                                 | **Publicada (23-dic-2026), pendiente de que Darío la pruebe**                                                                                                                                                                                                                                                                                                             |
+| 6b   | **Fase D · sesiones de entrenamiento**                                                                                                                 | **Publicada y confirmada por Darío (23-dic-2026)**                                                                                                                                                                                                                                                                                                                        |
 | 7    | Resto de campo, vistas y fichas (antiguas 2 y 3: perspectiva, carriles, lazo, menú radial)                                                             | Pendiente                                                                                                                                                                                                                                                                                                                                                                 |
 | 8    | Telestración avanzada (antigua 5: anclaje a jugadores, dibujo inteligente, zonas)                                                                      | Pendiente                                                                                                                                                                                                                                                                                                                                                                 |
 | 9    | Polígonos dinámicos y capas tácticas (antigua 6)                                                                                                       | Pendiente                                                                                                                                                                                                                                                                                                                                                                 |
@@ -795,14 +795,14 @@ tablet y PC, actualizar este archivo, pasos para probar y PARAR hasta que confir
 - [x] «Importar» con ese archivo lo añade como ejercicio nuevo, sin tocar el mío aunque se llame igual.
 - [x] Mis ejercicios, partidos y clips de antes siguen ahí.
 
-### Fase D · criterios de aceptación (los comprueba Darío)
+### Fase D · criterios de aceptación (confirmados por Darío el 23-dic-2026: «Funciona bien»)
 
-- [ ] En el menú hay «Sesiones»; creo una sesión con título, fecha, equipo, objetivo y número de jugadores.
-- [ ] Añado ejercicios de mi pizarra y a cada uno le pongo minutos, material, reglas y consignas (el material sale ya rellenado de su dibujo).
-- [ ] Los reordeno con ↑ ↓, los quito, y veo el tiempo total y el material necesario de toda la sesión.
-- [ ] «PDF» me da un PDF limpio con el dibujo de cada ejercicio que puedo imprimir o mandar por WhatsApp.
-- [ ] Al cerrar y volver, la sesión sigue igual (y con la cuenta de Google pasa a mis otros aparatos).
-- [ ] Mis ejercicios, plantillas, partidos y clips de antes siguen ahí.
+- [x] En el menú hay «Sesiones»; creo una sesión con título, fecha, equipo, objetivo y número de jugadores.
+- [x] Añado ejercicios de mi pizarra y a cada uno le pongo minutos, material, reglas y consignas (el material sale ya rellenado de su dibujo).
+- [x] Los reordeno con ↑ ↓, los quito, y veo el tiempo total y el material necesario de toda la sesión.
+- [x] «PDF» me da un PDF limpio con el dibujo de cada ejercicio que puedo imprimir o mandar por WhatsApp.
+- [x] Al cerrar y volver, la sesión sigue igual (y con la cuenta de Google pasa a mis otros aparatos).
+- [x] Mis ejercicios, plantillas, partidos y clips de antes siguen ahí.
 
 ### Fase 4 · criterios de aceptación (los comprueba Darío)
 
