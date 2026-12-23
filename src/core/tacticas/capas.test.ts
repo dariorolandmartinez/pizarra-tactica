@@ -129,7 +129,7 @@ describe("capas tácticas", () => {
     p = { ...p, elementos };
     expect(normalizarPizarra(JSON.parse(JSON.stringify(p)))!.capas).toBeUndefined();
     let nada = calcularCapas(p, estadoDePaso(p, 0).posiciones);
-    expect(nada).toEqual({ bloques: [], lineas: [], carriles: [], celdas: [] });
+    expect(nada).toEqual({ bloques: [], lineas: [], carriles: [], celdas: [], puntos: [] });
     p = aplicar(
       p,
       alternarCapa("bloque"),

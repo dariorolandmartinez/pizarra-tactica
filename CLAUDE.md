@@ -760,6 +760,28 @@ scripts/generar-iconos.mjs`). `postbuild` → `scripts/generar-sw.mjs` escribe `
   en la página de la sesión y en el menú de cada sesión de la lista. Para pruebas:
   `data-pantalla`, `portada-sesion`, `ficha-ejercicio`, `pantalla-texto`. e2e en
   `e2e/presentacion.spec.ts` (portátil y móvil).
+- **Capas tácticas automáticas (23-dic-2026, rama `capas-tacticas`; Darío las eligió):**
+  `core/tacticas/capas` (puro, con pruebas): equipos = colores con ≥ 3 jugadores (porteros y
+  comodines sueltos no forman bloque); **bloque** = envolvente convexa con ancho (a lo ancho del
+  campo) y largo (de la primera a la última línea); **último defensor** = x del jugador más
+  cercano a la portería que defiende (con dos equipos, el de media x mayor defiende x = largo y
+  el otro x = 0; uno solo, la más cercana; en espacio libre no se pinta); **carriles** = 5 por
+  los bordes del área grande y la pequeña (espacio libre: quintos); **espacios** = Voronoi
+  propio (recorte de semiplanos, sin d3-delaunay) recortado al campo. `Pizarra.capas?` = {
+  bloque, ultimoDefensor, carriles, espacios } (opcional, sin cambio de base de datos;
+  `normalizar` solo deja las verdaderas; `alternarCapa` se deshace). Se calculan con las
+  posiciones de cada momento (`calcularCapas(doc, posiciones)`), así se mueven con la animación.
+  Pintado en `render/capas` (espacios, carriles, bloque y línea debajo de zonas/flechas/fichas;
+  etiquetas «Ancho 22 m · Largo 16 m» y «Último defensor» encima, derechas, dentro del campo y
+  en el lado con menos jugadores cerca) desde `pintarContenido` → reproducción, presentación,
+  vídeo, imagen y PDF; en el editor, Shape «capas-tacticas» en la capa del campo y otra capa
+  para las etiquetas. Paleta: categoría «Capas» con cuatro interruptores (botones de 88 px).
+  e2e `e2e/capas.spec.ts` (portátil y móvil).
+- **Darío (23-dic-2026): «el objetivo real de la app» es que la IA analice partidos; quiere que
+  trabaje a fondo en ella «viendo partidos de YouTube o donde sea».** Desde este entorno YouTube
+  no es accesible (red limitada) y sus condiciones no permiten descargar vídeos: se usarán
+  colecciones públicas de investigación con etiquetas y sus propios partidos. Siguiente fase
+  tras las capas.
 - **Cámaras de Darío:** XbotGo Chameleon (soporte que gira el móvil siguiendo la jugada) y más
   adelante una Falcon, en campo de F7. Con cámara que se mueve, las posiciones exactas en el campo
   son mucho más difíciles: priorizar etiquetado manual/en directo y visión artificial como ayuda.
@@ -811,6 +833,7 @@ Orden cambiado a petición de Darío (8-dic-2026): primero la pizarra editable, 
 | 6c   | **Fase E · animación más real**                                                                                                                        | **Publicada y confirmada por Darío (23-dic-2026)**                                                                                                                                                                                                                                                                                                                        |
 | 6d   | **Fase F · modo presentación**                                                                                                                         | **Publicada y confirmada por Darío (23-dic-2026)**                                                                                                                                                                                                                                                                                                                        |
 | 6e   | **Presentar una sesión entera**                                                                                                                        | **Publicada y confirmada por Darío (23-dic-2026)**                                                                                                                                                                                                                                                                                                                        |
+| 6f   | **Capas tácticas automáticas**                                                                                                                         | **Hechas en la rama `capas-tacticas`, sin publicar: falta el permiso de Darío**                                                                                                                                                                                                                                                                                           |
 | 7    | Resto de campo, vistas y fichas (antiguas 2 y 3: perspectiva, carriles, lazo, menú radial)                                                             | Pendiente                                                                                                                                                                                                                                                                                                                                                                 |
 | 8    | Telestración avanzada (antigua 5: anclaje a jugadores, dibujo inteligente, zonas)                                                                      | Pendiente                                                                                                                                                                                                                                                                                                                                                                 |
 | 9    | Polígonos dinámicos y capas tácticas (antigua 6)                                                                                                       | Pendiente                                                                                                                                                                                                                                                                                                                                                                 |
@@ -888,6 +911,14 @@ grabe con la cámara alta y centrada.
 - [x] Al terminar los pasos de un ejercicio, el siguiente toque pasa a la ficha del siguiente; al volver se recorre al revés.
 - [x] Arriba veo «Ejercicio 2 de 5 · Paso 1 de 3»; velocidad, repetir y todo seguido funcionan como al presentar un ejercicio.
 - [x] Presentar un ejercicio suelto sigue igual que antes.
+
+### Capas tácticas · criterios de aceptación (los comprueba Darío)
+
+- [ ] En un ejercicio, la categoría «Capas» de la paleta tiene Bloque, Último defensor, Carriles y Espacios, y cada uno se enciende y se apaga (y se deshace).
+- [ ] «Bloque» dibuja la forma de cada equipo con «Ancho … m · Largo … m»; «Último defensor», la línea a la altura del más retrasado de cada equipo.
+- [ ] «Carriles» marca los 5 carriles y «Espacios» el trozo de campo de cada jugador en el color de su equipo.
+- [ ] Al mover jugadores, reproducir o presentar, las capas se mueven solas; salen también en la imagen, el vídeo y el PDF.
+- [ ] Mis ejercicios de antes se ven igual (sin capas hasta que las encienda).
 
 ### Fase 4 · criterios de aceptación (los comprueba Darío)
 

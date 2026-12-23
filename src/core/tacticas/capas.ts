@@ -219,6 +219,8 @@ export interface CapasCalculadas {
   readonly lineas: readonly LineaDefensa[];
   readonly carriles: readonly number[];
   readonly celdas: readonly Celda[];
+  /** Dónde están los jugadores (para no tapar a nadie con las etiquetas). */
+  readonly puntos: readonly Vec2[];
 }
 
 export function calcularCapas(
@@ -236,5 +238,6 @@ export function calcularCapas(
     celdas: c.espacios
       ? espacios(jugadores, { x0: 0, y0: 0, x1: doc.campo.largo, y1: doc.campo.ancho })
       : [],
+    puntos: c.bloque || c.ultimoDefensor ? jugadores.map(({ x, y }) => ({ x, y })) : [],
   };
 }

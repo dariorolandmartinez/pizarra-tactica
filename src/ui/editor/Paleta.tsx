@@ -90,11 +90,13 @@ function BotonHerramienta({
   etiqueta,
   icono,
   onClick,
+  ancho = false,
 }: {
   activo: boolean;
   etiqueta: string;
   icono: ReactNode;
   onClick: () => void;
+  ancho?: boolean;
 }) {
   return (
     <button
@@ -103,7 +105,7 @@ function BotonHerramienta({
       aria-pressed={activo}
       aria-label={etiqueta}
       title={etiqueta}
-      className={`flex min-h-14 w-[62px] shrink-0 flex-col items-center justify-center gap-0.5 rounded-xl text-[11px] leading-tight font-medium transition-colors ${
+      className={`flex min-h-14 ${ancho ? "w-[88px]" : "w-[62px]"} shrink-0 flex-col items-center justify-center gap-0.5 rounded-xl text-[11px] leading-tight font-medium transition-colors ${
         activo
           ? "bg-white/20 text-white ring-2 ring-amber-400"
           : "text-white/80 hover:bg-white/10 active:bg-white/20"
@@ -166,6 +168,7 @@ export function Paleta({
                 </span>
               }
               onClick={() => aplicar(alternarCapa(id))}
+              ancho
             />
           );
         })

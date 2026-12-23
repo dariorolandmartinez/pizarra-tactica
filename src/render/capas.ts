@@ -70,12 +70,15 @@ export function pintarCapas(
   ctx.restore();
 }
 
-/** Etiqueta en una «pastilla» oscura, siempre derecha en pantalla. */
+/**
+ * Etiqueta en una «pastilla» oscura, siempre derecha en pantalla. `donde` recibe lo que mide la
+ * pastilla en metros (ancho y alto en pantalla) y devuelve su centro, para poder dejarla dentro
+ * del campo.
+ */
 function etiqueta(
   ctx: Ctx2D,
   texto: string,
-  x: number,
-  y: number,
+  donde: (anchoM: number, altoM: number) => { x: number; y: number },
   color: string,
   pxPorMetro: number,
   giro: number,
@@ -83,14 +86,15 @@ function etiqueta(
 ): void {
   const tam = Math.max(11, 1.4 * factor * pxPorMetro);
   ctx.save();
+  ctx.font = `700 ${tam.toFixed(1)}px ${FUENTE}`;
+  const w = ctx.measureText(texto).width + tam * 0.9;
+  const h = tam * 1.6;
+  const { x, y } = donde(w / pxPorMetro, h / pxPorMetro);
   ctx.translate(x, y);
   ctx.rotate((giro * Math.PI) / 180);
   ctx.scale(1 / pxPorMetro, 1 / pxPorMetro);
-  ctx.font = `700 ${tam.toFixed(1)}px ${FUENTE}`;
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
-  const w = ctx.measureText(texto).width + tam * 0.9;
-  const h = tam * 1.6;
   ctx.fillStyle = "rgba(10,12,16,0.78)";
   ctx.beginPath();
   if ("roundRect" in ctx) ctx.roundRect(-w / 2, -h / 2, w, h, h / 2);
@@ -104,7 +108,30 @@ function etiqueta(
   ctx.restore();
 }
 
-/** Medidas del bloque y «Último defensor» (encima de los jugadores para que se lean). */
+const entre = (v: number, min: number, max: number) =>
+  min > max ? (min + max) / 2 : Math.min(max, Math.max(min, v));
+
+/** De varios sitios posibles, el que deja más lejos a los jugadores (el primero si empatan). */
+function mejorSitio(
+  candidatos: readonly { x: number; y: number }[],
+  puntos: readonly { x: number; y: number }[],
+): { x: number; y: number } {
+  let mejor = candidatos[0]!;
+  let distancia = -1;
+  for (const c of candidatos) {
+    const d = Math.min(Infinity, ...puntos.map((p) => Math.hypot(p.x - c.x, p.y - c.y)));
+    if (d > distancia + 0.5) {
+      mejor = c;
+      distancia = d;
+    }
+  }
+  return mejor;
+}
+
+/**
+ * Medidas del bloque y «Último defensor» (encima de los jugadores para que se lean). Con el campo
+ * en horizontal la pantalla «abajo» es +y; en vertical (girado −90°) es −x.
+ */
 export function pintarEtiquetasCapas(
   ctx: Ctx2D,
   c: CapasCalculadas,
@@ -113,16 +140,29 @@ export function pintarEtiquetasCapas(
   campo: { largo: number; ancho: number },
   factor: number,
 ): void {
+  const vertical = Math.abs(giroTexto) % 180 !== 0;
+  const hueco = 1.2 * factor;
   for (const b of c.bloques) {
-    // Debajo del bloque (a lo ancho del campo), para no tapar a los jugadores de dentro.
+    const xs = b.contorno.map((p) => p.x);
     const ys = b.contorno.map((p) => p.y);
-    const abajo = Math.max(...ys) + 2.2 * factor;
-    const y = abajo < campo.ancho - 1 ? abajo : Math.min(...ys) - 2.2 * factor;
     etiqueta(
       ctx,
       `Ancho ${Math.round(b.ancho)} m · Largo ${Math.round(b.largo)} m`,
-      b.centro.x,
-      y,
+      (w, h) => {
+        // Debajo del bloque en pantalla (o encima), centrada, dentro del campo y sin tapar.
+        if (!vertical) {
+          const x = entre(b.centro.x, w / 2, campo.largo - w / 2);
+          const sitios = [Math.max(...ys) + hueco + h / 2, Math.min(...ys) - hueco - h / 2]
+            .filter((y) => y - h / 2 > 0 && y + h / 2 < campo.ancho)
+            .map((y) => ({ x, y }));
+          return sitios.length ? mejorSitio(sitios, c.puntos) : b.centro;
+        }
+        const y = entre(b.centro.y, w / 2, campo.ancho - w / 2);
+        const sitios = [Math.min(...xs) - hueco - h / 2, Math.max(...xs) + hueco + h / 2]
+          .filter((x) => x - h / 2 > 0 && x + h / 2 < campo.largo)
+          .map((x) => ({ x, y }));
+        return sitios.length ? mejorSitio(sitios, c.puntos) : b.centro;
+      },
       b.color,
       pxPorMetro,
       giroTexto,
@@ -130,8 +170,22 @@ export function pintarEtiquetasCapas(
     );
   }
   c.lineas.forEach((l, i) => {
-    // En la banda, una arriba y otra abajo si hay dos equipos.
-    const y = i % 2 === 0 ? 2.5 * factor : campo.ancho - 2.5 * factor;
-    etiqueta(ctx, "Último defensor", l.x, y, l.color, pxPorMetro, giroTexto, factor);
+    // Junto a la banda (una a cada lado si hay dos equipos), sin salirse del campo.
+    etiqueta(
+      ctx,
+      "Último defensor",
+      (w, h) => {
+        const medio = (vertical ? w : h) / 2 + 0.6 * factor;
+        const lados = [
+          { x: l.x, y: medio },
+          { x: l.x, y: campo.ancho - medio },
+        ];
+        return mejorSitio(i % 2 === 0 ? lados : lados.reverse(), c.puntos);
+      },
+      l.color,
+      pxPorMetro,
+      giroTexto,
+      factor,
+    );
   });
 }
