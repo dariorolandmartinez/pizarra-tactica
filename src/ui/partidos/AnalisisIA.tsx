@@ -32,6 +32,7 @@ import { AJUSTES_POR_DEFECTO, type AjustesPosesion } from "@/core/vision/posesio
 import { useVideosPartido } from "@/store/videosPartido";
 import { unirLoVisto, type VistoDeUnVideo } from "@/core/vision/unir";
 import { PosiblesJugadas } from "./PosiblesJugadas";
+import { VerLoVisto } from "./VerLoVisto";
 import type { Calidad } from "@/vision/analizarVideo";
 import { mantenerPantallaEncendida } from "@/export/guardar";
 import { useCambiosPartido } from "@/store/cambiosPartido";
@@ -181,6 +182,8 @@ export function AnalisisIA({
   const [visiones, setVisiones] = useState<VisionParte[]>([]);
   const [recordados, setRecordados] = useState<EjemploEquipo[]>([]);
   const [ensenando, setEnsenando] = useState(false);
+  /** Parte cuyo «lo que ha visto la IA» se está mirando encima del vídeo. */
+  const [viendo, setViendo] = useState<Parte | null>(null);
   const [ajustes, setAjustes] = useState<AjustesPosesion | null>(null);
   const [entreno, setEntreno] = useState<{
     antes: Puntuacion;
@@ -543,6 +546,45 @@ export function AnalisisIA({
           </Boton>
         </div>
       )}
+      {visiones.length > 0 && !progreso && (
+        <div
+          className="flex flex-wrap items-center gap-2 rounded-xl bg-white/5 p-3 text-[14px]"
+          data-testid="ver-ia"
+        >
+          <span className="mr-auto">
+            Comprueba con tus ojos lo que ha visto: el balón (círculo amarillo) y los jugadores.
+          </span>
+          {[...visiones]
+            .sort((a, b) => a.parte - b.parte)
+            .map((v) => (
+              <Boton
+                key={v.parte}
+                disabled={!(delPartido && videos[v.parte])}
+                onClick={() => setViendo(v.parte)}
+              >
+                Ver lo que ha visto la IA · {v.parte}ª
+              </Boton>
+            ))}
+          {visiones.some((v) => !(delPartido && videos[v.parte])) && (
+            <span className="w-full text-[12px] text-white/50">
+              Para verlo, elige abajo el vídeo de esa parte.
+            </span>
+          )}
+        </div>
+      )}
+      {viendo !== null &&
+        (() => {
+          const v = visiones.find((x) => x.parte === viendo);
+          const video = delPartido ? videos[viendo] : undefined;
+          return v && video ? (
+            <VerLoVisto
+              parte={viendo}
+              fotogramas={v.fotogramas}
+              video={video}
+              alCerrar={() => setViendo(null)}
+            />
+          ) : null;
+        })()}
       {visiones.length > 0 && !progreso && (
         <div
           className="flex flex-wrap items-center gap-2 rounded-xl bg-white/5 p-3 text-[14px]"

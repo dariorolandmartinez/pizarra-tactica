@@ -685,6 +685,20 @@ test("analizar con IA: carga el modelo, mira el vídeo y da su informe", async (
   // El vídeo de prueba son barras de colores: no hay jugadores y lo avisa («pocos jugadores»).
   await expect(informe).toContainText("Fotogramas analizados");
   await expect(informe).toContainText("poco");
+
+  // «Ver lo que ha visto la IA»: el vídeo con lo visto encima, imagen a imagen.
+  await page.getByRole("button", { name: "Ver lo que ha visto la IA · 1ª" }).click();
+  const visto = page.getByTestId("ver-lo-visto");
+  await expect(visto).toBeVisible();
+  await expect(visto).toContainText("la IA vio el balón en 0 de");
+  const estado = page.getByTestId("lo-visto-estado");
+  await expect(estado).toContainText("no ha visto el balón");
+  await visto.getByRole("button", { name: "Imagen siguiente de la IA" }).click();
+  await expect(estado).toContainText("0:00");
+  await visto.getByRole("button", { name: "+5 s" }).click();
+  await expect(estado).toContainText("0:05");
+  await page.keyboard.press("Escape");
+  await expect(visto).toHaveCount(0);
 });
 
 test("ajustes: cuenta de Google lista para entrar y copia en archivo que se guarda y se carga", async ({
