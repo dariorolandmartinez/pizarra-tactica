@@ -20,18 +20,29 @@ const deDatos = async (url: string) => (await fetch(url)).blob();
 
 export async function instantaneaLocal(ahora: number): Promise<Instantanea> {
   const b = bd();
-  const [pizarras, miniaturas, partidos, eventos, analisis, carpetas, clips, ajustes, plantillas] =
-    await Promise.all([
-      b.pizarras.toArray(),
-      b.miniaturas.toArray(),
-      b.partidos.toArray(),
-      b.eventos.toArray(),
-      b.analisis.toArray(),
-      b.carpetas.toArray(),
-      b.clips.toArray(),
-      b.ajustes.toArray(),
-      b.plantillas.toArray(),
-    ]);
+  const [
+    pizarras,
+    miniaturas,
+    partidos,
+    eventos,
+    analisis,
+    carpetas,
+    clips,
+    ajustes,
+    plantillas,
+    sesiones,
+  ] = await Promise.all([
+    b.pizarras.toArray(),
+    b.miniaturas.toArray(),
+    b.partidos.toArray(),
+    b.eventos.toArray(),
+    b.analisis.toArray(),
+    b.carpetas.toArray(),
+    b.clips.toArray(),
+    b.ajustes.toArray(),
+    b.plantillas.toArray(),
+    b.sesiones.toArray(),
+  ]);
   const modificada = new Map(pizarras.map((p) => [p.id, p.modificada]));
   const minis: Registro[] = [];
   for (const m of miniaturas) {
@@ -51,6 +62,7 @@ export async function instantaneaLocal(ahora: number): Promise<Instantanea> {
       carpetas: carpetas as unknown as Registro[],
       clips: clips as unknown as Registro[],
       plantillas: plantillas as unknown as Registro[],
+      sesiones: sesiones as unknown as Registro[],
       ajustes: ajustes
         .filter((a) => AJUSTES_SINCRONIZADOS.test(a.clave))
         .map((a) => ({ ...a, id: a.clave }) as unknown as Registro),
@@ -80,6 +92,7 @@ export async function aplicarInstantanea(inst: Instantanea): Promise<void> {
         b.clips,
         b.ajustes,
         b.plantillas,
+        b.sesiones,
       ],
       async () => {
         const poner = async (
@@ -96,6 +109,7 @@ export async function aplicarInstantanea(inst: Instantanea): Promise<void> {
         await poner(b.carpetas, t.carpetas);
         await poner(b.clips, t.clips);
         await poner(b.plantillas, t.plantillas);
+        await poner(b.sesiones, t.sesiones);
         const ajustes = (t.ajustes ?? []).map((a) => {
           const { id: _id, ...resto } = a;
           void _id;
@@ -113,6 +127,7 @@ export async function aplicarInstantanea(inst: Instantanea): Promise<void> {
           carpetas: b.carpetas,
           clips: b.clips,
           plantillas: b.plantillas,
+          sesiones: b.sesiones,
         };
         for (const [tabla, destino] of Object.entries(tablas)) {
           const ids = inst.borrados.filter((x) => x.tabla === tabla).map((x) => x.id);

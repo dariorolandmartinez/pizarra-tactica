@@ -13,6 +13,14 @@ const ESPERA_MS = 600;
 const guardadores = new Set<() => Promise<void>>();
 
 /** Guarda ya todo lo pendiente (antes de actualizar la app, por ejemplo). */
+/** Para otras pantallas con guardado diferido (sesiones): se guarda antes de actualizar. */
+export function registrarGuardador(g: () => Promise<void>): () => void {
+  guardadores.add(g);
+  return () => {
+    guardadores.delete(g);
+  };
+}
+
 export async function guardarTodoYa(): Promise<void> {
   await Promise.all([...guardadores].map((g) => g()));
 }
