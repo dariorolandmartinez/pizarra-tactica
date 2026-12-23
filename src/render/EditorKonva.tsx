@@ -59,6 +59,8 @@ import {
 } from "@/core/model/pizarra";
 import { usePizarra, ZOOM_INICIAL, type Zoom } from "@/store/pizarra";
 import { compensacion, giroDeElemento, pintarContenido } from "./pintarPizarra";
+import { pintarCapas, pintarEtiquetasCapas } from "./capas";
+import { calcularCapas, hayCapas } from "@/core/tacticas/capas";
 import { pintarCampo } from "./pintores";
 import {
   cajaElemento,
@@ -124,6 +126,11 @@ export default function EditorKonva({ ancho, alto, camara, alPedirTexto }: Props
   const previo = useMemo(
     () => (pasoActual > 0 ? estadoDePaso(doc, pasoActual - 1) : null),
     [doc, pasoActual],
+  );
+  // Capas tácticas del paso que se edita (se recalculan al mover a alguien).
+  const capas = useMemo(
+    () => (hayCapas(doc.capas) ? calcularCapas(doc, estado.posiciones) : null),
+    [doc, estado],
   );
 
   const stageRef = useRef<Konva.Stage>(null);
@@ -457,6 +464,13 @@ export default function EditorKonva({ ancho, alto, camara, alPedirTexto }: Props
             perfectDrawEnabled={false}
             sceneFunc={(ctx) => pintarCampo(ctx._context, dims, px, borde, marcas)}
           />
+          {capas && !reproduciendo && (
+            <Shape
+              name="capas-tacticas"
+              perfectDrawEnabled={false}
+              sceneFunc={(ctx) => pintarCapas(ctx._context, capas, px, doc.campo)}
+            />
+          )}
         </Group>
       </Layer>
 
@@ -686,6 +700,26 @@ export default function EditorKonva({ ancho, alto, camara, alPedirTexto }: Props
           boundBoxFunc={(viejo, nuevo) => (nuevo.width < 12 || nuevo.height < 12 ? viejo : nuevo)}
         />
       </Layer>
+
+      {capas && !reproduciendo && (
+        <Layer listening={false}>
+          <Group {...grupoCamara}>
+            <Shape
+              perfectDrawEnabled={false}
+              sceneFunc={(ctx) =>
+                pintarEtiquetasCapas(
+                  ctx._context,
+                  capas,
+                  px,
+                  compensacion(camara.rotacion, true),
+                  doc.campo,
+                  factor,
+                )
+              }
+            />
+          </Group>
+        </Layer>
+      )}
     </Stage>
   );
 }

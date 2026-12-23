@@ -20,6 +20,8 @@ import {
   type Elemento,
   type Pizarra,
 } from "@/core/model/pizarra";
+import { calcularCapas, hayCapas } from "@/core/tacticas/capas";
+import { pintarCapas, pintarEtiquetasCapas } from "./capas";
 import { contexto2D, crearLienzo, type Lienzo } from "./lienzo";
 import type { PintorDeFotograma } from "./pintorEscena";
 import { COLORES, pintarCampo, type Ctx2D } from "./pintores";
@@ -68,6 +70,8 @@ export function pintarContenido(
   rotacionCamara: number,
 ): void {
   const factor = factorTamano(doc.campo);
+  const capas = hayCapas(doc.capas) ? calcularCapas(doc, estado.posiciones) : null;
+  if (capas) pintarCapas(ctx, capas, pxPorMetro, doc.campo);
   for (const { z, alfa } of estado.zonas) {
     ctx.save();
     ctx.globalAlpha = alfa;
@@ -105,6 +109,16 @@ export function pintarContenido(
     ctx.rotate(((t.rotacion + compensacion(rotacionCamara, true)) * Math.PI) / 180);
     pintarTexto(ctx, t, factor, pxPorMetro);
     ctx.restore();
+  }
+  if (capas) {
+    pintarEtiquetasCapas(
+      ctx,
+      capas,
+      pxPorMetro,
+      compensacion(rotacionCamara, true),
+      doc.campo,
+      factor,
+    );
   }
 }
 

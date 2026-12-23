@@ -147,6 +147,40 @@ export const IconoPlay = () => (
     <path d="M7 4.5v15l12-7.5z" fill="currentColor" />
   </Icono>
 );
+export const IconoCapasTacticas = () => (
+  <Icono>
+    <path d="M12 3 3 8l9 5 9-5z" />
+    <path d="m3 13 9 5 9-5" />
+  </Icono>
+);
+export const IconoCapaBloque = () => (
+  <Icono>
+    <path d="M5 8 11 4l8 5-2 10-10 1z" fill="currentColor" fillOpacity="0.2" />
+    <circle cx="11" cy="4" r="1.6" fill="currentColor" />
+    <circle cx="19" cy="9" r="1.6" fill="currentColor" />
+    <circle cx="7" cy="20" r="1.6" fill="currentColor" />
+  </Icono>
+);
+export const IconoCapaDefensor = () => (
+  <Icono>
+    <path d="M16 3v18" strokeDasharray="3 2.5" />
+    <circle cx="16" cy="12" r="2.4" fill="currentColor" />
+    <circle cx="7" cy="7" r="1.8" />
+    <circle cx="8" cy="17" r="1.8" />
+  </Icono>
+);
+export const IconoCapaCarriles = () => (
+  <Icono>
+    <rect x="3" y="3" width="18" height="18" rx="1.5" />
+    <path d="M7 3v18M10.5 3v18M13.5 3v18M17 3v18" strokeDasharray="2.5 2" />
+  </Icono>
+);
+export const IconoCapaEspacios = () => (
+  <Icono>
+    <rect x="3" y="3" width="18" height="18" rx="1.5" />
+    <path d="M3 10l7 2 4-9M10 12l2 9M14 3l1 8 6 2M12 21l3-10" />
+  </Icono>
+);
 export const IconoPresentar = () => (
   <Icono>
     <rect x="2.5" y="4" width="19" height="13" rx="1.5" />

@@ -58,6 +58,16 @@ export default defineConfig({
       use: { ...devices["Pixel 7"] },
     },
     {
+      name: "capas-portatil",
+      testMatch: /capas\.spec\.ts/,
+      use: { ...devices["Desktop Chrome"], viewport: { width: 1440, height: 900 } },
+    },
+    {
+      name: "capas-movil",
+      testMatch: /capas\.spec\.ts/,
+      use: { ...devices["Pixel 7"] },
+    },
+    {
       name: "sin-conexion",
       testMatch: /sinconexion\.spec\.ts/,
       use: { ...devices["Desktop Chrome"], viewport: { width: 1440, height: 900 } },
