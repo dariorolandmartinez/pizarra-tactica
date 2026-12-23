@@ -724,6 +724,27 @@ scripts/generar-iconos.mjs`). `postbuild` → `scripts/generar-sw.mjs` escribe `
     s…, hasta 5 s) y «Tarda» (0,25–6 s; volver a la del paso la quita). La barra de pasos dice
     «(hasta 2,25 s)» en tablet/PC si el paso dura más. Pantalla, vídeo e imagen usan el mismo
     motor. e2e `e2e/animacion.spec.ts` (proyectos «animacion-portatil» y «animacion-movil»).
+- **Fase F · modo presentación (23-dic-2026, rama `modo-presentacion`):** sin cambios en los
+  datos. `core/engine/presentacion` (puro, con pruebas): estado { paso, movimiento: { desde,
+  hasta, inicioMs, velocidad } | null } sobre la misma línea de tiempo que la reproducción y el
+  vídeo; `siguiente` anima la transición hasta el paso siguiente y se queda quieto (si algo se
+  mueve, lo termina ya); `anterior` salta al paso anterior sin animar hacia atrás; `repetir`
+  vuelve a mover hasta el paso que se ve; `todoSeguido` hasta el último (con las esperas
+  entre pasos; desde el último, vuelve a empezar); `conVelocidad` cambia la velocidad sin
+  saltos. Velocidades Normal / Lenta (½) / Muy lenta (¼), la última elegida se recuerda en
+  `localStorage` «presentacion-velocidad». UI `ui/presentacion/Presentacion`: capa fija a
+  pantalla completa (`requestFullscreen`; si no hay, p. ej. iPhone, ocupa la ventana), lienzo
+  propio con `pintarPizarra` + `estadoAnimado` (lo mismo que el vídeo, Fase E incluida),
+  orientación según el ejercicio y la pantalla, Wake Lock. Tocar el tercio izquierdo vuelve y
+  el resto avanza; controles abajo (anterior, «Paso n de N», siguiente, repetir, todo seguido,
+  velocidad) y arriba (nombre, ✕) que se esconden a los 3 s (y el cursor); aviso «Toca a la
+  derecha…» hasta la primera acción. Teclado: → ↓ Espacio AvPág Intro avanzan (mandos de
+  diapositivas), ← ↑ RePág Retroceso vuelven, Inicio, R, P, V, Esc; ninguna tecla llega al
+  editor de debajo. Atrás del móvil: `history.pushState` al abrir y `popstate` cierra (sin
+  salir del ejercicio). Se abre con «Presentar» (barra del editor en tablet/PC, menú ⋯ en el
+  móvil) y desde el menú de cada tarjeta de Mis ejercicios. Para pruebas, la capa lleva
+  `data-paso` (1…N) y `data-moviendo` (si/no). e2e `e2e/presentacion.spec.ts` (proyectos
+  «presentacion-portatil» y «presentacion-movil»). Idea pendiente: presentar una sesión entera.
 - **Cámaras de Darío:** XbotGo Chameleon (soporte que gira el móvil siguiendo la jugada) y más
   adelante una Falcon, en campo de F7. Con cámara que se mueve, las posiciones exactas en el campo
   son mucho más difíciles: priorizar etiquetado manual/en directo y visión artificial como ayuda.
@@ -772,6 +793,7 @@ Orden cambiado a petición de Darío (8-dic-2026): primero la pizarra editable, 
 | 6    | **Fase C · plantillas y compartir** (antigua 6)                                                                                                        | **Publicada y confirmada por Darío (23-dic-2026)**                                                                                                                                                                                                                                                                                                                        |
 | 6b   | **Fase D · sesiones de entrenamiento**                                                                                                                 | **Publicada y confirmada por Darío (23-dic-2026)**                                                                                                                                                                                                                                                                                                                        |
 | 6c   | **Fase E · animación más real**                                                                                                                        | **Publicada y confirmada por Darío (23-dic-2026)**                                                                                                                                                                                                                                                                                                                        |
+| 6d   | **Fase F · modo presentación**                                                                                                                         | **Hecha en la rama `modo-presentacion`, sin publicar: falta el permiso de Darío**                                                                                                                                                                                                                                                                                         |
 | 7    | Resto de campo, vistas y fichas (antiguas 2 y 3: perspectiva, carriles, lazo, menú radial)                                                             | Pendiente                                                                                                                                                                                                                                                                                                                                                                 |
 | 8    | Telestración avanzada (antigua 5: anclaje a jugadores, dibujo inteligente, zonas)                                                                      | Pendiente                                                                                                                                                                                                                                                                                                                                                                 |
 | 9    | Polígonos dinámicos y capas tácticas (antigua 6)                                                                                                       | Pendiente                                                                                                                                                                                                                                                                                                                                                                 |
@@ -830,6 +852,14 @@ tablet y PC, actualizar este archivo, pasos para probar y PARAR hasta que confir
 - [x] Al reproducir y en el vídeo, cada uno sigue su curva y su tiempo; el paso dura hasta que llega el último.
 - [x] Lo mismo vale para el balón (puede salir después del desmarque).
 - [x] Mis ejercicios de antes se mueven exactamente igual que antes.
+
+### Fase F · criterios de aceptación (los comprueba Darío)
+
+- [ ] «Presentar» (en la barra del ejercicio o en su menú ⋯, y en el menú de cada tarjeta de Mis ejercicios) abre el campo a pantalla completa, sin botones a la vista.
+- [ ] Tocando a la derecha (o con →, Espacio o un mando de diapositivas) se mueve hasta el paso siguiente y se queda quieto; a la izquierda (o ←) vuelve al anterior.
+- [ ] Al tocar la pantalla o mover el ratón aparecen los controles: anterior, paso n de N, siguiente, repetir, todo seguido y velocidad (Normal, Lenta, Muy lenta); se esconden solos.
+- [ ] Con «Lenta» o «Muy lenta» el movimiento va más despacio (y la app recuerda la que elegí).
+- [ ] La pantalla no se apaga mientras presento; ✕, Esc o el botón atrás del móvil me devuelven donde estaba.
 
 ### Fase 4 · criterios de aceptación (los comprueba Darío)
 
