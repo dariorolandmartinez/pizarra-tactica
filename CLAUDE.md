@@ -782,6 +782,44 @@ scripts/generar-iconos.mjs`). `postbuild` → `scripts/generar-sw.mjs` escribe `
   no es accesible (red limitada) y sus condiciones no permiten descargar vídeos: se usarán
   colecciones públicas de investigación con etiquetas y sus propios partidos. Siguiente fase
   tras las capas.
+- **IA del balón (23-dic-2026, rama `ia-futbol`; Darío: «trabaja realmente en la IA a fondo… ese
+  es el objetivo real de la app»):** el «sports ball» de MediaPipe casi nunca veía el balón con su
+  cámara (5–10 px) y en ~la mitad de las imágenes marcaba otra cosa (sobre todo la marca blanca
+  fija del césped junto a la cámara). Detector propio en `core/vision/balon` (puro, con pruebas):
+  - `candidatos.ts`: canal mínimo, diferencia de gaussianas σ 1,6 − 4,0 a resolución entera
+    (balón pequeño) y a media resolución (grande), máximos en 9 × 9 > 22, dentro del césped
+    (bloques de 8 × 8 con ≥ 50 % verde, cerrados con 5 × 5), sin repetir, como mucho 150. La
+    imagen se pasa antes a 1280 px de ancho.
+  - `red.ts`: trozo de 24 × 24 a su escala (media de bloques, canales azul-verde-rojo) → 3
+    convoluciones (12/24/24) + 2 densas (32/1), ~15 000 números en `pesos.ts` (80 KB, chunk
+    aparte que solo se carga al analizar). `detectar.ts`: el más seguro si pasa de 0,8.
+  - Entrenada fuera de la app con `herramientas/ia-balon` (Python + JAX en CPU; en el repo solo
+    el código, nunca vídeos, recortes ni marcas): balones de las imágenes públicas Roboflow
+    «Football Player Detection» (CC BY 4.0, vía Hugging Face) + 4 «rondas de enseñanza» con
+    trozos de su partido revisados a mano (93 balones, ~780 trampas). Candidatos y trozos son
+    idénticos en Python y en TS (pruebas con una imagen inventada; en 40 imágenes reales, mismos
+    candidatos y mismo balón). YouTube no se usa: no es accesible desde este entorno y sus
+    condiciones no permiten descargar.
+  - Medido en su partido vs Maracena con momentos que no se usaron para entrenar: con el balón a
+    la vista lo encuentra en 10 de 13; en el examen cruzado por rondas, de lo que marca acierta el
+    76 % y encuentra el 81 %; marca balón en ~39 % de las imágenes (en el resto no se ve o no está
+    segura). Fallos típicos: la marca blanca del césped, botas blancas, cosas tras la valla.
+    Seguir el balón en el tiempo no mejoró el examen (se probó; queda para más adelante).
+  - `vision/buscadorBalon` + `vision/balon.worker`: en «Analizar con IA» el balón se busca en un
+    Web Worker a la vez que MediaPipe mira a las personas (MediaPipe ya solo busca «person»); como
+    mucho 2 imágenes esperando; si no hay worker, en el hilo principal. Aquí (CPU lenta) ~0,5 s
+    por imagen; en su PC bastante menos.
+  - «Ver lo que ha visto la IA · 1ª/2ª» (`ui/partidos/VerLoVisto`, en Analizar con IA, con el
+    vídeo de esa parte elegido): vídeo a pantalla completa con círculo amarillo en el balón y
+    recuadros en las personas con el color de camiseta leído; imagen anterior/siguiente de la IA,
+    «Siguiente con balón», ±5 s, ocultar jugadores; ← → y Espacio; Esc cierra. Test ids
+    `ver-ia`, `ver-lo-visto`, `lo-visto-estado`.
+  - `MODELO_INICIAL` de «posibles» rehecho con el balón nuevo (examen cruzado entre partes:
+    córners 7/13, antes 4/13; tiros 7/35, igual; goles 0). Un modelo que Darío haya entrenado en
+    su dispositivo («memoria-posibles») se respeta; lo analizado antes conserva el balón antiguo
+    hasta que se reanalice la parte.
+  - Siguiente: más rondas de enseñanza con partidos nuevos (mejor con cámara alta), seguir el
+    balón en el tiempo y, con el balón, pases, tiros y salidas de balón.
 - **Cámaras de Darío:** XbotGo Chameleon (soporte que gira el móvil siguiendo la jugada) y más
   adelante una Falcon, en campo de F7. Con cámara que se mueve, las posiciones exactas en el campo
   son mucho más difíciles: priorizar etiquetado manual/en directo y visión artificial como ayuda.
@@ -835,6 +873,7 @@ Orden cambiado a petición de Darío (8-dic-2026): primero la pizarra editable, 
 | 6d   | **Fase F · modo presentación**                                                                                                                         | **Publicada y confirmada por Darío (23-dic-2026)**                                                                                                                                                                                                                                                                                                                        |
 | 6e   | **Presentar una sesión entera**                                                                                                                        | **Publicada y confirmada por Darío (23-dic-2026)**                                                                                                                                                                                                                                                                                                                        |
 | 6f   | **Capas tácticas automáticas**                                                                                                                         | **Publicada (23-dic-2026), pendiente de que Darío la pruebe**                                                                                                                                                                                                                                                                                                             |
+| 6g   | **IA del balón**                                                                                                                                       | **Hecha en `ia-futbol` (23-dic-2026), pendiente de publicar y de que Darío la pruebe**                                                                                                                                                                                                                                                                                    |
 | 7    | Resto de campo, vistas y fichas (antiguas 2 y 3: perspectiva, carriles, lazo, menú radial)                                                             | Pendiente                                                                                                                                                                                                                                                                                                                                                                 |
 | 8    | Telestración avanzada (antigua 5: anclaje a jugadores, dibujo inteligente, zonas)                                                                      | Pendiente                                                                                                                                                                                                                                                                                                                                                                 |
 | 9    | Polígonos dinámicos y capas tácticas (antigua 6)                                                                                                       | Pendiente                                                                                                                                                                                                                                                                                                                                                                 |
@@ -854,7 +893,8 @@ cada fase: decir qué y dudas, hacerlo, `npm run verificar` + `npm run e2e`, cap
 tablet y PC, actualizar este archivo, pasos para probar y PARAR hasta que confirme.
 **Plan A–F completo y confirmado por Darío el 23-dic-2026.** Después eligió «presentar
 sesiones» (hecho y confirmado, ver abajo). Otras ideas apuntadas: fases pendientes 7–12; IA de vídeo cuando
-grabe con la cámara alta y centrada.
+grabe con la cámara alta y centrada. **23-dic-2026: Darío pide trabajar la IA a fondo** («ese es el
+objetivo real de la app»): ver «IA del balón».
 
 ### Fase A · criterios de aceptación (confirmados por Darío el 23-dic-2026: «Funciona bien»)
 
@@ -920,6 +960,14 @@ grabe con la cámara alta y centrada.
 - [ ] «Carriles» marca los 5 carriles y «Espacios» el trozo de campo de cada jugador en el color de su equipo.
 - [ ] Al mover jugadores, reproducir o presentar, las capas se mueven solas; salen también en la imagen, el vídeo y el PDF.
 - [ ] Mis ejercicios de antes se ven igual (sin capas hasta que las encienda).
+
+### IA del balón · criterios de aceptación (los comprueba Darío)
+
+- [ ] En un partido, «Analizar con IA» con el vídeo de una parte termina como antes y el informe dice en qué % de imágenes vio el balón.
+- [ ] «Ver lo que ha visto la IA» abre el vídeo con un círculo amarillo donde cree que está el balón y recuadros en los jugadores; voy imagen a imagen y salto a la siguiente con balón.
+- [ ] La mayoría de las veces que pone el círculo, está en el balón (no en la marca blanca del césped ni en las botas).
+- [ ] La posesión, las pérdidas y las recuperaciones de la IA se parecen más a lo que pasó que antes.
+- [ ] Mis partidos, jugadas, clips y lo que le enseñé a la IA siguen ahí.
 
 ### Fase 4 · criterios de aceptación (los comprueba Darío)
 
