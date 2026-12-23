@@ -686,7 +686,12 @@ test("analizar con IA: carga el modelo, mira el vídeo y da su informe", async (
   await expect(informe).toContainText("Fotogramas analizados");
   await expect(informe).toContainText("poco");
 
-  // «Ver lo que ha visto la IA»: el vídeo con lo visto encima, imagen a imagen.
+  // «Ver lo que ha visto la IA»: el vídeo con lo visto encima, imagen a imagen. Antes se cierra
+  // «Enséñale quién es quién», que se abre solo tras el primer análisis.
+  await page
+    .getByRole("dialog", { name: "Enséñale a la IA quién es quién" })
+    .getByRole("button", { name: "Ahora no" })
+    .click();
   await page.getByRole("button", { name: "Ver lo que ha visto la IA · 1ª" }).click();
   const visto = page.getByTestId("ver-lo-visto");
   await expect(visto).toBeVisible();
