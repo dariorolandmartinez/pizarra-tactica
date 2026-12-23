@@ -53,6 +53,10 @@ async function guardadoAlUsar(peticion) {
 self.addEventListener("fetch", (evento) => {
   const peticion = evento.request;
   if (peticion.method !== "GET") return;
+  // El arranque de los hilos (Web Workers) de Turbopack lleva su configuración tras «#params=»;
+  // si se sirviera desde aquí, el hilo no la vería y no arrancaría. Se deja al navegador: sin
+  // conexión el hilo falla y la app hace ese trabajo en el hilo principal (p. ej. el balón).
+  if (peticion.destination === "worker" || peticion.destination === "sharedworker") return;
   const url = new URL(peticion.url);
 
   if (url.origin === self.location.origin && url.pathname.startsWith(BASE)) {

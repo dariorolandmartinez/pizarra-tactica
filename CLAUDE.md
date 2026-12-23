@@ -807,7 +807,10 @@ scripts/generar-iconos.mjs`). `postbuild` → `scripts/generar-sw.mjs` escribe `
     Seguir el balón en el tiempo no mejoró el examen (se probó; queda para más adelante).
   - `vision/buscadorBalon` + `vision/balon.worker`: en «Analizar con IA» el balón se busca en un
     Web Worker a la vez que MediaPipe mira a las personas (MediaPipe ya solo busca «person»); como
-    mucho 2 imágenes esperando; si no hay worker, en el hilo principal. Aquí (CPU lenta) ~0,5 s
+    mucho 2 imágenes esperando; si no hay worker, en el hilo principal. El service worker no
+    sirve los «worker» (destino `worker`): Turbopack pasa su configuración tras `#params=` y,
+    servido desde la caché, el hilo no arrancaba («Missing worker bootstrap config»); sin
+    conexión el hilo falla y el balón se busca en el hilo principal. Aquí (CPU lenta) ~0,5 s
     por imagen; en su PC bastante menos.
   - «Ver lo que ha visto la IA · 1ª/2ª» (`ui/partidos/VerLoVisto`, en Analizar con IA, con el
     vídeo de esa parte elegido): vídeo a pantalla completa con círculo amarillo en el balón y
