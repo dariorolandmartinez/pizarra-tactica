@@ -706,6 +706,24 @@ scripts/generar-iconos.mjs`). `postbuild` → `scripts/generar-sw.mjs` escribe `
   descarga `sesion-<título>.pdf`. Comprobado con un lector de PDF real (poppler) en este
   entorno. e2e `e2e/sesiones.spec.ts` (proyecto «sesiones») y la migración de
   `plantillas.spec.ts` ahora prueba bases v7 y v8 → versión 90 con `sesiones`.
+- **Fase E · animación más real (23-dic-2026, rama `animacion-real`):** sin cambiar la base de
+  datos ni `schemaVersion` (campos opcionales dentro del ejercicio). `PosicionPaso` puede llevar
+  `curva` (cuánto se aparta el punto medio de la carrera de la recta, en m: va pegada a la
+  carrera y sigue a sus extremos; se escala al cambiar el campo), `retardo` (s que espera antes
+  de moverse) y `duracion` (s que tarda; por defecto la del paso). `core/geometry/carrera`:
+  Bézier cuadrática con control = medio + 2·curva, asa en el punto medio, curva por defecto =
+  ¼ de la distancia hacia un lado. Motor: cada elemento interpola con su retardo y duración
+  (`tiempoDeCarrera`) y la transición dura `duracionTransicion` = máx(duración del paso, retardo
+  - duración de cada uno): **si alguien sale tarde o tarda más, el paso se alarga, no se le hace
+    correr más**. Sin esos campos todo es idéntico a antes (prueba en `engine/carrera.test.ts`).
+    El giro sigue interpolándose igual (no mira hacia donde corre). `moverEnPaso` conserva la
+    carrera al mover la llegada; `cambiarCarrera(id, paso, {curva, retardo, duracion})` (null =
+    quitar). Editor: al seleccionar en el paso k (≥ 2) algo que se mueve en ese paso, asa naranja
+    en medio del recorrido (`AsaCarrera`, nombre Konva «asa-carrera») para curvarlo, recorrido
+    dibujado curvo, y en el panel la fila «Carrera»: Curvar/Enderezar, «Sale» (al empezar, +0,25
+    s…, hasta 5 s) y «Tarda» (0,25–6 s; volver a la del paso la quita). La barra de pasos dice
+    «(hasta 2,25 s)» en tablet/PC si el paso dura más. Pantalla, vídeo e imagen usan el mismo
+    motor. e2e `e2e/animacion.spec.ts` (proyectos «animacion-portatil» y «animacion-movil»).
 - **Cámaras de Darío:** XbotGo Chameleon (soporte que gira el móvil siguiendo la jugada) y más
   adelante una Falcon, en campo de F7. Con cámara que se mueve, las posiciones exactas en el campo
   son mucho más difíciles: priorizar etiquetado manual/en directo y visión artificial como ayuda.
@@ -753,6 +771,7 @@ Orden cambiado a petición de Darío (8-dic-2026): primero la pizarra editable, 
 | 5b   | **Fase B · sincronización más clara**                                                                                                                  | **Publicada y confirmada por Darío (23-dic-2026)**                                                                                                                                                                                                                                                                                                                        |
 | 6    | **Fase C · plantillas y compartir** (antigua 6)                                                                                                        | **Publicada y confirmada por Darío (23-dic-2026)**                                                                                                                                                                                                                                                                                                                        |
 | 6b   | **Fase D · sesiones de entrenamiento**                                                                                                                 | **Publicada y confirmada por Darío (23-dic-2026)**                                                                                                                                                                                                                                                                                                                        |
+| 6c   | **Fase E · animación más real**                                                                                                                        | **Hecha en la rama `animacion-real`, sin publicar: falta el permiso de Darío**                                                                                                                                                                                                                                                                                            |
 | 7    | Resto de campo, vistas y fichas (antiguas 2 y 3: perspectiva, carriles, lazo, menú radial)                                                             | Pendiente                                                                                                                                                                                                                                                                                                                                                                 |
 | 8    | Telestración avanzada (antigua 5: anclaje a jugadores, dibujo inteligente, zonas)                                                                      | Pendiente                                                                                                                                                                                                                                                                                                                                                                 |
 | 9    | Polígonos dinámicos y capas tácticas (antigua 6)                                                                                                       | Pendiente                                                                                                                                                                                                                                                                                                                                                                 |
@@ -803,6 +822,14 @@ tablet y PC, actualizar este archivo, pasos para probar y PARAR hasta que confir
 - [x] «PDF» me da un PDF limpio con el dibujo de cada ejercicio que puedo imprimir o mandar por WhatsApp.
 - [x] Al cerrar y volver, la sesión sigue igual (y con la cuenta de Google pasa a mis otros aparatos).
 - [x] Mis ejercicios, plantillas, partidos y clips de antes siguen ahí.
+
+### Fase E · criterios de aceptación (los comprueba Darío)
+
+- [ ] En un paso, toco un jugador que se mueve y arrastro el punto naranja de su recorrido: la carrera se curva (y «Enderezar» la deja recta).
+- [ ] En la fila «Carrera» del panel, «Sale» hace que espere antes de arrancar y «Tarda» que corra más rápido o más lento que los demás.
+- [ ] Al reproducir y en el vídeo, cada uno sigue su curva y su tiempo; el paso dura hasta que llega el último.
+- [ ] Lo mismo vale para el balón (puede salir después del desmarque).
+- [ ] Mis ejercicios de antes se mueven exactamente igual que antes.
 
 ### Fase 4 · criterios de aceptación (los comprueba Darío)
 
