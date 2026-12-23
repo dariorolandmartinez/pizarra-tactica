@@ -794,13 +794,13 @@ Orden cambiado a petición de Darío (8-dic-2026): primero la pizarra editable, 
 | 6    | **Fase C · plantillas y compartir** (antigua 6)                                                                                                        | **Publicada y confirmada por Darío (23-dic-2026)**                                                                                                                                                                                                                                                                                                                        |
 | 6b   | **Fase D · sesiones de entrenamiento**                                                                                                                 | **Publicada y confirmada por Darío (23-dic-2026)**                                                                                                                                                                                                                                                                                                                        |
 | 6c   | **Fase E · animación más real**                                                                                                                        | **Publicada y confirmada por Darío (23-dic-2026)**                                                                                                                                                                                                                                                                                                                        |
-| 6d   | **Fase F · modo presentación**                                                                                                                         | **Publicada (23-dic-2026), pendiente de que Darío la pruebe**                                                                                                                                                                                                                                                                                                             |
+| 6d   | **Fase F · modo presentación**                                                                                                                         | **Publicada y confirmada por Darío (23-dic-2026)**                                                                                                                                                                                                                                                                                                                        |
 | 7    | Resto de campo, vistas y fichas (antiguas 2 y 3: perspectiva, carriles, lazo, menú radial)                                                             | Pendiente                                                                                                                                                                                                                                                                                                                                                                 |
 | 8    | Telestración avanzada (antigua 5: anclaje a jugadores, dibujo inteligente, zonas)                                                                      | Pendiente                                                                                                                                                                                                                                                                                                                                                                 |
 | 9    | Polígonos dinámicos y capas tácticas (antigua 6)                                                                                                       | Pendiente                                                                                                                                                                                                                                                                                                                                                                 |
 | 10   | Control fino de la animación (resto de la antigua 8: trayectorias curvas, retardo por jugador, pausas con texto, velocidad, bucle, grabar arrastrando) | Pendiente                                                                                                                                                                                                                                                                                                                                                                 |
 | 11   | Vídeo avanzado (resto de la antigua 9: textos y pausas incrustados, codificar en Worker, cancelar)                                                     | Pendiente                                                                                                                                                                                                                                                                                                                                                                 |
-| 12   | Pulido y modo presentación                                                                                                                             | Pendiente                                                                                                                                                                                                                                                                                                                                                                 |
+| 12   | Pulido y modo presentación                                                                                                                             | Pendiente el pulido; el modo presentación ya está (Fase F)                                                                                                                                                                                                                                                                                                                |
 
 ### Plan de Darío (23-dic-2026): fases A–F, una cada vez
 
@@ -812,6 +812,9 @@ duración por jugador; lo antiguo igual) · F modo presentación (pantalla compl
 lento). **No hacer ahora más IA de vídeo** (espera partidos con la cámara alta y centrada). En
 cada fase: decir qué y dudas, hacerlo, `npm run verificar` + `npm run e2e`, capturas en móvil,
 tablet y PC, actualizar este archivo, pasos para probar y PARAR hasta que confirme.
+**Plan A–F completo y confirmado por Darío el 23-dic-2026.** Lo siguiente lo decide él (ideas
+apuntadas: presentar una sesión entera seguida; fases pendientes 7–12; IA de vídeo cuando grabe
+con la cámara alta y centrada).
 
 ### Fase A · criterios de aceptación (confirmados por Darío el 23-dic-2026: «Funciona bien»)
 
@@ -854,13 +857,13 @@ tablet y PC, actualizar este archivo, pasos para probar y PARAR hasta que confir
 - [x] Lo mismo vale para el balón (puede salir después del desmarque).
 - [x] Mis ejercicios de antes se mueven exactamente igual que antes.
 
-### Fase F · criterios de aceptación (los comprueba Darío)
+### Fase F · criterios de aceptación (confirmados por Darío el 23-dic-2026: «Funciona bien»)
 
-- [ ] «Presentar» (en la barra del ejercicio o en su menú ⋯, y en el menú de cada tarjeta de Mis ejercicios) abre el campo a pantalla completa, sin botones a la vista.
-- [ ] Tocando a la derecha (o con →, Espacio o un mando de diapositivas) se mueve hasta el paso siguiente y se queda quieto; a la izquierda (o ←) vuelve al anterior.
-- [ ] Al tocar la pantalla o mover el ratón aparecen los controles: anterior, paso n de N, siguiente, repetir, todo seguido y velocidad (Normal, Lenta, Muy lenta); se esconden solos.
-- [ ] Con «Lenta» o «Muy lenta» el movimiento va más despacio (y la app recuerda la que elegí).
-- [ ] La pantalla no se apaga mientras presento; ✕, Esc o el botón atrás del móvil me devuelven donde estaba.
+- [x] «Presentar» (en la barra del ejercicio o en su menú ⋯, y en el menú de cada tarjeta de Mis ejercicios) abre el campo a pantalla completa, sin botones a la vista.
+- [x] Tocando a la derecha (o con →, Espacio o un mando de diapositivas) se mueve hasta el paso siguiente y se queda quieto; a la izquierda (o ←) vuelve al anterior.
+- [x] Al tocar la pantalla o mover el ratón aparecen los controles: anterior, paso n de N, siguiente, repetir, todo seguido y velocidad (Normal, Lenta, Muy lenta); se esconden solos.
+- [x] Con «Lenta» o «Muy lenta» el movimiento va más despacio (y la app recuerda la que elegí).
+- [x] La pantalla no se apaga mientras presento; ✕, Esc o el botón atrás del móvil me devuelven donde estaba.
 
 ### Fase 4 · criterios de aceptación (los comprueba Darío)
 
