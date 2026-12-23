@@ -4,13 +4,14 @@ import { useEffect, useState } from "react";
 import { fusionar, leerInstantanea } from "@/core/sincronizar/fusion";
 import { descargar } from "@/export/guardar";
 import {
-  cerrarSesion,
-  ID_CLIENTE_COMPILADO,
-  iniciarSesion,
-  sincronizar,
-  type ResumenSincronizacion,
-} from "@/sincronizar/google";
-import { guardarAjuste, leerAjuste } from "@/storage/db";
+  cargarEstadoSinc,
+  fijarIdPegado,
+  marcarDesconectado,
+  sincronizarAhora,
+  useSinc,
+} from "@/sincronizar/estado";
+import { cerrarSesion, ID_CLIENTE_COMPILADO } from "@/sincronizar/google";
+import { anotarCambioLocal } from "@/storage/db";
 import { aplicarInstantanea, instantaneaLocal } from "@/storage/sincronizacion";
 import { useCambiosPartido } from "@/store/cambiosPartido";
 import { Boton } from "../Boton";
@@ -55,56 +56,17 @@ function Seccion({ titulo, children }: { titulo: string; children: React.ReactNo
 }
 
 function CuentaGoogle() {
-  const [idPegado, setIdPegado] = useState<string | null>(null);
-  const [conectado, setConectado] = useState(false);
-  const [ultima, setUltima] = useState<{ t: number; resumen: ResumenSincronizacion } | null>(null);
-  const [estado, setEstado] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [ocupado, setOcupado] = useState(false);
+  const { cargado, conectado, ultima, ocupado, mensaje, error } = useSinc();
+  const idPegado = useSinc((s) => s.idPegado);
   const [texto, setTexto] = useState("");
-  const [cargado, setCargado] = useState(false);
+  const [errorId, setErrorId] = useState<string | null>(null);
 
   useEffect(() => {
-    void Promise.all([
-      leerAjuste<string | null>("google-id-cliente", null),
-      leerAjuste<boolean>("google-conectado", false),
-      leerAjuste<{ t: number; resumen: ResumenSincronizacion } | null>("google-ultima", null),
-    ]).then(([id, c, u]) => {
-      setIdPegado(id);
-      setConectado(c);
-      setUltima(u);
-      setCargado(true);
-    });
+    void cargarEstadoSinc();
   }, []);
 
   const idCliente = ID_CLIENTE_COMPILADO || idPegado || "";
-
-  const sincronizarAhora = async () => {
-    setError(null);
-    setOcupado(true);
-    try {
-      setEstado("Conectando con Google…");
-      const t = await iniciarSesion(idCliente, relojMs);
-      await guardarAjuste("google-conectado", true);
-      setConectado(true);
-      const resumen = await sincronizar(t, relojMs(), setEstado);
-      const u = { t: relojMs(), resumen };
-      await guardarAjuste("google-ultima", u);
-      setUltima(u);
-      setEstado(
-        `Sincronizado: ${resumen.ejercicios} ejercicios, ${resumen.partidos} partidos y ${resumen.clips} clips` +
-          (resumen.subidos || resumen.bajados
-            ? ` (${resumen.subidos} clips subidos, ${resumen.bajados} bajados).`
-            : "."),
-      );
-      useCambiosPartido.getState().avisar();
-    } catch (e) {
-      setEstado(null);
-      setError(e instanceof Error ? e.message : "No se pudo sincronizar");
-    } finally {
-      setOcupado(false);
-    }
-  };
+  const estado = mensaje;
 
   return (
     <Seccion titulo="Cuenta de Google">
@@ -125,11 +87,13 @@ function CuentaGoogle() {
               e.preventDefault();
               const id = texto.trim();
               if (!/\.apps\.googleusercontent\.com$/.test(id)) {
-                setError("Ese no parece un ID de cliente (acaba en .apps.googleusercontent.com).");
+                setErrorId(
+                  "Ese no parece un ID de cliente (acaba en .apps.googleusercontent.com).",
+                );
                 return;
               }
-              setError(null);
-              void guardarAjuste("google-id-cliente", id).then(() => setIdPegado(id));
+              setErrorId(null);
+              void fijarIdPegado(id);
             }}
           >
             <input
@@ -186,9 +150,7 @@ function CuentaGoogle() {
                 disabled={ocupado}
                 onClick={() => {
                   cerrarSesion();
-                  setConectado(false);
-                  void guardarAjuste("google-conectado", false);
-                  setEstado("Sesión cerrada en este dispositivo. Tus datos siguen aquí.");
+                  void marcarDesconectado();
                 }}
               >
                 Cerrar sesión
@@ -198,10 +160,7 @@ function CuentaGoogle() {
               <Boton
                 variante="fantasma"
                 disabled={ocupado}
-                onClick={() => {
-                  setIdPegado(null);
-                  void guardarAjuste("google-id-cliente", null);
-                }}
+                onClick={() => void fijarIdPegado(null)}
               >
                 Cambiar ID
               </Boton>
@@ -227,7 +186,7 @@ function CuentaGoogle() {
           {estado}
         </p>
       )}
-      {error && <p className="text-[14px] text-red-300">{error}</p>}
+      {(errorId ?? error) && <p className="text-[14px] text-red-300">{errorId ?? error}</p>}
     </Seccion>
   );
 }
@@ -247,6 +206,8 @@ function CopiaEnArchivo() {
       return;
     }
     await aplicarInstantanea(fusionar(await instantaneaLocal(relojMs()), archivo));
+    // Lo cargado de un archivo aún no está en la cuenta de Google.
+    anotarCambioLocal();
     useCambiosPartido.getState().avisar();
     setEstado("Copia cargada: se ha juntado con lo que ya tenías.");
   };
