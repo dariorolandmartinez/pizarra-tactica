@@ -1,21 +1,24 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { estadoAnimado, posicionesPorPaso, TIEMPOS } from "@/core/engine/animacion";
 import {
-  actualizar,
-  anterior,
-  conVelocidad,
-  EMPEZAR,
+  actualizarPantalla,
+  avanzar as avanzarPantalla,
+  irA,
+  PRIMERA,
+  repetirEnPantalla,
+  retroceder,
+  todoSeguidoEnPantalla,
+  velocidadEnPantalla,
+  type EstadoDiapositivas,
+} from "@/core/engine/diapositivas";
+import {
   instante,
   NOMBRE_VELOCIDAD,
   pasoVisible,
-  repetir,
-  siguiente,
   siguienteVelocidad,
-  todoSeguido,
   VELOCIDADES,
-  type EstadoPresentacion,
   type Velocidad,
 } from "@/core/engine/presentacion";
 import { camaraEditor, orientacionEfectiva, rectVisible } from "@/core/geometry/camaraEditor";
@@ -27,6 +30,21 @@ import { IconoAnterior, IconoCerrar, IconoRepetir, IconoSeguido, IconoSiguiente 
 const CLAVE_VELOCIDAD = "presentacion-velocidad";
 const OCULTAR_MS = 3000;
 const FONDO = "#0e1116";
+
+/** Una pantalla de la presentación: un campo animado o una de texto (portada, ficha). */
+export type Pantalla =
+  | {
+      readonly tipo: "campo";
+      readonly doc: Pizarra;
+      readonly titulo: string;
+      readonly etiqueta?: string;
+    }
+  | {
+      readonly tipo: "texto";
+      readonly titulo: string;
+      readonly etiqueta?: string;
+      readonly contenido: ReactNode;
+    };
 
 function velocidadGuardada(): Velocidad {
   try {
@@ -66,18 +84,33 @@ function BotonControl({
   );
 }
 
-/**
- * Modo presentación: el campo a pantalla completa, sin botones (aparecen al tocar o mover el
- * ratón y se esconden solos). Tocar a la derecha avanza un paso (se anima y se queda quieto),
- * a la izquierda vuelve. Teclado: → Espacio AvPág (mandos de diapositivas) / ← RePág, R repite,
- * P todo seguido, V velocidad, Inicio, Esc sale. Usa el mismo motor y pintores que el vídeo.
- */
+/** Presentar un ejercicio suelto: una sola pantalla de campo. */
 export function Presentacion({ doc, alSalir }: { doc: Pizarra; alSalir: () => void }) {
+  const pantallas = useMemo<Pantalla[]>(() => [{ tipo: "campo", doc, titulo: doc.nombre }], [doc]);
+  return <Presentador titulo={doc.nombre} pantallas={pantallas} alSalir={alSalir} />;
+}
+
+/**
+ * Modo presentación: a pantalla completa, sin botones (aparecen al tocar o mover el ratón y se
+ * esconden solos). Tocar a la derecha avanza (un paso del campo, o la pantalla siguiente), a la
+ * izquierda vuelve. Teclado: → Espacio AvPág (mandos de diapositivas) / ← RePág, R repite,
+ * P todo seguido, V velocidad, Inicio, Esc sale. Los campos usan el mismo motor que el vídeo.
+ */
+export function Presentador({
+  titulo,
+  pantallas,
+  alSalir,
+}: {
+  titulo: string;
+  pantallas: readonly Pantalla[];
+  alSalir: () => void;
+}) {
   const raiz = useRef<HTMLDivElement>(null);
   const lienzo = useRef<HTMLCanvasElement>(null);
-  const estado = useRef<EstadoPresentacion>(EMPEZAR);
+  const estado = useRef<EstadoDiapositivas>(PRIMERA);
   const [velocidad, setVelocidad] = useState<Velocidad>(velocidadGuardada);
   const velocidadRef = useRef(velocidad);
+  const [indice, setIndice] = useState(0);
   const [paso, setPaso] = useState(0);
   const [moviendo, setMoviendo] = useState(false);
   const [controles, setControles] = useState(true);
@@ -87,7 +120,15 @@ export function Presentacion({ doc, alSalir }: { doc: Pizarra; alSalir: () => vo
   useEffect(() => {
     salir.current = alSalir;
   });
-  const total = doc.pasos.length;
+  // El ejercicio de cada pantalla (null en las de texto).
+  const docs: (Pizarra | null)[] = useMemo(
+    () => pantallas.map((p) => (p.tipo === "campo" ? p.doc : null)),
+    [pantallas],
+  );
+  const actual = pantallas[indice];
+  const docActual = actual?.tipo === "campo" ? actual.doc : null;
+  const totalPasos = docActual?.pasos.length ?? 0;
+  const ultima = indice >= pantallas.length - 1;
 
   const mostrarControles = useCallback(() => {
     setControles(true);
@@ -96,20 +137,26 @@ export function Presentacion({ doc, alSalir }: { doc: Pizarra; alSalir: () => vo
   }, []);
 
   const cambiar = useCallback(
-    (f: (e: EstadoPresentacion, ahora: number, v: number) => EstadoPresentacion) => {
+    (f: (e: EstadoDiapositivas, ahora: number, v: number) => EstadoDiapositivas) => {
       estado.current = f(estado.current, performance.now(), velocidadRef.current);
       setAyuda(false);
     },
     [],
   );
-  const avanzar = useCallback(() => cambiar((e, a, v) => siguiente(doc, e, a, v)), [cambiar, doc]);
-  const volver = useCallback(() => cambiar((e, a) => anterior(doc, e, a)), [cambiar, doc]);
-  const otraVez = useCallback(() => cambiar((e, a, v) => repetir(doc, e, a, v)), [cambiar, doc]);
-  const seguido = useCallback(
-    () => cambiar((e, a, v) => todoSeguido(doc, e, a, v)),
-    [cambiar, doc],
+  const avanzar = useCallback(
+    () => cambiar((e, a, v) => avanzarPantalla(docs, e, a, v)),
+    [cambiar, docs],
   );
-  const alPrincipio = useCallback(() => cambiar(() => EMPEZAR), [cambiar]);
+  const volver = useCallback(() => cambiar((e, a) => retroceder(docs, e, a)), [cambiar, docs]);
+  const otraVez = useCallback(
+    () => cambiar((e, a, v) => repetirEnPantalla(docs, e, a, v)),
+    [cambiar, docs],
+  );
+  const seguido = useCallback(
+    () => cambiar((e, a, v) => todoSeguidoEnPantalla(docs, e, a, v)),
+    [cambiar, docs],
+  );
+  const alPrincipio = useCallback(() => cambiar(() => irA(docs, 0)), [cambiar, docs]);
   const cambiarVelocidad = useCallback(() => {
     const v = siguienteVelocidad(velocidadRef.current);
     velocidadRef.current = v;
@@ -119,8 +166,8 @@ export function Presentacion({ doc, alSalir }: { doc: Pizarra; alSalir: () => vo
     } catch {
       // sin almacenamiento: solo para esta vez
     }
-    estado.current = conVelocidad(doc, estado.current, performance.now(), v);
-  }, [doc]);
+    estado.current = velocidadEnPantalla(docs, estado.current, performance.now(), v);
+  }, [docs]);
 
   // Pintar: cada fotograma mientras algo se mueve; si no, solo al cambiar o al girar la pantalla.
   useEffect(() => {
@@ -129,19 +176,22 @@ export function Presentacion({ doc, alSalir }: { doc: Pizarra; alSalir: () => vo
     if (!c || !r) return;
     const ctx = c.getContext("2d");
     if (!ctx) return;
-    const rect = rectVisible(doc.campo, doc.vista);
-    const porPaso = posicionesPorPaso(doc);
+    const preparados = new Map<
+      number,
+      { rect: ReturnType<typeof rectVisible>; porPaso: ReturnType<typeof posicionesPorPaso> }
+    >();
     let raf = 0;
     let ultimo = "";
     const pintar = () => {
       const ahora = performance.now();
-      estado.current = actualizar(doc, estado.current, ahora);
+      estado.current = actualizarPantalla(docs, estado.current, ahora);
       const e = estado.current;
+      const doc = docs[e.i];
       const dpr = Math.min(2, window.devicePixelRatio || 1);
       const ancho = Math.max(1, Math.round(r.clientWidth * dpr));
       const alto = Math.max(1, Math.round(r.clientHeight * dpr));
-      const t = instante(doc, e, ahora);
-      const clave = `${ancho}x${alto}@${t.toFixed(4)}`;
+      const t = doc ? instante(doc, e.campo, ahora) : 0;
+      const clave = `${e.i}|${ancho}x${alto}@${t.toFixed(4)}`;
       if (clave !== ultimo) {
         ultimo = clave;
         if (c.width !== ancho || c.height !== alto) {
@@ -151,24 +201,33 @@ export function Presentacion({ doc, alSalir }: { doc: Pizarra; alSalir: () => vo
         ctx.setTransform(1, 0, 0, 1, 0, 0);
         ctx.fillStyle = FONDO;
         ctx.fillRect(0, 0, ancho, alto);
-        const o = orientacionEfectiva(doc.orientacion, ancho, alto, rect);
-        pintarPizarra(
-          ctx,
-          doc,
-          camaraEditor(rect, o, ancho, alto),
-          estadoAnimado(doc, t, TIEMPOS, porPaso),
-        );
+        if (doc) {
+          let p = preparados.get(e.i);
+          if (!p) {
+            p = { rect: rectVisible(doc.campo, doc.vista), porPaso: posicionesPorPaso(doc) };
+            preparados.set(e.i, p);
+          }
+          const o = orientacionEfectiva(doc.orientacion, ancho, alto, p.rect);
+          pintarPizarra(
+            ctx,
+            doc,
+            camaraEditor(p.rect, o, ancho, alto),
+            estadoAnimado(doc, t, TIEMPOS, p.porPaso),
+          );
+        }
       }
-      const visible = pasoVisible(doc, e, ahora);
+      const visible = doc ? pasoVisible(doc, e.campo, ahora) : -1;
+      r.dataset.pantalla = String(e.i + 1);
       r.dataset.paso = String(visible + 1);
-      r.dataset.moviendo = e.movimiento ? "si" : "no";
-      setPaso(visible);
-      setMoviendo(!!e.movimiento);
+      r.dataset.moviendo = e.campo.movimiento && doc ? "si" : "no";
+      setIndice(e.i);
+      setPaso(Math.max(0, visible));
+      setMoviendo(!!(doc && e.campo.movimiento));
       raf = requestAnimationFrame(pintar);
     };
     raf = requestAnimationFrame(pintar);
     return () => cancelAnimationFrame(raf);
-  }, [doc]);
+  }, [docs]);
 
   // Pantalla completa, pantalla siempre encendida y botón «atrás» del móvil.
   useEffect(() => {
@@ -191,7 +250,7 @@ export function Presentacion({ doc, alSalir }: { doc: Pizarra; alSalir: () => vo
       });
     }
     history.pushState({ presentacion: true }, "", location.href);
-    // «Atrás» del móvil: sale de la presentación sin salir del ejercicio.
+    // «Atrás» del móvil: sale de la presentación sin salir de donde estaba.
     const alVolverAtras = () => {
       if (!(history.state as { presentacion?: boolean } | null)?.presentacion) salir.current();
     };
@@ -209,7 +268,7 @@ export function Presentacion({ doc, alSalir }: { doc: Pizarra; alSalir: () => vo
   // Teclado (también los mandos de diapositivas, que envían AvPág / RePág).
   useEffect(() => {
     const tecla = (ev: KeyboardEvent) => {
-      // Nada llega al editor de debajo (Supr, Ctrl+Z… no deben tocar el ejercicio).
+      // Nada llega a la pantalla de debajo (Supr, Ctrl+Z… no deben tocar el ejercicio).
       ev.stopPropagation();
       if (ev.ctrlKey || ev.metaKey || ev.altKey) return;
       const k = ev.key;
@@ -235,11 +294,19 @@ export function Presentacion({ doc, alSalir }: { doc: Pizarra; alSalir: () => vo
     };
   }, []);
 
+  const indicador = [
+    actual?.etiqueta,
+    actual?.tipo === "campo" ? `Paso ${paso + 1} de ${totalPasos}` : null,
+  ]
+    .filter(Boolean)
+    .join(" · ");
+  const hayMasDeUno = pantallas.length > 1 || totalPasos > 1;
+
   return (
     <div
       ref={raiz}
       role="dialog"
-      aria-label={`Presentación: ${doc.nombre}`}
+      aria-label={`Presentación: ${titulo}`}
       data-testid="presentacion"
       className={`fixed inset-0 z-[70] touch-none overflow-hidden bg-fondo select-none ${
         controles ? "" : "cursor-none"
@@ -248,26 +315,36 @@ export function Presentacion({ doc, alSalir }: { doc: Pizarra; alSalir: () => vo
         if (e.pointerType === "mouse") mostrarControles();
       }}
     >
-      <canvas ref={lienzo} className="absolute inset-0 h-full w-full" />
-      {/* Zonas para tocar: izquierda vuelve, el resto avanza. */}
+      {/* Zonas para tocar: el tercio izquierdo vuelve, el resto avanza. */}
       <div
-        className="absolute inset-0 flex"
+        className="absolute inset-0"
         onPointerUp={(e) => {
           if (e.button !== 0) return;
-          const izquierda = e.clientX < window.innerWidth / 3;
-          if (izquierda) volver();
+          if (e.clientX < window.innerWidth / 3) volver();
           else avanzar();
           mostrarControles();
         }}
-      />
+      >
+        <canvas ref={lienzo} className="absolute inset-0 h-full w-full" />
+        {actual?.tipo === "texto" && (
+          <div
+            className="absolute inset-0 flex touch-pan-y justify-center overflow-y-auto overscroll-contain bg-fondo text-white"
+            data-testid="pantalla-texto"
+          >
+            <div className="my-auto w-full max-w-3xl px-6 pt-20 pb-28 sm:px-10">
+              {actual.contenido}
+            </div>
+          </div>
+        )}
+      </div>
 
       <div
-        className={`pointer-events-none absolute inset-x-0 top-0 flex items-start justify-between p-3 transition-opacity duration-300 ${
+        className={`pointer-events-none absolute inset-x-0 top-0 flex items-start justify-between gap-2 p-3 transition-opacity duration-300 ${
           controles ? "opacity-100" : "opacity-0"
         }`}
       >
-        <span className="max-w-[60%] truncate rounded-xl bg-slate-950/70 px-3 py-2 text-[15px] font-semibold text-white backdrop-blur">
-          {doc.nombre}
+        <span className="max-w-[70%] truncate rounded-xl bg-slate-950/70 px-3 py-2 text-[15px] font-semibold text-white backdrop-blur">
+          {actual?.tipo === "campo" ? actual.titulo : titulo}
         </span>
         <span className={controles ? "pointer-events-auto" : ""}>
           <span className="block rounded-xl bg-slate-950/70 backdrop-blur">
@@ -278,7 +355,7 @@ export function Presentacion({ doc, alSalir }: { doc: Pizarra; alSalir: () => vo
         </span>
       </div>
 
-      {ayuda && total > 1 && (
+      {ayuda && hayMasDeUno && (
         <p
           className={`pointer-events-none absolute inset-x-0 bottom-24 mx-auto w-fit max-w-[90%] rounded-xl bg-slate-950/75 px-4 py-2 text-center text-[14px] text-white/85 backdrop-blur transition-opacity duration-300 ${
             controles ? "opacity-100" : "opacity-0"
@@ -299,39 +376,47 @@ export function Presentacion({ doc, alSalir }: { doc: Pizarra; alSalir: () => vo
           onPointerDown={() => mostrarControles()}
         >
           <BotonControl
-            etiqueta="Paso anterior"
+            etiqueta="Anterior"
             onClick={volver}
-            desactivado={paso === 0 && !moviendo}
+            desactivado={indice === 0 && paso === 0 && !moviendo}
           >
             <IconoAnterior />
           </BotonControl>
           <span
-            className="min-w-[88px] px-1 text-center text-[14px] font-semibold text-white tabular-nums"
+            className="min-w-[88px] px-1 text-center text-[14px] font-semibold whitespace-nowrap text-white tabular-nums"
             data-testid="paso-presentacion"
           >
-            Paso {paso + 1} de {total}
+            {indicador || titulo}
           </span>
           <BotonControl
-            etiqueta="Paso siguiente"
+            etiqueta="Siguiente"
             onClick={avanzar}
-            desactivado={paso >= total - 1 && !moviendo}
+            desactivado={ultima && !moviendo && (!docActual || paso >= totalPasos - 1)}
           >
             <IconoSiguiente />
           </BotonControl>
-          <span className="mx-0.5 h-8 w-px shrink-0 bg-white/15" />
-          <BotonControl etiqueta="Repetir el movimiento" onClick={otraVez} desactivado={paso === 0}>
-            <IconoRepetir />
-          </BotonControl>
-          <BotonControl etiqueta="Todo seguido" onClick={seguido} desactivado={total < 2}>
-            <IconoSeguido />
-          </BotonControl>
-          <BotonControl
-            etiqueta={`Velocidad: ${NOMBRE_VELOCIDAD[velocidad]} (tocar para cambiar)`}
-            onClick={cambiarVelocidad}
-            ancho
-          >
-            {NOMBRE_VELOCIDAD[velocidad]}
-          </BotonControl>
+          {docActual && (
+            <>
+              <span className="mx-0.5 h-8 w-px shrink-0 bg-white/15" />
+              <BotonControl
+                etiqueta="Repetir el movimiento"
+                onClick={otraVez}
+                desactivado={paso === 0}
+              >
+                <IconoRepetir />
+              </BotonControl>
+              <BotonControl etiqueta="Todo seguido" onClick={seguido} desactivado={totalPasos < 2}>
+                <IconoSeguido />
+              </BotonControl>
+              <BotonControl
+                etiqueta={`Velocidad: ${NOMBRE_VELOCIDAD[velocidad]} (tocar para cambiar)`}
+                onClick={cambiarVelocidad}
+                ancho
+              >
+                {NOMBRE_VELOCIDAD[velocidad]}
+              </BotonControl>
+            </>
+          )}
         </div>
       </div>
     </div>

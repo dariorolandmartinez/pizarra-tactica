@@ -27,6 +27,8 @@ import { Modal } from "../Modal";
 import { claseEntrada } from "../partidos/comun";
 import { navegar } from "../rutas";
 import { aISO, deISO } from "./ModuloSesiones";
+import { Presentador, type Pantalla } from "../presentacion/Presentacion";
+import { pantallasDeSesion } from "../presentacion/pantallasSesion";
 import { sacarPdf } from "./pdf";
 
 const ESPERA_MS = 500;
@@ -40,6 +42,8 @@ export function PaginaSesion({ id }: { id: string }) {
   const [elegir, setElegir] = useState(false);
   const [aviso, setAviso] = useState<string | null>(null);
   const [haciendoPdf, setHaciendoPdf] = useState(false);
+  // Pantallas de la presentación (se preparan al pulsar «Presentar»).
+  const [presentando, setPresentando] = useState<Pantalla[] | null>(null);
 
   // Guardado con un pequeño retardo (cada tecla no escribe en la base de datos).
   const pendiente = useRef<Sesion | null>(null);
@@ -247,6 +251,19 @@ export function PaginaSesion({ id }: { id: string }) {
             >
               {haciendoPdf ? "Haciendo el PDF…" : "PDF para imprimir o WhatsApp"}
             </Boton>
+            <Boton
+              disabled={s.ejercicios.length === 0}
+              onClick={() =>
+                setPresentando(
+                  pantallasDeSesion(
+                    s,
+                    s.ejercicios.map((e) => docs.get(e.ejercicioId) ?? null),
+                  ),
+                )
+              }
+            >
+              Presentar
+            </Boton>
           </div>
           {aviso && (
             <p role="status" className="text-[14px] text-white/75">
@@ -293,6 +310,13 @@ export function PaginaSesion({ id }: { id: string }) {
         <div className="h-6" />
       </div>
 
+      {presentando && (
+        <Presentador
+          titulo={s.titulo}
+          pantallas={presentando}
+          alSalir={() => setPresentando(null)}
+        />
+      )}
       {elegir && (
         <ElegirEjercicios
           alCerrar={() => setElegir(false)}

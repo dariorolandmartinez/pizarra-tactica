@@ -9,6 +9,9 @@ import { MenuPuntos } from "../MenuPuntos";
 import { Modal } from "../Modal";
 import { claseEntrada } from "../partidos/comun";
 import { navegar } from "../rutas";
+import { Presentador, type Pantalla } from "../presentacion/Presentacion";
+import { pantallasDeSesion } from "../presentacion/pantallasSesion";
+import { cargarEjercicios } from "@/storage/db";
 
 /** «2026-12-23» de hoy (para el campo de fecha). */
 const hoyISO = () => {
@@ -32,6 +35,9 @@ export function ModuloSesiones() {
   const [sesiones, setSesiones] = useState<Sesion[] | null>(null);
   const [nueva, setNueva] = useState(false);
   const [aBorrar, setABorrar] = useState<Sesion | null>(null);
+  const [presentar, setPresentar] = useState<{ titulo: string; pantallas: Pantalla[] } | null>(
+    null,
+  );
 
   const recargar = useCallback(async () => setSesiones(await listarSesiones()), []);
   useEffect(() => {
@@ -89,6 +95,17 @@ export function ModuloSesiones() {
                     etiqueta={`Opciones de la sesión ${s.titulo}`}
                     opciones={[
                       {
+                        texto: "Presentar",
+                        alPulsar: () =>
+                          void cargarEjercicios(s.ejercicios.map((e) => e.ejercicioId)).then(
+                            (docs) =>
+                              setPresentar({
+                                titulo: s.titulo,
+                                pantallas: pantallasDeSesion(s, docs),
+                              }),
+                          ),
+                      },
+                      {
                         texto: "Duplicar",
                         alPulsar: () => {
                           const ahora = Date.now();
@@ -118,6 +135,13 @@ export function ModuloSesiones() {
             await guardarSesion(s);
             navegar({ vista: "sesion", id: s.id });
           }}
+        />
+      )}
+      {presentar && (
+        <Presentador
+          titulo={presentar.titulo}
+          pantallas={presentar.pantallas}
+          alSalir={() => setPresentar(null)}
         />
       )}
       {aBorrar && (
