@@ -823,6 +823,23 @@ scripts/generar-iconos.mjs`). `postbuild` → `scripts/generar-sw.mjs` escribe `
     hasta que se reanalice la parte.
   - Siguiente: más rondas de enseñanza con partidos nuevos (mejor con cámara alta), seguir el
     balón en el tiempo y, con el balón, pases, tiros y salidas de balón.
+  - **Posesión medida en el partido entero (24-dic-2026, sin publicar):** arnés local que pasa
+    lo visto de las dos partes (personas de los trozos de Python + color con la receta de
+    `color.ts` + balón nuevo) por el mismo TypeScript de la app y compara con las marcas de Darío
+    (antes de cada tiro/gol, el que tira; en córners, el que saca; pérdidas/recuperaciones). Con
+    equipos enseñados (85 recortes marcados a mano) y balón: 32 bien / 41 mal (≈ azar); sin
+    balón, 27/48; sin el peso extra al rival, solo imágenes con balón o tramos más largos: igual
+    (45–55 %). Causa: los equipos se reconocen ~72 % por jugador (jugadores pequeños; probado
+    también con mezcla rojo/azul/blanco/oscuro y con otro límite de tono del césped: sin mejora
+    clara) y los suplentes sentados cerca de la cámara cuentan como jugadores. Conclusión: con
+    esta cámara la posesión y las pérdidas/recuperaciones de la IA no son fiables.
+  - **Arreglo del césped (commit «el césped al sol…», en `ia-futbol`, NO publicado):** el césped
+    artificial a pleno sol salía como flúor (`esCesped` exige tono ≥ 65° y con el balance de
+    blancos el césped va de 51° a 99°): el 60 % de las imágenes salían «sin césped» y el 74 % se
+    descartaban como «no eran tu partido». Ahora `FotogramaVisto.verde` (verde > rojo + 8,
+    verde > azul + 4, verde > 50) decide y el `cesped` antiguo no se usa (0 % «sin césped»;
+    descartadas 4,5 % y 1 % con equipos enseñados). No se publica solo: al contar más imágenes
+    la IA sacaría ~145 pérdidas y ~145 recuperaciones por parte, casi todas falsas.
 - **Cámaras de Darío:** XbotGo Chameleon (soporte que gira el móvil siguiendo la jugada) y más
   adelante una Falcon, en campo de F7. Con cámara que se mueve, las posiciones exactas en el campo
   son mucho más difíciles: priorizar etiquetado manual/en directo y visión artificial como ayuda.
