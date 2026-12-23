@@ -1,5 +1,6 @@
 import type { Vec2 } from "../geometry/vec";
 import { nuevoId } from "../util/id";
+import type { NombreCapa } from "../tacticas/capas";
 import { siguienteDorsal, type Preset } from "./elementos";
 import {
   DURACION_PASO_S,
@@ -524,3 +525,14 @@ export const cambiarDuracionPaso =
 export function visibleEnPaso(o: { paso?: string }, p: Pizarra, indice: number): boolean {
   return o.paso === undefined || o.paso === p.pasos[indice]?.id;
 }
+
+/** Enciende o apaga una capa táctica del ejercicio (se deshace como cualquier cambio). */
+export const alternarCapa =
+  (capa: NombreCapa): Receta =>
+  (p) => {
+    const nuevas: Record<string, boolean> = { ...p.capas };
+    if (nuevas[capa]) delete nuevas[capa];
+    else nuevas[capa] = true;
+    if (Object.keys(nuevas).length) p.capas = nuevas;
+    else delete p.capas;
+  };

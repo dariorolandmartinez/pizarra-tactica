@@ -1,5 +1,6 @@
 import { MEDIDAS, MEDIDAS_F7, type DimensionesCampo, type MedidasCampo } from "../geometry/campo";
 import type { Vec2 } from "../geometry/vec";
+import type { CapasActivas } from "../tacticas/capas";
 import { nuevoId } from "../util/id";
 
 /**
@@ -169,6 +170,8 @@ export interface Pizarra {
   readonly dibujos: readonly DibujoLibre[];
   /** Siempre al menos uno. */
   readonly pasos: readonly Paso[];
+  /** Capas tácticas encendidas (bloque, último defensor, carriles, espacios). */
+  readonly capas?: CapasActivas;
 }
 
 export const CAMPOS: Record<TipoCampo, { nombre: string; largo: number; ancho: number }> = {

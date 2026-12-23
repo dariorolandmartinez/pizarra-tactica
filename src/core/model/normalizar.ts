@@ -1,4 +1,5 @@
 import type { Vec2 } from "../geometry/vec";
+import { CAPAS, type CapasActivas } from "../tacticas/capas";
 import { ELEMENTOS } from "./elementos";
 import {
   CAMPOS,
@@ -219,5 +220,14 @@ export function normalizarPizarra(datos: unknown): Pizarra | null {
     zonas: lista(datos.zonas, zona).map(delPaso),
     dibujos: lista(datos.dibujos, dibujo).map(delPaso),
     pasos,
+    ...capasDe(datos.capas),
   };
+}
+
+/** Capas tácticas encendidas (solo las que existen y están a true). */
+function capasDe(v: unknown): { capas?: CapasActivas } {
+  if (!esObj(v)) return {};
+  const capas: Record<string, boolean> = {};
+  for (const { id } of CAPAS) if (v[id] === true) capas[id] = true;
+  return Object.keys(capas).length ? { capas: capas as CapasActivas } : {};
 }
