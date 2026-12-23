@@ -663,6 +663,27 @@ scripts/generar-iconos.mjs`). `postbuild` → `scripts/generar-sw.mjs` escribe `
   `ui/sinc/EstadoSinc`: bloque al pie del menú lateral, chip en la barra del móvil («Sin
   subir / Subido / Sin cuenta» + nube) y bloque en el menú ⋯ del editor. Ajustes usa el mismo
   estado. Sigue siendo a mano: Google exige un gesto para su ventana de permiso.
+- **Fase C · plantillas y compartir (23-dic-2026, rama `plantillas-compartir`):**
+  `core/model/plantillas`: `Plantilla` = { id, nombre, tipo «sistema» | «jugada», creada,
+  actualizado, datos: Pizarra }. Sistema = colocación del paso actual (posiciones de
+  `estadoDePaso`, sin pasos, flechas, zonas, textos ni dibujos); `recetaSistema` la añade con
+  ids nuevos en una sola acción (se deshace entera), escalando si el campo mide distinto.
+  Jugada = ejercicio entero; `ejercicioDesdeJugada` crea uno nuevo. Dexie **v8** añade solo la
+  tabla `plantillas` («id, tipo, actualizado»), sellada y apuntada como cambio para Google, y
+  viaja en la instantánea (`instantaneaLocal`/`aplicarInstantanea`, borrados incluidos). Archivo
+  de ejercicio suelto `.pizarra` = JSON { tipo «pizarra-tactica-ejercicio», version 1, creado,
+  ejercicio } (`archivoDeEjercicio` / `leerArchivoEjercicio`, que acepta también la pizarra a
+  secas y devuelve SIEMPRE id nuevo); `importarEjercicio` le pone «(importado)» si el nombre ya
+  existe (`nombreSinChocar`) y genera su miniatura (`render/miniatura.crearMiniatura`, la misma
+  del editor). UI: menú ⋯ del editor «Añadir un sistema…», «Guardar como plantilla…» (Sistema
+  / Jugada) y «Exportar a archivo (para otro entrenador)» (`ui/editor/DialogosPlantilla`,
+  `ui/archivoEjercicio`: en táctil, Compartir; si no, descarga); Mis ejercicios: botón
+  «Importar», «Exportar a archivo» en el menú de cada tarjeta y pestaña «Plantillas»
+  (`ui/biblioteca/Plantillas`: miniatura, Crear ejercicio, Renombrar, Borrar). Las pestañas se
+  deslizan dentro de su fila en el móvil. e2e `e2e/plantillas.spec.ts` (proyecto «plantillas»):
+  plantillas, exportar/importar sin pisar, y **migración**: una base v7 con ejercicio, partido,
+  jugada, carpeta y clip con vídeo se abre con la app nueva y todo sigue (versión 80 con
+  `plantillas`).
 - **Cámaras de Darío:** XbotGo Chameleon (soporte que gira el móvil siguiendo la jugada) y más
   adelante una Falcon, en campo de F7. Con cámara que se mueve, las posiciones exactas en el campo
   son mucho más difíciles: priorizar etiquetado manual/en directo y visión artificial como ayuda.
@@ -706,8 +727,8 @@ Orden cambiado a petición de Darío (8-dic-2026): primero la pizarra editable, 
 | 3    | **Asistente gratuito** (nuevo; sustituye a la antigua fase de IA de pago)                                                                              | **Implementado en `fase-3-asistente`, pendiente de validación de Darío**: frase escrita o dictada y botones que colocan salida de balón, presión, ataque contra defensa, partido, rondo, posesión y modo libre (grupos de jugadores y material en círculo, sueltos, en fila…), con sistemas y presión a pares                                                             |
 | 4    | **Suite táctica: menú, clips, partidos e IA que mira el vídeo** (guion de la Suite)                                                                    | **Implementado en `fase-4-suite`, pendiente de validación de Darío**: menú lateral con la pizarra dentro; Clips (recortar, dibujar, carpetas, descargar con dibujos); Partidos (botonera con vídeo o en directo, «Analizar con IA» que mira el vídeo, estadísticas, preguntas, patrones, informe, buscador con resumen de grupo, etiquetas, clips por jugada) y Jugadores |
 | 5    | **Fase A · instalable y sin conexión** (antigua 1)                                                                                                     | **Publicada y confirmada por Darío (23-dic-2026)**: manifiesto, iconos, programa que la guarda en el dispositivo, aviso de versión nueva, avisos de iPhone y prueba sin red                                                                                                                                                                                               |
-| 5b   | **Fase B · sincronización más clara**                                                                                                                  | **Publicada (23-dic-2026), pendiente de que Darío la pruebe**                                                                                                                                                                                                                                                                                                             |
-| 6    | Plantillas y formaciones, exportar/importar `.pizarra` (resto de la antigua 4)                                                                         | Pendiente                                                                                                                                                                                                                                                                                                                                                                 |
+| 5b   | **Fase B · sincronización más clara**                                                                                                                  | **Publicada y confirmada por Darío (23-dic-2026)**                                                                                                                                                                                                                                                                                                                        |
+| 6    | **Fase C · plantillas y compartir** (antigua 6)                                                                                                        | **Hecha en la rama `plantillas-compartir` (sin publicar), pendiente de que Darío la pruebe**                                                                                                                                                                                                                                                                              |
 | 7    | Resto de campo, vistas y fichas (antiguas 2 y 3: perspectiva, carriles, lazo, menú radial)                                                             | Pendiente                                                                                                                                                                                                                                                                                                                                                                 |
 | 8    | Telestración avanzada (antigua 5: anclaje a jugadores, dibujo inteligente, zonas)                                                                      | Pendiente                                                                                                                                                                                                                                                                                                                                                                 |
 | 9    | Polígonos dinámicos y capas tácticas (antigua 6)                                                                                                       | Pendiente                                                                                                                                                                                                                                                                                                                                                                 |
@@ -734,12 +755,21 @@ tablet y PC, actualizar este archivo, pasos para probar y PARAR hasta que confir
 - [x] Cuando hay versión nueva sale «Hay una versión nueva» con «Actualizar»; no se recarga sola mientras edito y al actualizar no pierdo nada.
 - [x] En iPhone se instala con «Añadir a pantalla de inicio» y la app me avisa de hacer copia antes (y de cargarla en la instalada).
 
-### Fase B · criterios de aceptación (los comprueba Darío)
+### Fase B · criterios de aceptación (confirmados por Darío el 23-dic-2026: «Funciona bien»)
 
-- [ ] En el menú (en el móvil, arriba a la derecha) veo si tengo «Cambios sin subir» o «Todo subido» y cuándo fue la última sincronización.
-- [ ] Desde cualquier sección, y desde el menú ⋯ del editor de un ejercicio, sincronizo con un botón sin ir a Ajustes.
-- [ ] Si nunca he conectado la cuenta, pone «Sin cuenta de Google» y el botón me deja conectarla.
-- [ ] Sin internet, al pulsar me dice que no hay conexión y los cambios siguen marcados como pendientes.
+- [x] En el menú (en el móvil, arriba a la derecha) veo si tengo «Cambios sin subir» o «Todo subido» y cuándo fue la última sincronización.
+- [x] Desde cualquier sección, y desde el menú ⋯ del editor de un ejercicio, sincronizo con un botón sin ir a Ajustes.
+- [x] Si nunca he conectado la cuenta, pone «Sin cuenta de Google» y el botón me deja conectarla.
+- [x] Sin internet, al pulsar me dice que no hay conexión y los cambios siguen marcados como pendientes.
+
+### Fase C · criterios de aceptación (los comprueba Darío)
+
+- [ ] En un ejercicio, menú ⋯ → «Guardar como plantilla» guarda un sistema (la colocación) o la jugada entera.
+- [ ] En otro ejercicio, menú ⋯ → «Añadir un sistema» lo coloca de una vez (y «Deshacer» lo quita entero).
+- [ ] En Mis ejercicios → Plantillas veo mis plantillas, creo un ejercicio desde una, las renombro y las borro.
+- [ ] «Exportar a archivo» (menú de la tarjeta o del editor) me deja mandar el ejercicio por WhatsApp o guardarlo.
+- [ ] «Importar» con ese archivo lo añade como ejercicio nuevo, sin tocar el mío aunque se llame igual.
+- [ ] Mis ejercicios, partidos y clips de antes siguen ahí.
 
 ### Fase 4 · criterios de aceptación (los comprueba Darío)
 
