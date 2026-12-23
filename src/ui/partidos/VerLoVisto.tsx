@@ -59,15 +59,16 @@ export function VerLoVisto({
   /** Va al segundo `tp` de la parte (cambia de archivo si hace falta). */
   const irA = useCallback(
     (tp: number) => {
-      const { indice: i, local } = trozoEn(duraciones, Math.max(0, Math.min(video.duracion, tp)));
+      const destino = Math.max(0, Math.min(video.duracion || Infinity, tp));
+      const { indice: i, local } = trozoEn(duraciones, destino);
       const v = ref.current;
       if (i !== indice) {
         pendiente.current = local;
         setIndice(i);
       } else if (v) v.currentTime = local;
-      setT(Math.max(0, tp));
+      setT((inicios[i] ?? 0) + local);
     },
-    [duraciones, indice, video.duracion],
+    [duraciones, indice, inicios, video.duracion],
   );
 
   // Pinta lo visto encima del vídeo en cada fotograma de pantalla.
