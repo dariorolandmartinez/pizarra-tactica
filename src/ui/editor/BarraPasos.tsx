@@ -1,5 +1,6 @@
 "use client";
 
+import { duracionTransicion } from "@/core/engine/animacion";
 import { anadirPaso, borrarPaso, cambiarDuracionPaso } from "@/core/model/operaciones";
 import { usePizarra } from "@/store/pizarra";
 import { IconoAnadir, IconoBorrar, IconoPlay, IconoReloj, IconoStop } from "../iconos";
@@ -104,6 +105,12 @@ export function BarraPasos() {
             >
               <IconoReloj />
               {formatoSegundos(paso.duracion)}
+              {duracionTransicion(paso) > paso.duracion + 0.01 && (
+                // Alguien sale tarde o tarda más: el paso dura hasta que llega el último.
+                <span className="text-[11px] font-normal text-white/55" data-testid="duracion-real">
+                  (hasta {formatoSegundos(duracionTransicion(paso))})
+                </span>
+              )}
             </button>
           )}
           <button

@@ -14,6 +14,7 @@ import { limitarAlCampo } from "@/core/geometry/campo";
 import { simplificar } from "@/core/geometry/simplificar";
 import { holgurasTactiles } from "@/core/geometry/tactil";
 import { controlDesdeMedio, muestrear, puntoMedio, type Trazo } from "@/core/geometry/flechas";
+import { curvaDesdeMedio, medioDeCarrera, muestrearCarrera } from "@/core/geometry/carrera";
 import type { Vec2 } from "@/core/geometry/vec";
 import { COLOR_FLECHA, ELEMENTOS, enOrdenDeDibujo, presetPorId } from "@/core/model/elementos";
 import {
@@ -28,6 +29,7 @@ import {
 import {
   actualizarElemento,
   actualizarFlecha,
+  cambiarCarrera,
   actualizarTexto,
   anadirElemento,
   actualizarZona,
@@ -129,6 +131,8 @@ export default function EditorKonva({ ancho, alto, camara, alPedirTexto }: Props
   const trRef = useRef<Konva.Transformer>(null);
   const [dibujo, setDibujo] = useState<{ tipo: TipoFlecha; desde: Vec2; hasta: Vec2 } | null>(null);
   const [edicion, setEdicion] = useState<{ id: string; trazo: Trazo } | null>(null);
+  // Curva de una carrera mientras se arrastra su asa (se guarda al soltar).
+  const [curvaEdicion, setCurvaEdicion] = useState<{ id: string; curva: Vec2 } | null>(null);
   const [lapiz, setLapiz] = useState<Vec2[] | null>(null);
   const [zonaDibujo, setZonaDibujo] = useState<{
     forma: FormaZona;
@@ -562,6 +566,11 @@ export default function EditorKonva({ ancho, alto, camara, alPedirTexto }: Props
               doc={doc}
               previo={previo}
               actual={estado}
+              curvaDe={(id) =>
+                curvaEdicion?.id === id
+                  ? curvaEdicion.curva
+                  : doc.pasos[pasoActual]?.posiciones[id]?.curva
+              }
               factor={factor}
               px={px}
               rotCamara={camara.rotacion}
@@ -619,6 +628,25 @@ export default function EditorKonva({ ancho, alto, camara, alPedirTexto }: Props
                   px,
                 )
               }
+            />
+          )}
+
+          {previo && seleccionado?.clase === "elemento" && herramienta.tipo === "mover" && (
+            <AsaCarrera
+              id={seleccionado.obj.id}
+              a={previo.posiciones.get(seleccionado.obj.id)}
+              b={estado.posiciones.get(seleccionado.obj.id)}
+              curva={
+                curvaEdicion?.id === seleccionado.obj.id
+                  ? curvaEdicion.curva
+                  : doc.pasos[pasoActual]?.posiciones[seleccionado.obj.id]?.curva
+              }
+              px={px}
+              alCambiar={(curva) => setCurvaEdicion({ id: seleccionado.obj.id, curva })}
+              alConfirmar={(curva) => {
+                setCurvaEdicion(null);
+                aplicar(cambiarCarrera(seleccionado.obj.id, pasoActual, { curva }));
+              }}
             />
           )}
 
@@ -873,10 +901,58 @@ function AsasFlecha({
  * Dónde estaba cada elemento en el paso anterior (semitransparente) y la trayectoria hasta su
  * posición actual, para ver el movimiento al editar un paso.
  */
+/**
+ * Asa para curvar la carrera del elemento seleccionado hasta el paso actual (solo si se mueve en
+ * este paso): se arrastra el punto medio del recorrido, como el de una flecha.
+ */
+function AsaCarrera({
+  id,
+  a,
+  b,
+  curva,
+  px,
+  alCambiar,
+  alConfirmar,
+}: {
+  id: string;
+  a: PosicionAnimada | undefined;
+  b: PosicionAnimada | undefined;
+  curva: Vec2 | undefined;
+  px: number;
+  alCambiar: (c: Vec2) => void;
+  alConfirmar: (c: Vec2) => void;
+}) {
+  if (!a || !b || Math.hypot(b.x - a.x, b.y - a.y) < 0.3) return null;
+  const m = medioDeCarrera(a, b, curva);
+  const rHit = TACTIL_PX / px;
+  return (
+    <Circle
+      key={id}
+      name="asa-carrera"
+      x={m.x}
+      y={m.y}
+      radius={8 / px}
+      fill="#f59e0b"
+      stroke="#ffffff"
+      strokeWidth={2.5 / px}
+      draggable
+      hitFunc={(ctx, shape) => {
+        ctx.beginPath();
+        ctx.arc(0, 0, rHit, 0, Math.PI * 2);
+        ctx.closePath();
+        ctx.fillStrokeShape(shape);
+      }}
+      onDragMove={(e) => alCambiar(curvaDesdeMedio(a, b, { x: e.target.x(), y: e.target.y() }))}
+      onDragEnd={(e) => alConfirmar(curvaDesdeMedio(a, b, { x: e.target.x(), y: e.target.y() }))}
+    />
+  );
+}
+
 function Fantasmas({
   doc,
   previo,
   actual,
+  curvaDe,
   factor,
   px,
   rotCamara,
@@ -884,6 +960,7 @@ function Fantasmas({
   doc: Pizarra;
   previo: EstadoAnimado;
   actual: EstadoAnimado;
+  curvaDe: (id: string) => Vec2 | undefined;
   factor: number;
   px: number;
   rotCamara: number;
@@ -914,8 +991,9 @@ function Fantasmas({
           c.lineWidth = Math.max(0.18 * factor, 1.5 / px);
           c.strokeStyle = "rgba(255,255,255,0.7)";
           c.beginPath();
-          c.moveTo(a.x, a.y);
-          c.lineTo(b.x, b.y);
+          const pts = muestrearCarrera(a, b, curvaDe(el.id));
+          c.moveTo(pts[0]!.x, pts[0]!.y);
+          for (const q of pts.slice(1)) c.lineTo(q.x, q.y);
           c.stroke();
           c.restore();
           // Fantasma.

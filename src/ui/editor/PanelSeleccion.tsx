@@ -14,7 +14,9 @@ import {
   posicionEnPaso,
   actualizarZona,
   actualizarDibujo,
+  cambiarCarrera,
 } from "@/core/model/operaciones";
+import { curvaPorDefecto } from "@/core/geometry/carrera";
 import { factorTamano, puntasPorDefecto, type Puntas, type TipoFlecha } from "@/core/model/pizarra";
 import { controlCurvaPorDefecto } from "@/core/geometry/flechas";
 import { usePizarra } from "@/store/pizarra";
@@ -95,6 +97,68 @@ function BotonPanel({
 }
 
 const Separador = () => <div className="mx-0.5 hidden h-8 w-px shrink-0 bg-white/15 sm:block" />;
+
+const segundos = (s: number) => s.toLocaleString("es", { maximumFractionDigits: 2 });
+/** Saltos de 0,25 s para «Sale» y «Tarda». */
+const SALTO_S = 0.25;
+const redondear = (s: number) => Math.round(s / SALTO_S) * SALTO_S;
+
+/** − valor + compacto (Sale / Tarda). */
+function Ajuste({
+  titulo,
+  valor,
+  etiquetaMenos,
+  etiquetaMas,
+  puedeMenos,
+  puedeMas,
+  alMenos,
+  alMas,
+}: {
+  titulo: string;
+  valor: string;
+  etiquetaMenos: string;
+  etiquetaMas: string;
+  puedeMenos: boolean;
+  puedeMas: boolean;
+  alMenos: () => void;
+  alMas: () => void;
+}) {
+  const boton =
+    "grid h-11 w-9 place-items-center rounded-xl text-[20px] leading-none text-white/90 hover:bg-white/10 active:bg-white/20 disabled:opacity-30";
+  return (
+    <div className="flex shrink-0 items-center rounded-xl bg-white/6">
+      <button
+        type="button"
+        aria-label={etiquetaMenos}
+        title={etiquetaMenos}
+        disabled={!puedeMenos}
+        onClick={alMenos}
+        className={boton}
+      >
+        −
+      </button>
+      <div className="flex min-w-[68px] flex-col items-center leading-tight">
+        <span className="text-[10px] text-white/55">{titulo}</span>
+        <span
+          className="text-[13px] font-semibold whitespace-nowrap"
+          aria-label={`${titulo}: ${valor}`}
+        >
+          {valor}
+        </span>
+      </div>
+      <button
+        type="button"
+        aria-label={etiquetaMas}
+        title={etiquetaMas}
+        disabled={!puedeMas}
+        onClick={alMas}
+        className={boton}
+      >
+        +
+      </button>
+    </div>
+  );
+}
 
 /** Campo de texto que confirma al salir o con Intro (un solo paso de deshacer por edición). */
 function CampoTexto({
@@ -196,6 +260,32 @@ export function PanelSeleccion({ alEditarTexto }: { alEditarTexto: (id: string) 
   const puntas: Puntas =
     o.clase === "flecha" ? (o.obj.puntas ?? puntasPorDefecto(o.obj.tipo)) : "final";
 
+  // Carrera hasta este paso (Fase E): solo si el elemento se mueve o gira en él.
+  const carrera = (() => {
+    if (o.clase !== "elemento" || pasoActual <= 0) return null;
+    const a = posicionEnPaso(doc, o.obj, pasoActual - 1);
+    const b = posicionEnPaso(doc, o.obj, pasoActual);
+    const distancia = Math.hypot(b.x - a.x, b.y - a.y);
+    if (distancia < 0.05 && Math.abs(b.rotacion - a.rotacion) < 0.5) return null;
+    const paso = doc.pasos[pasoActual]!;
+    const datos = paso.posiciones[seleccion];
+    return {
+      a,
+      b,
+      corre: distancia >= 0.3,
+      curva: datos?.curva,
+      retardo: datos?.retardo ?? 0,
+      duracion: datos?.duracion ?? paso.duracion,
+      duracionPaso: paso.duracion,
+    };
+  })();
+  const fijarTarda = (d: number, dPaso: number) =>
+    aplicar(
+      cambiarCarrera(seleccion, pasoActual, {
+        duracion: Math.abs(d - dPaso) < 1e-6 ? null : d,
+      }),
+    );
+
   return (
     <div
       data-testid="panel-seleccion"
@@ -221,6 +311,70 @@ export function PanelSeleccion({ alEditarTexto }: { alEditarTexto: (id: string) 
               <span className="max-w-[64px] truncate">{NOMBRE_FLECHA[t]}</span>
             </button>
           ))}
+        </div>
+      )}
+      {carrera && (
+        <div
+          data-testid="panel-carrera"
+          className="flex flex-wrap items-center justify-center gap-1 border-b border-white/10 pb-1.5"
+        >
+          <span className="px-1 text-[12px] text-white/60">
+            Carrera hasta el paso {pasoActual + 1}
+          </span>
+          {carrera.corre && (
+            <BotonPanel
+              etiqueta={carrera.curva ? "Enderezar la carrera" : "Curvar la carrera"}
+              activo={!!carrera.curva}
+              onClick={() =>
+                aplicar(
+                  cambiarCarrera(seleccion, pasoActual, {
+                    curva: carrera.curva ? null : curvaPorDefecto(carrera.a, carrera.b),
+                  }),
+                )
+              }
+            >
+              {carrera.curva ? <IconoRecta /> : <IconoCurvar />}
+            </BotonPanel>
+          )}
+          <Ajuste
+            titulo="Sale"
+            valor={carrera.retardo <= 0 ? "al empezar" : `+${segundos(carrera.retardo)} s`}
+            etiquetaMenos="Sale antes"
+            etiquetaMas="Sale más tarde"
+            puedeMenos={carrera.retardo > 0}
+            puedeMas={carrera.retardo < 5}
+            alMenos={() =>
+              aplicar(
+                cambiarCarrera(seleccion, pasoActual, {
+                  retardo: redondear(Math.max(0, carrera.retardo - SALTO_S)) || null,
+                }),
+              )
+            }
+            alMas={() =>
+              aplicar(
+                cambiarCarrera(seleccion, pasoActual, {
+                  retardo: redondear(Math.min(5, carrera.retardo + SALTO_S)),
+                }),
+              )
+            }
+          />
+          <Ajuste
+            titulo="Tarda"
+            valor={`${segundos(carrera.duracion)} s`}
+            etiquetaMenos="Más rápido"
+            etiquetaMas="Más lento"
+            puedeMenos={carrera.duracion > SALTO_S + 1e-6}
+            puedeMas={carrera.duracion < 6}
+            alMenos={() =>
+              fijarTarda(
+                Math.max(SALTO_S, redondear(carrera.duracion - SALTO_S)),
+                carrera.duracionPaso,
+              )
+            }
+            alMas={() =>
+              fijarTarda(Math.min(6, redondear(carrera.duracion + SALTO_S)), carrera.duracionPaso)
+            }
+          />
         </div>
       )}
       {coloresAbiertos && (
