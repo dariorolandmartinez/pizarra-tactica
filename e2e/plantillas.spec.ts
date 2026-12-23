@@ -141,12 +141,19 @@ test.describe("con la app recién abierta", () => {
   });
 });
 
-test("tus datos de la versión anterior siguen ahí al abrir la nueva (migración a v8)", async ({
-  page,
-}) => {
-  // Una base de datos como la de la versión publicada (v7), sin que la app la haya abierto.
+for (const version of [7, 8] as const) {
+  test(`tus datos de una versión anterior (base v${version}) siguen ahí al abrir la nueva`, async ({
+    page,
+  }) => {
+    await crearBaseAntigua(page, version);
+    await comprobarQueSigueTodo(page, version);
+  });
+}
+
+/** Una base de datos como la de una versión publicada, sin que la app nueva la haya abierto. */
+async function crearBaseAntigua(page: Page, version: 7 | 8) {
   await page.goto("/manifest.webmanifest");
-  await page.evaluate(async () => {
+  await page.evaluate(async (version) => {
     await new Promise<void>((res) => {
       const r = indexedDB.deleteDatabase("pizarra-tactica");
       r.onsuccess = r.onerror = r.onblocked = () => res();
@@ -165,9 +172,10 @@ test("tus datos de la versión anterior siguen ahí al abrir la nueva (migració
       videosJugada: { clave: "id", indices: ["partidoId"] },
       vision: { clave: "id", indices: ["partidoId"] },
     };
+    if (version >= 8) tablas.plantillas = { clave: "id", indices: ["tipo", "actualizado"] };
     const bd = await new Promise<IDBDatabase>((res, rej) => {
       // Dexie guarda la versión 7 como 70.
-      const r = indexedDB.open("pizarra-tactica", 70);
+      const r = indexedDB.open("pizarra-tactica", version * 10);
       r.onupgradeneeded = () => {
         for (const [nombre, t] of Object.entries(tablas)) {
           const almacen = r.result.createObjectStore(nombre, { keyPath: t.clave });
@@ -234,10 +242,37 @@ test("tus datos de la versión anterior siguen ahí al abrir la nueva (migració
       paradas: [],
     });
     await poner("videosClip", { id: "k1", datos: new Blob(["video"], { type: "video/mp4" }) });
+    if (version >= 8) {
+      await poner("plantillas", {
+        id: "t1",
+        nombre: "Mi 1-3-2",
+        tipo: "sistema",
+        creada: ahora,
+        actualizado: ahora,
+        datos: {
+          schemaVersion: 2,
+          id: "t1",
+          nombre: "Mi 1-3-2",
+          tipo: "tactica",
+          descripcion: "",
+          campo: { tipo: "f7", largo: 60, ancho: 40 },
+          vista: "completo",
+          orientacion: "auto",
+          elementos: [],
+          flechas: [],
+          textos: [],
+          zonas: [],
+          dibujos: [],
+          pasos: [{ id: "p", duracion: 1.5, posiciones: {} }],
+        },
+      });
+    }
     bd.close();
-  });
+  }, version);
+}
 
-  // La app nueva abre la base de datos y la pasa a la versión 8 sin perder nada.
+/** La app nueva abre la base de datos y la pasa a la versión actual sin perder nada. */
+async function comprobarQueSigueTodo(page: Page, version: 7 | 8) {
   await page.goto("/");
   await expect(page.getByTestId("biblioteca")).toContainText("Ejercicio de antes");
   await page.goto("/#/partidos");
@@ -257,7 +292,22 @@ test("tus datos de la versión anterior siguen ahí al abrir la nueva (migració
         };
       }),
   );
-  expect(estado.version).toBe(80);
+  expect(estado.version).toBe(90);
   expect(estado.tablas).toContain("plantillas");
+  expect(estado.tablas).toContain("sesiones");
   expect(estado.videos).toBe(1);
-});
+  if (version >= 8) {
+    await page.goto("/");
+    await page.getByRole("tab", { name: /Plantillas/ }).click();
+    await expect(page.getByTestId("tarjeta-plantilla")).toContainText("Mi 1-3-2");
+  }
+  // Y en la sección nueva se puede crear una sesión con el ejercicio de antes.
+  await page.goto("/#/sesiones");
+  await page.getByRole("button", { name: "+ Nueva sesión" }).click();
+  await page.getByRole("button", { name: "Crear sesión" }).click();
+  await page.getByRole("button", { name: "+ Añadir ejercicios" }).click();
+  await page.getByTestId("lista-elegir-ejercicios").getByText("Ejercicio de antes").click();
+  await page.getByRole("button", { name: "Añadir 1" }).click();
+  await expect(page.getByTestId("ejercicio-sesion")).toContainText("Ejercicio de antes");
+  await expect(page.getByTestId("material-necesario")).toContainText("1 peto rojo");
+}
